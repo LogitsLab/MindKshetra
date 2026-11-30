@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { CHAT_SESSION_KEY } from "@/components/AuthProvider";
 import { Icon } from "@/components/Icon";
 import { useLanguage } from "@/components/LanguageProvider";
 import { AppearanceControl } from "@/components/ThemeProvider";
@@ -25,6 +26,12 @@ export default function AccountSettings({ signedIn }: { signedIn: boolean }) {
     try {
       const res = await fetch("/api/chat/sessions?all=1", { method: "DELETE" });
       if (!res.ok) throw new Error();
+      try {
+        // Madhav would otherwise try to reopen a conversation that's gone.
+        localStorage.removeItem(CHAT_SESSION_KEY);
+      } catch {
+        /* storage denied */
+      }
       setStage("done");
     } catch {
       setError(tr("Couldn’t delete them. Try again.", "हटाई नहीं जा सकीं। फिर कोशिश करें।"));

@@ -249,14 +249,19 @@ export async function deleteChatSession(userId: string, sessionId: string): Prom
 }
 
 /** Delete every conversation the person owns (Settings › Privacy). */
-export async function deleteAllChatSessions(userId: string): Promise<number> {
+/**
+ * Deletes every conversation the user owns. Returns the number removed, or
+ * null when the delete failed, so callers never report a wipe that didn't
+ * happen.
+ */
+export async function deleteAllChatSessions(userId: string): Promise<number | null> {
   const db = createAdminClient();
   const { data, error } = await db
     .from("chat_sessions")
     .delete()
     .eq("user_id", userId)
     .select("id");
-  if (error) return 0;
+  if (error) return null;
   return data?.length ?? 0;
 }
 

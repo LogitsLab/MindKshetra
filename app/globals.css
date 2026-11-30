@@ -1467,19 +1467,22 @@ h3 {
 /* Older call sites still paint their primary action flat brass and square.
    Give them the v3 primary: the brass gradient, a soft shadow and the
    28px radius, without editing every page. */
-a[class*="bg-[var(--brass)]"],
-button[class*="bg-[var(--brass)]"] {
+/* Only the plain class token matches: the ~= selector skips opacity tints
+   such as bg-[var(--brass)]/10 and hover:/aria- variants, which stay
+   secondary or selected states. */
+a[class~="bg-[var(--brass)]"],
+button[class~="bg-[var(--brass)]"] {
   background-image: var(--brass-gradient);
   border-radius: 28px;
   box-shadow: var(--brass-shadow);
   color: var(--on-brass);
 }
-a[class*="bg-[var(--brass)]"]:hover,
-button[class*="bg-[var(--brass)]"]:hover {
+a[class~="bg-[var(--brass)]"]:hover,
+button[class~="bg-[var(--brass)]"]:hover {
   filter: brightness(1.05);
 }
-a[class*="bg-[var(--brass)]"]:disabled,
-button[class*="bg-[var(--brass)]"]:disabled {
+a[class~="bg-[var(--brass)]"]:disabled,
+button[class~="bg-[var(--brass)]"]:disabled {
   filter: saturate(0.6);
 }
 

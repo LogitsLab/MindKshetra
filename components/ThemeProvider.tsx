@@ -45,10 +45,16 @@ function readPreference(): ThemePreference {
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [preference, setPreferenceState] = useState<ThemePreference>("system");
   const [prefersLight, setPrefersLight] = useState(false);
+  // The blocking init script has already set data-theme. Until the stored
+  // preference and the system scheme are read here, the defaults above would
+  // resolve to night, so nothing is written before then (no flash on a
+  // light system).
+  const [settled, setSettled] = useState(false);
 
   useEffect(() => {
     setPreferenceState(readPreference());
     const mq = window.matchMedia?.("(prefers-color-scheme: light)");
+    setSettled(true);
     if (!mq) return;
     setPrefersLight(mq.matches);
     const onChange = (e: MediaQueryListEvent) => setPrefersLight(e.matches);
@@ -59,8 +65,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const theme = resolveTheme(preference, prefersLight);
 
   useEffect(() => {
+    if (!settled) return;
     document.documentElement.setAttribute("data-theme", theme);
-  }, [theme]);
+  }, [theme, settled]);
 
   const setPreference = useCallback((p: ThemePreference) => {
     setPreferenceState(p);

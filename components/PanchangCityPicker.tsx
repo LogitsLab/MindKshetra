@@ -41,12 +41,15 @@ export default function PanchangCityPicker() {
 
   useEffect(() => {
     const term = q.trim();
+    // Every keystroke invalidates the search before it, including clearing
+    // the field, so a late reply can't refill an empty list.
+    const id = ++reqId.current;
     if (term.length < 2) {
       setResults([]);
       setError(null);
+      setBusy(false);
       return;
     }
-    const id = ++reqId.current;
     const timer = setTimeout(() => {
       setBusy(true);
       fetch("/api/astrology/geocode", {

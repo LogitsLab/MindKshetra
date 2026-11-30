@@ -6,6 +6,8 @@ import {
   listChatSessions,
   renameChatSession,
 } from "@/lib/chat-store";
+import { jsonGetSlokaById } from "@/lib/content/json";
+import { formatVerseRef } from "@/lib/sloka-utils";
 import { getAuthUserId } from "@/lib/supabase/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -15,7 +17,20 @@ export async function GET(request: NextRequest) {
   const userId = await getAuthUserId();
 
   if (sessionId) {
-    const messages = await getChatSession(sessionId);
+    const rows = await getChatSession(sessionId);
+    // Reopened conversations show the verses each reply named, as live ones do.
+    const messages = rows.map((m) => ({
+      ...m,
+      citations: (Array.isArray(m.cited_sloka_ids) ? m.cited_sloka_ids : [])
+        .map((id) => jsonGetSlokaById(id))
+        .filter((x): x is NonNullable<typeof x> => Boolean(x))
+        .map((x) => ({
+          id: x.id,
+          ref: formatVerseRef(x),
+          english: x.english_translation,
+          hindi: x.hindi_translation,
+        })),
+    }));
     return NextResponse.json({ sessionId, messages });
   }
 
@@ -56,6 +71,9 @@ export async function DELETE(request: NextRequest) {
   const all = request.nextUrl.searchParams.get("all") === "1";
   if (all) {
     const deleted = await deleteAllChatSessions(userId);
+    if (deleted == null) {
+      return NextResponse.json({ error: "Couldn’t delete conversations" }, { status: 500 });
+    }
     return NextResponse.json({ ok: true, deleted });
   }
   const sessionId = request.nextUrl.searchParams.get("sessionId") ?? "";

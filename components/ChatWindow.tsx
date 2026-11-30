@@ -185,13 +185,15 @@ export default function ChatWindow({
   const incognitoRef = useRef(false);
 
   const restoreSession = useCallback(
-    async (id: string) => {
+    async (id: string, isCancelled: () => boolean = () => false) => {
       try {
         const res = await fetch(`/api/chat/sessions?sessionId=${encodeURIComponent(id)}`);
-        if (!res.ok) return false;
+        if (!res.ok || isCancelled()) return false;
         const data = (await res.json()) as {
-          messages?: Array<{ role: "user" | "assistant"; content: string }>;
+          messages?: Array<{ role: "user" | "assistant"; content: string; citations?: Citation[] }>;
         };
+        // A newer mount (a fresh conversation, say) owns the pointer now.
+        if (isCancelled()) return false;
         if (!data.messages?.length) return false;
 
         const restored: UiMessage[] = [
@@ -200,6 +202,7 @@ export default function ChatWindow({
             id: `restored-${i}`,
             role: m.role,
             content: m.content,
+            citations: m.role === "assistant" && m.citations?.length ? m.citations : undefined,
           })),
         ];
         setMessages(restored);
@@ -231,7 +234,7 @@ export default function ChatWindow({
       }
       const stored = startNew ? null : localStorage.getItem(CHAT_SESSION_KEY);
       if (stored) {
-        const ok = await restoreSession(stored);
+        const ok = await restoreSession(stored, () => cancelled);
         if (!cancelled && !ok) {
           localStorage.removeItem(CHAT_SESSION_KEY);
         }
@@ -905,11 +908,13 @@ export default function ChatWindow({
       <aside
         className={`absolute inset-y-0 left-0 z-40 flex w-[min(300px,85vw)] flex-col border-r border-[var(--hairline)] bg-[var(--void)] shadow-[8px_0_32px_rgba(0,0,0,0.25)] transition-all duration-200 ease-out md:w-[300px] ${
           historyOpen
-            ? "translate-x-0 opacity-100"
-            : "pointer-events-none -translate-x-full opacity-0"
+            ? "visible translate-x-0 opacity-100"
+            : // invisible: a closed drawer leaves the tab order and the
+              // accessibility tree, not just the screen.
+              "pointer-events-none invisible -translate-x-full opacity-0"
         } ${
           fullScreen
-            ? "lg:pointer-events-auto lg:static lg:z-auto lg:flex-none lg:translate-x-0 lg:opacity-100 lg:shadow-none"
+            ? "lg:visible lg:pointer-events-auto lg:static lg:z-auto lg:flex-none lg:translate-x-0 lg:opacity-100 lg:shadow-none"
             : ""
         }`}
         onMouseEnter={() => {
