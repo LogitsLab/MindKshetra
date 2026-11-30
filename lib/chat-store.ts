@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { isDbContentEnabled } from "@/lib/content/source";
+import { getSlokasByIds } from "@/lib/slokas";
 
 export type ChatSession = {
   id: string;
@@ -9,6 +10,14 @@ export type ChatSession = {
   preview: string | null;
   created_at: string;
   updated_at?: string;
+  /** User + assistant messages in the conversation (design v3 history rows). */
+  message_count?: number;
+  /** First verse Madhav cited, e.g. 17.15 → its sloka id, for the row tag. */
+  first_cited_sloka_id?: number | null;
+  /** Madhav's latest reply, one line, for the Continue card. */
+  last_reply?: string | null;
+  /** "17.15" — the first cited verse as chapter.verse, for the row tag. */
+  first_cited_ref?: string | null;
 };
 
 export type StoredChatMessage = {
@@ -147,33 +156,108 @@ export async function listChatSessions(
   const ids = data.map((s) => s.id as string);
   const { data: msgs } = await db
     .from("chat_messages")
-    .select("session_id, content, created_at")
+    .select("session_id, role, content, cited_sloka_ids, created_at")
     .in("session_id", ids)
-    .eq("role", "user")
     .order("created_at", { ascending: true });
 
   const firstUserBySession = new Map<string, string>();
+  const countBySession = new Map<string, number>();
+  const firstCiteBySession = new Map<string, number>();
+  const lastReplyBySession = new Map<string, string>();
   for (const m of msgs ?? []) {
     const sid = m.session_id as string;
-    if (!firstUserBySession.has(sid) && typeof m.content === "string") {
-      firstUserBySession.set(sid, m.content);
+    countBySession.set(sid, (countBySession.get(sid) ?? 0) + 1);
+    if (m.role === "user") {
+      if (!firstUserBySession.has(sid) && typeof m.content === "string") {
+        firstUserBySession.set(sid, m.content);
+      }
+    } else if (typeof m.content === "string" && m.content.trim()) {
+      lastReplyBySession.set(sid, m.content);
+      const cited = Array.isArray(m.cited_sloka_ids) ? (m.cited_sloka_ids as number[]) : [];
+      if (!firstCiteBySession.has(sid) && cited.length) {
+        firstCiteBySession.set(sid, cited[0]);
+      }
+    }
+  }
+
+  const citedIds = Array.from(new Set(Array.from(firstCiteBySession.values())));
+  const refById = new Map<number, string>();
+  if (citedIds.length) {
+    try {
+      for (const sl of await getSlokasByIds(citedIds)) {
+        refById.set(sl.id, `${sl.chapter}.${sl.verse_number}`);
+      }
+    } catch {
+      /* tags are optional */
     }
   }
 
   return data.map((s) => {
     const first = firstUserBySession.get(s.id as string) ?? null;
+    const citedId = firstCiteBySession.get(s.id as string) ?? null;
     const title =
       (typeof s.title === "string" && s.title.trim()) ||
       (first ? makeSessionTitle(first) : null);
     const preview = first ? makePreview(first) : null;
+    const reply = lastReplyBySession.get(s.id as string);
     return {
       id: s.id as string,
       title,
       preview,
       created_at: s.created_at as string,
       updated_at: s.updated_at as string | undefined,
+      message_count: countBySession.get(s.id as string) ?? 0,
+      first_cited_sloka_id: citedId,
+      first_cited_ref: citedId != null ? refById.get(citedId) ?? null : null,
+      last_reply: reply ? makePreview(reply, 90) : null,
     };
   });
+}
+
+/**
+ * Rename one of the person's conversations. Ownership is enforced by the
+ * user_id match, so the admin client is safe here (chat_sessions has no
+ * per-user update policy that covers renames from the server).
+ */
+export async function renameChatSession(
+  userId: string,
+  sessionId: string,
+  title: string
+): Promise<boolean> {
+  const clean = title.replace(/\s+/g, " ").trim().slice(0, 80);
+  if (!clean) return false;
+  const db = createAdminClient();
+  const { data, error } = await db
+    .from("chat_sessions")
+    .update({ title: clean })
+    .eq("id", sessionId)
+    .eq("user_id", userId)
+    .select("id");
+  return !error && (data?.length ?? 0) > 0;
+}
+
+/** Delete one conversation the person owns (messages cascade). */
+export async function deleteChatSession(userId: string, sessionId: string): Promise<boolean> {
+  const db = createAdminClient();
+  const { data, error } = await db
+    .from("chat_sessions")
+    .delete()
+    .eq("id", sessionId)
+    .eq("user_id", userId)
+    .select("id");
+  return !error && (data?.length ?? 0) > 0;
+}
+
+/** Delete every conversation the person owns (Settings › Privacy). */
+export async function deleteAllChatSessions(userId: string): Promise<number> {
+  const db = createAdminClient();
+  const { data, error } = await db
+    .from("chat_sessions")
+    .delete()
+    .eq("user_id", userId)
+    .select("id");
+  if (error) return 0;
+  return data?.length ?? 0;
 }
 
 export async function assignSessionToUser(

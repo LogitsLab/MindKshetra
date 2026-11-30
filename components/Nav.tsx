@@ -3,66 +3,96 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
-import AuthButton from "@/components/AuthButton";
-import { BrandNavWordmark } from "@/components/BrandWordmark";
-import { ThemeToggle } from "@/components/ThemeProvider";
-import type { DictKey } from "@/lib/i18n/dictionary";
-import type { AppLang } from "@/lib/i18n/dictionary";
+import { useAuth } from "@/components/AuthProvider";
+import { Icon, type IconName } from "@/components/Icon";
+
+/**
+ * Design v3 site header.
+ *
+ * Desktop (≥1024): 76 high — lotus wordmark, the five sections (the active one
+ * underlined in brass), search, the language link, and You (avatar) or Sign in.
+ * Phone and tablet: a 56-high header (wordmark, language switch, menu) plus
+ * the five-tab bar at the bottom, like the app.
+ *
+ * The language link keeps you on the same page in the other language.
+ */
+
+type Section = {
+  key: "today" | "gita" | "madhav" | "practice" | "jyotish";
+  href: string;
+  en: string;
+  hi: string;
+  icon?: IconName;
+  /** Route prefixes that belong to this section. */
+  match: string[];
+};
+
+export const SECTIONS: Section[] = [
+  { key: "today", href: "/", en: "Today", hi: "आज", icon: "sunrise", match: ["/", "/welcome"] },
+  {
+    key: "gita",
+    href: "/explore",
+    en: "Gita",
+    hi: "गीता",
+    icon: "book",
+    match: ["/explore", "/sloka", "/verse-of-the-day", "/mood", "/favorites"],
+  },
+  { key: "madhav", href: "/madhav", en: "Madhav", hi: "माधव", match: ["/madhav"] },
+  {
+    key: "practice",
+    href: "/meditation",
+    en: "Practice",
+    hi: "अभ्यास",
+    icon: "diya",
+    match: ["/meditation", "/sadhana", "/japa", "/pranayama", "/paths", "/community", "/journal"],
+  },
+  {
+    key: "jyotish",
+    href: "/astrology",
+    en: "Jyotish",
+    hi: "ज्योतिष",
+    icon: "moonStar",
+    match: ["/astrology", "/panchang"],
+  },
+];
+
+export function activeSection(pathname: string): Section["key"] | null {
+  for (const s of SECTIONS) {
+    if (s.href === "/" ? pathname === "/" || pathname.startsWith("/welcome") : s.match.some((m) => pathname === m || pathname.startsWith(`${m}/`))) {
+      return s.key;
+    }
+  }
+  return null;
+}
+
+function useInitial(): { initial: string | null } {
+  const auth = useAuth() as unknown as {
+    user?: { email?: string | null; user_metadata?: Record<string, unknown>; is_anonymous?: boolean } | null;
+  };
+  const user = auth.user;
+  if (!user || user.is_anonymous) return { initial: null };
+  const meta = user.user_metadata ?? {};
+  const name =
+    (typeof meta.display_name === "string" && meta.display_name) ||
+    (typeof meta.full_name === "string" && meta.full_name) ||
+    user.email ||
+    "";
+  return { initial: name.trim().slice(0, 1).toUpperCase() || "·" };
+}
 
 export default function Nav() {
-  const pathname = usePathname();
-  const { lang, setLang, t } = useLanguage();
+  const pathname = usePathname() || "/";
+  const { lang, setLang } = useLanguage();
+  const { initial } = useInitial();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const moreRef = useRef<HTMLDivElement | null>(null);
-
-  // Seven equal links crowded the bar and wrapped "Ask Madhav" onto two
-  // lines. Four carry the daily journey; the rest live behind More; Madhav
-  // is the flagship and gets its own accent. Mobile still lists everything.
-  const primaryLinks = [
-    { href: "/explore", label: t("navExplore") },
-    { href: "/mood", label: t("navMood") },
-    { href: "/sadhana", label: t("navPractice") },
-    { href: "/astrology", label: t("navAstrology") },
-  ];
-  const moreLinks = [
-    { href: "/panchang", label: t("navPanchang") },
-    { href: "/community", label: t("navSangha") },
-    { href: "/meditation", label: t("homeMeditationTitle") },
-    { href: "/japa", label: t("japaTitle") },
-    { href: "/pranayama", label: t("pranaTitle") },
-    { href: "/wallpapers", label: t("navWallpapers") },
-    { href: "/support", label: t("navSupport") },
-  ];
-  const madhavLink = { href: "/madhav", label: t("navMadhav") };
-  const links = [...primaryLinks, ...moreLinks, madhavLink];
-
-  const moreActive = moreLinks.some((l) => pathname.startsWith(l.href));
+  const hi = lang === "hi";
+  const current = activeSection(pathname);
 
   useEffect(() => {
     setMenuOpen(false);
-    setMoreOpen(false);
   }, [pathname]);
-
-  // Close More on outside click or Escape — a dropdown that traps focus or
-  // lingers after navigation is worse than no dropdown.
-  useEffect(() => {
-    if (!moreOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMoreOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [moreOpen]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -77,223 +107,147 @@ export default function Nav() {
     };
   }, [menuOpen]);
 
+  const otherLang = hi ? "English" : "हिंदी";
+
   return (
-    <header
-      className={
-        pathname === "/"
-          ? "sticky top-0 z-40 border-b border-transparent bg-gradient-to-b from-[rgba(7,9,15,.72)] via-[rgba(7,9,15,.35)] to-transparent backdrop-blur-md"
-          : "sticky top-0 z-40 border-b border-[var(--hairline)] bg-[var(--nav-bg)]/90 backdrop-blur-xl"
-      }
-    >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:gap-4 sm:px-6 sm:py-3">
-        <Link
-          href="/"
-          className="group flex min-w-0 items-center gap-2 font-display text-lg font-semibold tracking-tight text-[var(--text)] transition hover:text-[var(--brass-soft)] sm:gap-2.5 sm:text-2xl"
-          onClick={() => setMenuOpen(false)}
-        >
-          <Image
-            src="/brand/mark.png"
-            alt=""
-            width={55}
-            height={40}
-            className="h-8 w-auto shrink-0 opacity-90 transition group-hover:opacity-100 sm:h-10"
-            priority
-          />
-          <BrandNavWordmark />
-        </Link>
+    <>
+      <header className="v3-header">
+        <div className="v3-header__inner">
+          <Link
+            href="/"
+            aria-label="MindKshetra"
+            className="inline-flex shrink-0 items-center gap-2.5 text-[var(--text)] no-underline"
+          >
+            <Image src="/brand/mark.png" alt="" width={30} height={22} priority className="h-[22px] w-[30px]" />
+            <span className="font-display text-[22px] font-semibold leading-none">MindKshetra</span>
+          </Link>
 
-        {/* Desktop nav */}
-        <div className="hidden items-center gap-2.5 md:flex">
-          <nav className="flex items-center gap-0.5">
-            {primaryLinks.map((link) => {
-              const active =
-                pathname === link.href || pathname.startsWith(`${link.href}/`);
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`px-3 py-2 text-[13px] font-medium tracking-wide transition ${
-                    active
-                      ? "text-[var(--brass-soft)]"
-                      : "text-[var(--text-muted)] hover:text-[var(--text)]"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
-
-            <div className="relative" ref={moreRef}>
-              <button
-                type="button"
-                onClick={() => setMoreOpen((v) => !v)}
-                aria-expanded={moreOpen}
-                aria-haspopup="true"
-                className={`px-3 py-2 text-[13px] font-medium tracking-wide transition ${
-                  moreActive || moreOpen
-                    ? "text-[var(--brass-soft)]"
-                    : "text-[var(--text-muted)] hover:text-[var(--text)]"
-                }`}
-              >
-                {t("navMore")}
-              </button>
-              {moreOpen ? (
-                <div className="absolute right-0 top-full z-50 mt-1 min-w-[11rem] border border-[var(--line)] bg-[var(--nav-bg)] py-1 backdrop-blur-xl">
-                  {moreLinks.map((link) => (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      className={`block px-4 py-2.5 text-sm transition ${
-                        pathname.startsWith(link.href)
-                          ? "text-[var(--brass-soft)]"
-                          : "text-[var(--text-muted)] hover:text-[var(--text)]"
-                      }`}
-                    >
-                      {link.label}
-                    </Link>
-                  ))}
-                </div>
-              ) : null}
-            </div>
+          <nav aria-label={hi ? "मुख्य" : "Main"} className="v3-nav flex">
+            {SECTIONS.map((s) => (
+              <Link key={s.key} href={s.href} aria-current={current === s.key ? "page" : undefined}>
+                {s.key === "madhav" ? (
+                  <Image
+                    src="/brand/madhav.jpg"
+                    alt=""
+                    width={22}
+                    height={22}
+                    className="h-[22px] w-[22px] rounded-full object-cover"
+                    style={{ boxShadow: "0 0 0 1px var(--line)" }}
+                  />
+                ) : null}
+                {hi ? s.hi : s.en}
+              </Link>
+            ))}
           </nav>
 
-          <Link
-            href={madhavLink.href}
-            className={`min-h-9 px-3.5 py-2 text-[13px] font-medium transition ${
-              pathname.startsWith(madhavLink.href)
-                ? "bg-[var(--brass-soft)] text-[var(--on-brass)]"
-                : "bg-[var(--brass)] text-[var(--on-brass)] hover:bg-[var(--brass-soft)]"
-            }`}
-          >
-            {madhavLink.label}
-          </Link>
-          <LangToggle lang={lang} setLang={setLang} t={t} />
-          <ThemeToggle />
-          <AuthButton />
-        </div>
+          <span className="flex-1" />
 
-        {/* Mobile controls */}
-        <div className="flex items-center gap-2 md:hidden">
-          <AuthButton />
-          <ThemeToggle />
+          <Link href="/explore?focus=search" className="v3-search">
+            <Icon name="search" size={18} />
+            {hi ? "गीता में खोजें" : "Search the Gita"}
+          </Link>
+
+          <button
+            type="button"
+            lang={hi ? "en" : "hi"}
+            onClick={() => setLang(hi ? "en" : "hi")}
+            className="inline-flex min-h-11 items-center gap-1.5 px-1.5 text-[14px] font-semibold text-[var(--text-soft)] hover:text-[var(--text)]"
+            aria-label={hi ? "Read this page in English" : "यह पेज हिंदी में पढ़ें"}
+          >
+            <Icon name="globe" size={18} />
+            {otherLang}
+          </button>
+
+          <span className="v3-header__you">
+            {initial ? (
+              <Link href="/account" aria-label={hi ? "आप" : "You"} className="avatar">
+                {initial}
+              </Link>
+            ) : (
+              <Link href="/account" className="btn btn-secondary !h-11 !px-5 !text-[15px]">
+                {hi ? "साइन इन" : "Sign in"}
+              </Link>
+            )}
+          </span>
+
           <button
             type="button"
             onClick={() => setMenuOpen((o) => !o)}
-            className="flex h-11 w-11 items-center justify-center border border-[var(--line)] text-[var(--text)] transition hover:border-[var(--brass)]/45"
+            className="v3-header__menu inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text)]"
             aria-expanded={menuOpen}
-            aria-controls="mobile-nav"
-            aria-label={menuOpen ? t("menuClose") : t("menuOpen")}
+            aria-controls="mobile-menu"
+            aria-label={menuOpen ? (hi ? "मेनू बंद करें" : "Close menu") : hi ? "मेनू खोलें" : "Open menu"}
           >
-            <span className="sr-only">
-              {menuOpen ? t("menuClose") : t("menuOpen")}
-            </span>
-            <span className="flex w-5 flex-col gap-1.5" aria-hidden>
-              <span
-                className={`h-px w-full bg-current transition ${
-                  menuOpen ? "translate-y-[7px] rotate-45" : ""
-                }`}
-              />
-              <span
-                className={`h-px w-full bg-current transition ${
-                  menuOpen ? "opacity-0" : ""
-                }`}
-              />
-              <span
-                className={`h-px w-full bg-current transition ${
-                  menuOpen ? "-translate-y-[7px] -rotate-45" : ""
-                }`}
-              />
-            </span>
+            <Icon name={menuOpen ? "close" : "more"} size={22} />
           </button>
         </div>
-      </div>
 
-      {/* Mobile panel */}
-      {menuOpen ? (
-        <div
-          id="mobile-nav"
-          className="border-t border-[var(--hairline)] bg-[var(--nav-bg)] backdrop-blur-xl md:hidden"
-        >
-          <nav className="mx-auto flex max-w-6xl flex-col px-4 py-2">
-            <div className="flex items-center justify-between border-b border-[var(--hairline)] py-3">
-              <span className="eyebrow text-[var(--text-muted)]">
-                {lang === "hi" ? "भाषा" : "Language"}
-              </span>
-              <LangToggle lang={lang} setLang={setLang} t={t} />
+        {menuOpen ? (
+          <div id="mobile-menu" className="border-t border-[var(--hairline)] bg-[var(--void)] lg:hidden">
+            <div className="mx-auto max-w-xl px-5 pb-8 pt-4">
+              <Link href="/explore?focus=search" className="field mb-5 no-underline">
+                <Icon name="search" size={18} />
+                <span className="text-[var(--text-muted)]">{hi ? "गीता में खोजें" : "Search the Gita"}</span>
+              </Link>
+              <div className="group">
+                <MenuRow href="/account" icon="user" label={initial ? (hi ? "आप" : "You") : hi ? "साइन इन" : "Sign in"} />
+                <MenuRow href="/favorites" icon="bookmark" label={hi ? "सहेजे श्लोक" : "Saved verses"} />
+                <MenuRow href="/mood" icon="heart" label={hi ? "भावनाएँ" : "Feelings"} />
+                <MenuRow href="/panchang" icon="calendar" label={hi ? "पंचांग" : "Panchang"} />
+                <MenuRow href="/community" icon="people" label={hi ? "साथ बैठें" : "Sit together"} />
+                <MenuRow href="/wallpapers" icon="lotus" label={hi ? "वॉलपेपर" : "Wallpapers"} />
+              </div>
+              <div className="group mt-4">
+                <MenuRow href="/support" icon="diya" label={hi ? "दान" : "Dāna"} />
+                <MenuRow href="/privacy" icon="shield" label={hi ? "निजता, सीधे शब्दों में" : "Privacy, plainly"} />
+                <MenuRow href="/care" icon="heart" label={hi ? "देखभाल और हेल्पलाइन" : "Care and helplines"} />
+              </div>
             </div>
-            {links.map((link) => {
-              const active =
-                pathname === link.href || pathname.startsWith(`${link.href}/`);
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`border-b border-[var(--hairline)] py-3.5 text-base transition last:border-0 ${
-                    active
-                      ? "text-[var(--brass-soft)]"
-                      : "text-[var(--text-muted)]"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
-            <Link
-              href="/account"
-              className={`border-b border-[var(--hairline)] py-3.5 text-base transition ${
-                pathname.startsWith("/account")
-                  ? "text-[var(--brass-soft)]"
-                  : "text-[var(--text-muted)]"
-              }`}
-            >
-              {t("account")}
+          </div>
+        ) : null}
+      </header>
+
+      {/* Phone and tablet: the app's five tabs. */}
+      <nav aria-label={hi ? "टैब" : "Tabs"} className="v3-tabbar">
+        {SECTIONS.map((s) => {
+          const on = current === s.key;
+          return (
+            <Link key={s.key} href={s.href} aria-current={on ? "page" : undefined}>
+              <span className="v3-tabbar__pill">
+                {s.key === "madhav" ? (
+                  <Image
+                    src="/brand/madhav.jpg"
+                    alt=""
+                    width={26}
+                    height={26}
+                    className="h-[26px] w-[26px] rounded-full object-cover"
+                    style={
+                      on
+                        ? { boxShadow: "0 0 0 1.5px var(--brass-soft)" }
+                        : { boxShadow: "0 0 0 1px var(--line)", opacity: 0.82, filter: "saturate(0.55)" }
+                    }
+                  />
+                ) : (
+                  <Icon name={s.icon!} size={22} />
+                )}
+              </span>
+              {hi ? s.hi : s.en}
             </Link>
-          </nav>
-        </div>
-      ) : null}
-    </header>
+          );
+        })}
+      </nav>
+    </>
   );
 }
 
-function LangToggle({
-  lang,
-  setLang,
-  t,
-}: {
-  lang: AppLang;
-  setLang: (l: AppLang) => void;
-  t: (key: DictKey) => string;
-}) {
+function MenuRow({ href, icon, label }: { href: string; icon: IconName; label: string }) {
   return (
-    <div
-      className="flex shrink-0 items-center gap-0.5 border border-[var(--line)] p-0.5"
-      role="group"
-      aria-label="Language"
-    >
-      <button
-        type="button"
-        onClick={() => setLang("en")}
-        className={`min-h-10 min-w-10 px-2.5 text-xs font-medium tracking-wide transition ${
-          lang === "en"
-            ? "bg-[var(--brass)] text-[var(--on-brass)]"
-            : "text-[var(--text-muted)] hover:text-[var(--text)]"
-        }`}
-        aria-pressed={lang === "en"}
-      >
-        {t("langEn")}
-      </button>
-      <button
-        type="button"
-        onClick={() => setLang("hi")}
-        className={`min-h-10 min-w-10 px-2.5 text-xs font-medium tracking-wide transition ${
-          lang === "hi"
-            ? "bg-[var(--brass)] text-[var(--on-brass)]"
-            : "text-[var(--text-muted)] hover:text-[var(--text)]"
-        }`}
-        aria-pressed={lang === "hi"}
-      >
-        {t("langHi")}
-      </button>
-    </div>
+    <Link href={href} className="row">
+      <span className="icon-tile">
+        <Icon name={icon} size={20} />
+      </span>
+      <span className="t-body flex-1">{label}</span>
+      <Icon name="chevronRight" size={18} color="var(--text-muted)" />
+    </Link>
   );
 }

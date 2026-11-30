@@ -55,6 +55,8 @@ type Props = {
   initialPrompt?: string;
   /** Fill parent height (Ask Madhav full-screen layout). */
   fullScreen?: boolean;
+  /** Design v3: the Ask Madhav badge opens a fresh conversation (?new=1). */
+  startNew?: boolean;
 };
 
 type ChatSessionSummary = {
@@ -102,6 +104,7 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
 export default function ChatWindow({
   initialPrompt,
   fullScreen = false,
+  startNew = false,
 }: Props) {
   const { lang, t } = useLanguage();
   const fallbackName = lang === "hi" ? "पार्थ" : "Parth";
@@ -133,6 +136,10 @@ export default function ChatWindow({
   const [messages, setMessages] = useState<UiMessage[]>([welcome]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  // The Ask Madhav badge reads "Replying…" while a reply streams.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("mk:madhav-streaming", { detail: loading }));
+  }, [loading]);
   const [error, setError] = useState<string | null>(null);
   const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(
     null
@@ -218,7 +225,11 @@ export default function ChatWindow({
         if (!cancelled) setRestoring(false);
         return;
       }
-      const stored = localStorage.getItem(CHAT_SESSION_KEY);
+      if (startNew) {
+        // A new conversation: forget the pointer, keep the old one in history.
+        localStorage.removeItem(CHAT_SESSION_KEY);
+      }
+      const stored = startNew ? null : localStorage.getItem(CHAT_SESSION_KEY);
       if (stored) {
         const ok = await restoreSession(stored);
         if (!cancelled && !ok) {
@@ -736,6 +747,23 @@ export default function ChatWindow({
 
   const statusLabel = incognito ? t("incognitoOn") : null;
 
+  const citedVerses: Citation[] = (() => {
+    const seen = new Set<number>();
+    const out: Citation[] = [];
+    for (let i = messages.length - 1; i >= 0 && out.length < 8; i--) {
+      const m = messages[i];
+      if (m.role !== "assistant" || !m.citations?.length) continue;
+      for (const c of m.citations) {
+        if (!seen.has(c.id)) {
+          seen.add(c.id);
+          out.push(c);
+        }
+      }
+      if (out.length) break;
+    }
+    return out;
+  })();
+
   const historyPanel = (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-[var(--hairline)] px-4 py-3">
@@ -831,14 +859,14 @@ export default function ChatWindow({
     <div
       className={`relative flex flex-col overflow-hidden bg-[var(--panel-strong)] backdrop-blur-sm ${
         fullScreen
-          ? "h-full min-h-0 border-0 shadow-none"
+          ? "h-full min-h-0 border-0 shadow-none lg:flex-row"
           : "h-full min-h-[26rem] border border-[var(--line)] shadow-[0_0_80px_rgba(61,122,106,0.08)] sm:min-h-[32rem]"
       }`}
     >
       {/* Visible history tab — hover or click to open (desktop) */}
       <button
         type="button"
-        className={`absolute left-0 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-center gap-1 border border-l-0 border-[var(--brass)]/45 bg-[var(--panel-strong)] py-4 pl-1.5 pr-2 text-[var(--brass-soft)] shadow-[4px_0_20px_rgba(0,0,0,0.2)] transition hover:bg-[var(--surface)] hover:text-[var(--brass)] md:flex ${
+        className={`absolute left-0 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-center gap-1 ${fullScreen ? "lg:!hidden" : ""} border border-l-0 border-[var(--brass)]/45 bg-[var(--panel-strong)] py-4 pl-1.5 pr-2 text-[var(--brass-soft)] shadow-[4px_0_20px_rgba(0,0,0,0.2)] transition hover:bg-[var(--surface)] hover:text-[var(--brass)] md:flex ${
           historyOpen ? "opacity-0 pointer-events-none" : "opacity-100"
         }`}
         onMouseEnter={openHistory}
@@ -873,17 +901,21 @@ export default function ChatWindow({
 
       {/* History sidebar */}
       <aside
-        className={`absolute inset-y-0 left-0 z-40 flex w-[min(280px,85vw)] flex-col border-r border-[var(--line)] bg-[var(--panel-strong)] shadow-[8px_0_32px_rgba(0,0,0,0.25)] transition-all duration-200 ease-out md:w-[280px] ${
+        className={`absolute inset-y-0 left-0 z-40 flex w-[min(300px,85vw)] flex-col border-r border-[var(--hairline)] bg-[var(--void)] shadow-[8px_0_32px_rgba(0,0,0,0.25)] transition-all duration-200 ease-out md:w-[300px] ${
           historyOpen
             ? "translate-x-0 opacity-100"
             : "pointer-events-none -translate-x-full opacity-0"
+        } ${
+          fullScreen
+            ? "lg:pointer-events-auto lg:static lg:z-auto lg:flex-none lg:translate-x-0 lg:opacity-100 lg:shadow-none"
+            : ""
         }`}
         onMouseEnter={() => {
           cancelCloseHistory();
           openHistory();
         }}
         onMouseLeave={scheduleCloseHistory}
-        aria-hidden={!historyOpen}
+        aria-label={t("chatHistory")}
       >
         {historyPanel}
       </aside>
@@ -898,6 +930,7 @@ export default function ChatWindow({
         />
       ) : null}
 
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div
         className={`flex items-center justify-between gap-3 border-b border-[var(--hairline)] py-3.5 ${
           fullScreen ? "px-4 sm:px-6" : "px-4 sm:px-7"
@@ -1213,7 +1246,7 @@ export default function ChatWindow({
                 type="button"
                 onClick={() => void sendMessage(starter)}
                 disabled={loading}
-                className="min-h-12 border border-[var(--line)] px-4 py-3 text-left text-[15px] leading-snug text-[var(--text-muted)] transition hover:border-[var(--brass)]/45 hover:text-[var(--brass-soft)] disabled:opacity-50 sm:text-base"
+                className="chip h-auto min-h-11 whitespace-normal py-2.5 text-left disabled:opacity-50"
               >
                 {starter}
               </button>
@@ -1296,16 +1329,48 @@ export default function ChatWindow({
           disabled={loading}
           rows={1}
           enterKeyHint="send"
-          className="max-h-48 min-h-12 min-w-0 flex-1 resize-none border border-[var(--line)] bg-[var(--input-bg)] px-4 py-3.5 text-base text-[var(--text)] placeholder:text-[var(--text-muted)]/60 outline-none focus:border-[var(--brass)]/50 disabled:opacity-60 sm:text-[17px]"
+          className="max-h-48 min-h-[52px] min-w-0 flex-1 resize-none rounded-2xl border border-[var(--line)] bg-[var(--input-bg)] px-4 py-3.5 text-base text-[var(--text)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--brass-outline)] disabled:opacity-60"
         />
         <button
           type="submit"
           disabled={loading || !input.trim()}
-          className="min-h-12 shrink-0 bg-[var(--brass)] px-5 py-3.5 text-base font-medium text-[var(--on-brass)] transition hover:bg-[var(--brass-hover)] disabled:cursor-not-allowed disabled:opacity-50 sm:px-6"
+          className="btn btn-primary shrink-0 !h-[52px] !px-6"
         >
           {loading ? "…" : t("send")}
         </button>
       </form>
+      </div>
+
+      {/* Desktop: the third pane lists the verses Madhav cited. */}
+      {fullScreen ? (
+        <aside
+          className="hidden w-[320px] flex-none flex-col border-l border-[var(--hairline)] xl:flex"
+          aria-label={lang === "hi" ? "उद्धृत श्लोक" : "Cited verses"}
+        >
+          <div className="border-b border-[var(--hairline)] px-5 py-4">
+            <p className="t-section">{lang === "hi" ? "उद्धृत श्लोक" : "Cited verses"}</p>
+            <p className="t-caption mt-1">
+              {lang === "hi"
+                ? "माधव हर उस श्लोक का नाम बताते हैं जिससे वे सीखते हैं।"
+                : "Madhav names every verse he draws on."}
+            </p>
+          </div>
+          <div className="flex-1 space-y-3 overflow-y-auto p-4">
+            {citedVerses.length === 0 ? (
+              <p className="t-caption px-1">
+                {lang === "hi" ? "उत्तर आने पर उसके श्लोक यहाँ दिखेंगे।" : "When Madhav replies, his verses appear here."}
+              </p>
+            ) : (
+              citedVerses.map((c) => (
+                <Link key={c.id} href={`/sloka/${c.id}`} className="card block p-4 no-underline hover:bg-[var(--surface-hover)]">
+                  <span className="tag">{c.ref}</span>
+                  <span className="t-body2 mt-2 line-clamp-4 block">{lang === "hi" && c.hindi ? c.hindi : c.english}</span>
+                </Link>
+              ))
+            )}
+          </div>
+        </aside>
+      ) : null}
     </div>
   );
 }

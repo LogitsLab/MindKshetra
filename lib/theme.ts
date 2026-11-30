@@ -14,10 +14,16 @@
 export const THEME_STORAGE_KEY = "mindkshetra-theme";
 
 export type Theme = "dark" | "light";
+/** Settings → Appearance. "system" (the default) follows the device. */
+export type ThemePreference = Theme | "system";
 
 /**
  * The blocking script the root layout inlines, so `data-theme` is correct
  * before first paint rather than after hydration.
+ *
+ * Design v3: appearance follows the device by default. An explicit "light" or
+ * "dark" wins; nothing stored (or "system") reads prefers-color-scheme, and
+ * night stays the fallback where the browser reports nothing.
  *
  * Built here rather than in layout.tsx so it can be asserted in a test — the
  * failure mode is a script that parses, runs, throws nothing, and quietly does
@@ -26,5 +32,10 @@ export type Theme = "dark" | "light";
 export function themeInitScript(): string {
   return `(function(){try{var t=localStorage.getItem(${JSON.stringify(
     THEME_STORAGE_KEY
-  )});document.documentElement.setAttribute("data-theme",t==="light"?"light":"dark")}catch(e){}})()`;
+  )});var l=t==="light"||((t===null||t==="system")&&typeof matchMedia==="function"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.setAttribute("data-theme",l?"light":"dark")}catch(e){}})()`;
+}
+
+export function resolveTheme(pref: ThemePreference, prefersLight: boolean): Theme {
+  if (pref === "light" || pref === "dark") return pref;
+  return prefersLight ? "light" : "dark";
 }

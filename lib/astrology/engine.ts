@@ -135,7 +135,11 @@ export function computeChart(birth: BirthInput): ChartPayload {
   let kpCuspLongitudes: number[] | null = null;
   let kpAscLon: number | null = null;
 
-  if (!tobUnknown) {
+  // Design v3: an unknown birth time is cast for 12:00 noon (resolveBirthInstant
+  // already uses noon) WITH ascendant and houses, and the chart is flagged
+  // `approximate` so every reading that depends on them says so. Previously
+  // houses were switched off entirely, which left people with nothing.
+  {
     // Vedic Asc / whole-sign from Lahiri Placidus Asc degree
     const { ascmc: lahiriAsc } = calcPlacidusCusps(
       jdUt,
@@ -276,6 +280,7 @@ export function computeChart(birth: BirthInput): ChartPayload {
     ayanamsa,
     ayanamsaKp,
     tobUnknown,
+    approximate: tobUnknown,
     planets,
     ascendant,
     wholeSignHouses,

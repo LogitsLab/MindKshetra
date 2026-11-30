@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import ChatWindow from "@/components/ChatWindow";
@@ -15,35 +16,38 @@ import { useLanguage } from "@/components/LanguageProvider";
  */
 function ChatWithPrompt() {
   const searchParams = useSearchParams();
-  const initialPrompt = searchParams.get("prompt")?.trim() || undefined;
-  return <ChatWindow initialPrompt={initialPrompt} fullScreen />;
+  // ?sloka=<id>: the Ask Madhav badge held on a verse page.
+  const slokaId = searchParams.get("sloka");
+  const initialPrompt =
+    searchParams.get("prompt")?.trim() ||
+    (slokaId && /^\d+$/.test(slokaId) ? `Please reflect on verse id ${slokaId} from the Gita.` : undefined);
+  const startNew = searchParams.get("new") === "1" || Boolean(slokaId);
+  return <ChatWindow initialPrompt={initialPrompt} fullScreen startNew={startNew} />;
 }
 
 export default function MadhavPageClient() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   return (
     <div className="flex min-h-0 flex-1 flex-col animate-fade">
-      <header className="flex shrink-0 items-center gap-3 border-b border-[var(--line)] bg-[rgba(14,20,32,.55)] px-4 py-3 backdrop-blur-md sm:gap-4 sm:px-6 sm:py-4">
+      <header className="flex shrink-0 items-center gap-3 border-b border-[var(--hairline)] px-5 py-3 lg:px-6">
         <Image
           src="/brand/madhav.jpg"
           alt=""
           width={44}
           height={44}
-          className="h-11 w-11 shrink-0 rounded-full object-cover ring-1 ring-[var(--brass)]/50"
+          className="h-11 w-11 shrink-0 rounded-full object-cover"
+          style={{ boxShadow: "0 0 0 1.5px var(--brass-outline)" }}
           priority
         />
         <div className="min-w-0 flex-1">
-          <p className="text-[0.65rem] uppercase tracking-[0.22em] text-[var(--brass-soft)]">
-            {t("madhavEyebrow")}
-          </p>
-          <h1 className="mt-0.5 font-display text-xl font-semibold text-[var(--brass-soft)] sm:text-2xl">
-            {t("madhavTitle")}
-          </h1>
+          <h1 className="t-title">{t("madhavTitle")}</h1>
+          <p className="t-caption">{t("madhavEyebrow")}</p>
         </div>
-        <p className="hidden max-w-xs text-right text-[11px] leading-snug text-[var(--text-muted)] lg:block">
-          {t("madhavDisclaimer")}
-        </p>
+        <Link href="/care" className="link-brass hidden min-h-11 items-center gap-1.5 text-[14px] no-underline sm:inline-flex">
+          {lang === "hi" ? "देखभाल और हेल्पलाइन" : "Care and helplines"}
+        </Link>
+        <p className="t-caption hidden max-w-xs text-right xl:block">{t("madhavDisclaimer")}</p>
       </header>
 
       <div className="min-h-0 flex-1">
@@ -52,7 +56,7 @@ export default function MadhavPageClient() {
         </Suspense>
       </div>
 
-      <p className="shrink-0 border-t border-[var(--hairline)] px-4 py-2 text-[11px] leading-relaxed text-[var(--text-muted)] lg:hidden">
+      <p className="t-caption shrink-0 border-t border-[var(--hairline)] px-5 py-2 lg:hidden">
         {t("madhavDisclaimer")}
       </p>
     </div>

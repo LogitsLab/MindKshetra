@@ -8,10 +8,19 @@ import {
   useMemo,
   useState,
 } from "react";
-import { THEME_STORAGE_KEY, type Theme } from "@/lib/theme";
+import {
+  THEME_STORAGE_KEY,
+  resolveTheme,
+  type Theme,
+  type ThemePreference,
+} from "@/lib/theme";
 
 type ThemeContextValue = {
+  /** The theme in effect. */
   theme: Theme;
+  /** System (default), Light or Dark — Settings › Appearance. */
+  preference: ThemePreference;
+  setPreference: (p: ThemePreference) => void;
   toggleTheme: () => void;
 };
 
@@ -24,30 +33,54 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
  */
 const STORAGE_KEY = THEME_STORAGE_KEY;
 
+function readPreference(): ThemePreference {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    return stored === "light" || stored === "dark" ? stored : "system";
+  } catch {
+    return "system";
+  }
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("dark");
+  const [preference, setPreferenceState] = useState<ThemePreference>("system");
+  const [prefersLight, setPrefersLight] = useState(false);
 
   useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY) as Theme | null;
-    const initial = stored === "light" || stored === "dark" ? stored : "dark";
-    setTheme(initial);
-    document.documentElement.setAttribute("data-theme", initial);
+    setPreferenceState(readPreference());
+    const mq = window.matchMedia?.("(prefers-color-scheme: light)");
+    if (!mq) return;
+    setPrefersLight(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setPrefersLight(e.matches);
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
+  }, []);
+
+  const theme = resolveTheme(preference, prefersLight);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
+
+  const setPreference = useCallback((p: ThemePreference) => {
+    setPreferenceState(p);
+    try {
+      localStorage.setItem(STORAGE_KEY, p);
+    } catch {
+      /* private mode: keep it for this visit */
+    }
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next = prev === "dark" ? "light" : "dark";
-      localStorage.setItem(STORAGE_KEY, next);
-      document.documentElement.setAttribute("data-theme", next);
-      return next;
-    });
-  }, []);
+    setPreference(theme === "dark" ? "light" : "dark");
+  }, [theme, setPreference]);
 
-  const value = useMemo(() => ({ theme, toggleTheme }), [theme, toggleTheme]);
-
-  return (
-    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+  const value = useMemo(
+    () => ({ theme, preference, setPreference, toggleTheme }),
+    [theme, preference, setPreference, toggleTheme]
   );
+
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {
@@ -56,13 +89,40 @@ export function useTheme() {
   return ctx;
 }
 
+/** Appearance: System · Light · Dark (a segmented control). */
+export function AppearanceControl({ lang }: { lang: "en" | "hi" }) {
+  const { preference, setPreference } = useTheme();
+  const opts: { value: ThemePreference; en: string; hi: string }[] = [
+    { value: "system", en: "System", hi: "सिस्टम" },
+    { value: "light", en: "Light", hi: "हल्का" },
+    { value: "dark", en: "Dark", hi: "गहरा" },
+  ];
+  return (
+    <div className="segmented" role="radiogroup" aria-label={lang === "hi" ? "रूप-रंग" : "Appearance"}>
+      {opts.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={preference === o.value}
+          aria-pressed={preference === o.value}
+          onClick={() => setPreference(o.value)}
+        >
+          {lang === "hi" ? o.hi : o.en}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Kept for older call sites: flips between light and dark. */
 export function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
   return (
     <button
       type="button"
       onClick={toggleTheme}
-      className="min-h-10 min-w-10 border border-[var(--line)] px-2 text-xs text-[var(--text-muted)] transition hover:border-[var(--brass)]/45 hover:text-[var(--brass-soft)]"
+      className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-soft)] hover:text-[var(--text)]"
       aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
     >
       {theme === "dark" ? "☀" : "☾"}

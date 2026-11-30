@@ -15,7 +15,11 @@ import {
 
 export type CommunityLinks = {
   whatsapp: string | null;
-  telegram: string | null;
+  /**
+   * Always null since design v3: WhatsApp is the only community channel.
+   * Kept in the payload so older app builds that read it simply hide it.
+   */
+  telegram: null;
   instagram: string | null;
   website: string | null;
 };
@@ -47,7 +51,6 @@ const WHATSAPP_HOSTS = new Set([
   "whatsapp.com",
   "www.whatsapp.com",
 ]);
-const TELEGRAM_HOSTS = new Set(["t.me", "telegram.me"]);
 const INSTAGRAM_HOSTS = new Set(["instagram.com", "www.instagram.com"]);
 
 function whatsappFromEnv(env: Record<string, string | undefined>): string | null {
@@ -92,7 +95,7 @@ export function communityLinksFromEnv(
 
   return {
     whatsapp,
-    telegram: httpsUrl(env.NEXT_PUBLIC_TELEGRAM_URL, TELEGRAM_HOSTS),
+    telegram: null,
     instagram:
       httpsUrl(env.NEXT_PUBLIC_INSTAGRAM_URL, INSTAGRAM_HOSTS) ?? INSTAGRAM_URL,
     website,
