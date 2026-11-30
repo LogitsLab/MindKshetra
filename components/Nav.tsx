@@ -189,7 +189,7 @@ export default function Nav() {
                 <Icon name="search" size={18} />
                 <span className="text-[var(--text-muted)]">{hi ? "गीता में खोजें" : "Search the Gita"}</span>
               </Link>
-              <div className="group">
+              <div className="list-group">
                 <MenuRow href="/account" icon="user" label={initial ? (hi ? "आप" : "You") : hi ? "साइन इन" : "Sign in"} />
                 <MenuRow href="/favorites" icon="bookmark" label={hi ? "सहेजे श्लोक" : "Saved verses"} />
                 <MenuRow href="/mood" icon="heart" label={hi ? "भावनाएँ" : "Feelings"} />
@@ -197,7 +197,7 @@ export default function Nav() {
                 <MenuRow href="/community" icon="people" label={hi ? "साथ बैठें" : "Sit together"} />
                 <MenuRow href="/wallpapers" icon="lotus" label={hi ? "वॉलपेपर" : "Wallpapers"} />
               </div>
-              <div className="group mt-4">
+              <div className="list-group mt-4">
                 <MenuRow href="/support" icon="diya" label={hi ? "दान" : "Dāna"} />
                 <MenuRow href="/privacy" icon="shield" label={hi ? "निजता, सीधे शब्दों में" : "Privacy, plainly"} />
                 <MenuRow href="/care" icon="heart" label={hi ? "देखभाल और हेल्पलाइन" : "Care and helplines"} />

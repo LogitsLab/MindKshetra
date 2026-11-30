@@ -105,7 +105,6 @@ export function AppearanceControl({ lang }: { lang: "en" | "hi" }) {
           type="button"
           role="radio"
           aria-checked={preference === o.value}
-          aria-pressed={preference === o.value}
           onClick={() => setPreference(o.value)}
         >
           {lang === "hi" ? o.hi : o.en}

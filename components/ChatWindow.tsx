@@ -241,6 +241,8 @@ export default function ChatWindow({
     return () => {
       cancelled = true;
     };
+    // startNew is read once, on mount: a fresh conversation was asked for.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restoreSession]);
 
   useEffect(() => {

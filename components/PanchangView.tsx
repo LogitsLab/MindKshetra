@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { cityQuery, usePanchangCity } from "@/lib/panchang-city";
 import ImmersiveHero from "@/components/ImmersiveHero";
 import { useLanguage } from "@/components/LanguageProvider";
 import EmptyState from "@/components/EmptyState";
@@ -82,35 +83,57 @@ export default function PanchangView({
   );
   const [votd, setVotd] = useState<VotdPayload | null>(initialVotd);
 
+  const { city, isDefault } = usePanchangCity();
+  const cityLabel = lang === "hi" ? city.nameHi ?? city.name : city.name;
+
+  // The server render is the default sky (New Delhi). A chosen city, or a
+  // render from a previous day, is fetched for here.
   useEffect(() => {
     let cancelled = false;
     const fresh =
       initialPanchang && initialPanchang.date === todayIn(initialPanchang.ianaTz);
-    if (fresh && initialVotd) return;
-    fetch("/api/panchang")
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error())))
-      .then((data) => {
-        if (cancelled) return;
-        setPanchang(data as DailyPanchang);
-        setState("ready");
-      })
-      .catch(() => {
-        if (!cancelled) setState("error");
-      });
-    fetch("/api/votd/today?full=1")
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error())))
-      .then((data) => {
-        if (!cancelled) setVotd(data as VotdPayload);
-      })
-      .catch(() => {
-        /* verse card is optional */
-      });
+    if (isDefault && fresh && initialVotd) return;
+    if (!isDefault || !fresh) {
+      if (!isDefault) setState("loading");
+      const q = cityQuery(city);
+      fetch(`/api/panchang${q ? `?${q}` : ""}`)
+        .then((res) => (res.ok ? res.json() : Promise.reject(new Error())))
+        .then((data) => {
+          if (cancelled) return;
+          setPanchang(data as DailyPanchang);
+          setState("ready");
+        })
+        .catch(() => {
+          if (!cancelled) setState("error");
+        });
+    }
+    if (!initialVotd) {
+      fetch("/api/votd/today?full=1")
+        .then((res) => (res.ok ? res.json() : Promise.reject(new Error())))
+        .then((data) => {
+          if (!cancelled) setVotd(data as VotdPayload);
+        })
+        .catch(() => {
+          /* verse card is optional */
+        });
+    }
     return () => {
       cancelled = true;
     };
-    // Mount-only: the server props never change for a mounted page.
+    // Refetches when the chosen city changes; the server props never change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [city.lat, city.lng]);
+
+  const cityLine = (
+    <p className="text-sm text-white/70">
+      {cityLabel}
+      {isDefault ? (lang === "hi" ? " · डिफ़ॉल्ट आकाश" : " · the default sky") : ""}
+      {" · "}
+      <Link href="/panchang/city" className="text-[var(--brass-soft)] underline-offset-4 hover:underline">
+        {lang === "hi" ? "बदलें" : "Change"}
+      </Link>
+    </p>
+  );
 
   if (state === "loading") {
     return (
@@ -182,9 +205,7 @@ export default function PanchangView({
         intro={t("panchangIntro")}
         meta={
           <div>
-            <p className="text-xs tracking-[0.12em] text-white/55">
-              {t("panchangLocationLine")}
-            </p>
+            {cityLine}
             <p className="mt-2 font-display text-2xl text-white">
               {panchang.tithi}
               <span className="text-white/50"> · </span>

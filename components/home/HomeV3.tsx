@@ -19,7 +19,7 @@ import { cityQuery, rahuKaal, usePanchangCity, wallClock } from "@/lib/panchang-
  * one lamp card with the verse and practice, feelings, and the sky in a rail.
  */
 
-type Day = {
+export type Day = {
   date: string;
   tithi: string;
   tithiIndex?: number;
@@ -38,7 +38,7 @@ const FEELINGS: { id: string; dot: string }[] = [
   { id: "lonely", dot: "#6b8fc9" },
 ];
 
-function useDay() {
+export function useDay() {
   const { city } = usePanchangCity();
   const [day, setDay] = useState<Day | null>(null);
   useEffect(() => {
@@ -161,7 +161,7 @@ function TodayView({ featured }: { featured: FeaturedVerse }) {
         </div>
         <aside className="flex flex-col gap-6">
           <SkyCard day={day} cityName={hi ? city.nameHi ?? city.name : city.name} />
-          <div className="group">
+          <div className="list-group">
             <Link href="/paths" className="row">
               <span className="thumb">
                 <Image src="/images/web/paths-1x1.jpg" alt="" fill sizes="44px" className="object-cover" />
@@ -274,7 +274,7 @@ function LampCard({ featured, done, streak }: { featured: FeaturedVerse; done: b
   );
 }
 
-function SkyCard({ day, cityName }: { day: Day | null; cityName: string }) {
+export function SkyCard({ day, cityName }: { day: Day | null; cityName: string }) {
   const { lang } = useLanguage();
   const hi = lang === "hi";
   const tr = (en: string, h: string) => (hi ? h : en);

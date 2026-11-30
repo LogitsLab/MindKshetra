@@ -18,6 +18,7 @@ import {
   recordJapaBeads,
   type JapaStats,
 } from "@/lib/japa-stats";
+import { notePracticeDay } from "@/lib/meditation-stats";
 
 const CUSTOM_MANTRA_ID = "custom";
 const JAPA_PREFS_KEY = "mindkshetra-japa-prefs";
@@ -255,6 +256,7 @@ export default function JapaPanel({
       japaBodyRef.current = null;
       setBeads(0);
       setStats(recordJapaBeads(total));
+      notePracticeDay();
       setOutcome("logged");
       setMilestone(await takeNewMilestone());
       setStage("setup");
@@ -268,6 +270,7 @@ export default function JapaPanel({
       japaBodyRef.current = null;
       setBeads(0);
       setStats(recordJapaBeads(total));
+      notePracticeDay();
       setOutcome("deviceOnly");
       setMilestone(await takeNewMilestone());
       setStage("setup");

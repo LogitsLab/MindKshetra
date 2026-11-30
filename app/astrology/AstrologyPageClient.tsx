@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useState } from "react";
 import BirthForm from "@/components/astrology/BirthForm";
 import ChartHub from "@/components/astrology/ChartHub";
-import ZodiacRing from "@/components/astrology/ZodiacRing";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
+import { Icon, type IconName } from "@/components/Icon";
+import { SkyCard, useDay } from "@/components/home/HomeV3";
+import { rahuKaal } from "@/lib/panchang-city";
 import type { ChartPayload } from "@/lib/astrology/types";
 
 const useIsomorphicLayoutEffect =
@@ -206,6 +208,11 @@ export default function AstrologyLanding() {
     }
   }
 
+  const { day, city } = useDay();
+  const rahu = day
+    ? rahuKaal(day.sunrise, day.sunset, new Date(`${day.date}T12:00:00Z`).getUTCDay())
+    : null;
+
   if (restoring) {
     return (
       <p className="py-28 text-center text-sm tracking-[0.18em] text-[var(--text-muted)]">
@@ -280,109 +287,49 @@ export default function AstrologyLanding() {
     );
   }
 
+  const tr = (en: string, h: string) => (lang === "hi" ? h : en);
+  const tools: { href: string; icon: IconName; en: string; hi: string; subEn: string; subHi: string }[] = [
+    { href: "/panchang", icon: "calendar", en: "Panchang", hi: "पंचांग", subEn: "Tithi, nakshatra, times of day", subHi: "तिथि, नक्षत्र, दिन के समय" },
+    { href: "/astrology/muhurat", icon: "clock", en: "Muhurat", hi: "मुहूर्त", subEn: "Good and difficult windows today", subHi: "आज के शुभ और कठिन समय" },
+    { href: "/astrology/transits", icon: "moonStar", en: "Transits", hi: "गोचर", subEn: "Where the planets are now", subHi: "ग्रह अभी कहाँ हैं" },
+    { href: "/astrology/horoscope", icon: "moon", en: "Daily horoscope", hi: "दैनिक राशिफल", subEn: "By Moon sign, for everyone", subHi: "चंद्र राशि से, सबके लिए" },
+    { href: "/astrology/milan", icon: "people", en: "Kundli Milan", hi: "कुंडली मिलान", subEn: "A gentle count between two charts", subHi: "दो कुंडलियों के बीच एक सौम्य गणना" },
+  ];
+
+  /* Design v3 (Jyotish board): the cast form is the one next step; the
+     everyday tools and today's sky sit beside it. */
   return (
-    <div className="relative">
-      {/*
-       * Single beat — the form IS the hero. Two columns at md+ (headline left,
-       * cast form right); on mobile the form sits directly under a short
-       * headline. No full-viewport hero, no anchor CTA, no fake step ribbon.
-       */}
-      <section className="relative overflow-hidden py-10 sm:py-14">
-        <ZodiacRing className="astro-zodiac-ring pointer-events-none absolute -left-32 top-8 hidden h-[30rem] w-[30rem] text-[var(--brass)] opacity-[0.1] md:block" />
+    <div className="pb-16 pt-6 lg:pt-10">
+      <h1 className="t-page">{tr("Jyotish", "ज्योतिष")}</h1>
 
-        <p
-          className="watermark-sanskrit pointer-events-none absolute bottom-[6%] left-[2%] hidden select-none font-devanagari text-[clamp(4rem,12vw,8rem)] leading-none md:block"
-          aria-hidden
-        >
-          ज्योतिष
-        </p>
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16">
+        <div className="min-w-0 space-y-3">
+          <Link href="/panchang" className="group flex items-center gap-3.5 rounded-[20px] bg-[var(--field)] px-4 py-3 shadow-[inset_0_0_0_1px_var(--card-edge)] transition hover:bg-[var(--surface-hover)]">
+            <span className="icon-tile">
+              <Icon name="moon" size={20} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="t-body block">
+                {day ? `${day.tithi} · ${day.nakshatra}` : tr("Today’s panchang", "आज का पंचांग")}
+              </span>
+              <span className="t-caption block">
+                {tr("Rahu kaal", "राहु काल")} {rahu ?? "—"} · {lang === "hi" ? city.nameHi ?? city.name : city.name}
+              </span>
+            </span>
+            <Icon name="chevronRight" size={20} color="var(--text-muted)" />
+          </Link>
 
-        <div className="relative z-10 grid gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-start lg:gap-16">
-          {/* Left column — headline, value prop, privacy line */}
-          <div className="md:sticky md:top-24 md:pt-6">
-            <p className="eyebrow animate-rise mb-3 text-[var(--brass)]">
-              {t("astroEyebrow")}
-            </p>
-            <h1 className="animate-rise-delay-1 font-display text-4xl font-semibold leading-[0.98] tracking-tight text-[var(--text)] sm:text-5xl lg:text-6xl">
-              {t("astroTitle")}
-            </h1>
-            <p className="animate-rise-delay-2 mt-4 max-w-md font-display text-lg leading-snug text-[var(--brass-soft)] sm:text-xl">
-              {t("astroTagline")}
-            </p>
-            <p className="animate-rise-delay-3 mt-3 hidden max-w-md text-[0.95rem] font-light leading-relaxed text-[var(--text-muted)] md:block">
-              {t("astroIntroNew")}
-            </p>
-            <div className="animate-rise-delay-3 mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-              <Link
-                href="/panchang"
-                className="text-[var(--brass-soft)] underline-offset-4 hover:underline"
-              >
-                Panchang
-              </Link>
-              <Link
-                href="/astrology/muhurat"
-                className="text-[var(--brass-soft)] underline-offset-4 hover:underline"
-              >
-                Muhurats
-              </Link>
-              <Link
-                href="/astrology/horoscope"
-                className="text-[var(--brass-soft)] underline-offset-4 hover:underline"
-              >
-                Horoscope
-              </Link>
-              <Link
-                href="/astrology/transits"
-                className="text-[var(--brass-soft)] underline-offset-4 hover:underline"
-              >
-                Transits
-              </Link>
-            </div>
-            <p className="animate-rise-delay-3 mt-4 max-w-md text-[11px] leading-relaxed text-[var(--brass-soft)] md:mt-5">
-              {t("astroIncognitoBanner")}
-            </p>
-
-            <div className="animate-rise-delay-3 mt-8 hidden flex-wrap items-center gap-3 md:flex">
-              <Link
-                href={signedIn ? "/astrology/members" : "/account"}
-                className="min-h-11 border border-[var(--line)] px-5 py-3 text-sm text-[var(--text-muted)] transition hover:border-[var(--brass)]/50 hover:text-[var(--text)]"
-              >
-                {signedIn ? t("astroManageLink") : t("astroSignInToSave")}
-              </Link>
-              {signedIn ? (
-                <Link
-                  href="/astrology/milan"
-                  className="min-h-11 border border-[var(--line)] px-5 py-3 text-sm text-[var(--text-muted)] transition hover:border-[var(--brass)]/50 hover:text-[var(--text)]"
-                >
-                  {t("milanEyebrow")}
-                </Link>
-              ) : null}
-            </div>
-          </div>
-
-          {/* Right column — the cast form, above the fold */}
-          <div
-            id="cast"
-            className="panel scroll-mt-24 border border-[var(--line)] p-5 sm:p-7"
-          >
-            <h2 className="font-display text-2xl tracking-tight text-[var(--text)] sm:text-3xl">
-              {t("astroCastTitle")}
-            </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-muted)]">
-              {t("astroCastBlurb")}
-            </p>
+          <section id="cast" className="card-lamp card scroll-mt-24 p-5 sm:p-7">
+            <h2 className="t-section-lg">{t("astroCastTitle")}</h2>
+            <p className="t-body2 mt-1.5 text-[var(--text-soft)]">{t("astroCastBlurb")}</p>
 
             {notice ? (
-              <p
-                className="mt-4 border border-[var(--brass)]/25 bg-[var(--brass)]/5 px-3 py-2.5 text-sm text-[var(--brass-soft)]"
-                role="status"
-              >
+              <p className="banner mt-4 text-sm" role="status">
                 {notice}
               </p>
             ) : null}
-
             {error ? (
-              <p className="mt-4 text-sm text-red-400" role="alert">
+              <p className="mt-4 text-sm text-[var(--danger)]" role="alert">
                 {error}
               </p>
             ) : null}
@@ -412,42 +359,65 @@ export default function AstrologyLanding() {
                 }}
               />
             </div>
+            <p className="t-caption mt-6">{t("astroEngineNote")}</p>
+          </section>
 
-            <p className="mt-6 text-[11px] leading-relaxed tracking-wide text-[var(--text-muted)]">
-              {t("astroEngineNote")}
-            </p>
-
-            {signedIn ? (
-              <p className="mt-3 text-sm">
-                <Link
-                  href="/astrology/members/new"
-                  className="text-[var(--brass-soft)] underline-offset-4 hover:underline"
-                >
-                  {t("astroSaveAsMember")}
-                </Link>
-              </p>
-            ) : null}
-          </div>
-
-          {/* Secondary links repeat under the form on mobile only */}
-          <div className="flex flex-wrap items-center gap-3 md:hidden">
-            <Link
-              href={signedIn ? "/astrology/members" : "/account"}
-              className="min-h-11 border border-[var(--line)] px-5 py-3 text-sm text-[var(--text-muted)] transition hover:border-[var(--brass)]/50 hover:text-[var(--text)]"
-            >
-              {signedIn ? t("astroManageLink") : t("astroSignInToSave")}
+          <h2 className="t-section !mt-10 mb-3.5">{tr("Charts", "कुंडलियाँ")}</h2>
+          <div className="list-group">
+            <Link href={signedIn ? "/astrology/members" : "/account"} className="row">
+              <span className="icon-tile">
+                <Icon name="user" size={20} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="t-body block">{signedIn ? tr("Saved charts", "सहेजी कुंडलियाँ") : tr("Sign in to save charts", "कुंडलियाँ सहेजने के लिए साइन इन करें")}</span>
+                <span className="t-caption block">
+                  {signedIn
+                    ? tr("Yours and your family’s", "आपकी और परिवार की")
+                    : tr("Keep a chart for yourself and the people you care for", "अपनी और अपनों की कुंडली रखें")}
+                </span>
+              </span>
+              <Icon name="chevronRight" size={20} color="var(--text-muted)" />
             </Link>
-            {signedIn ? (
-              <Link
-                href="/astrology/milan"
-                className="min-h-11 border border-[var(--line)] px-5 py-3 text-sm text-[var(--text-muted)] transition hover:border-[var(--brass)]/50 hover:text-[var(--text)]"
-              >
-                {t("milanEyebrow")}
-              </Link>
-            ) : null}
+            <a href="#cast" className="row">
+              <span className="icon-tile">
+                <Icon name="eyeOff" size={20} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="t-body block">{tr("Just look, without saving", "बस देखें, बिना सहेजे")}</span>
+                <span className="t-caption block">{tr("Nothing is kept after this session", "इस सत्र के बाद कुछ नहीं रखा जाता")}</span>
+              </span>
+              <Icon name="chevronRight" size={20} color="var(--text-muted)" />
+            </a>
           </div>
+          <p className="t-caption !mt-5">
+            {tr(
+              "Informational only, never medical, legal or financial advice. Swiss Ephemeris, Lahiri ayanamsa.",
+              "केवल जानकारी के लिए, कभी भी चिकित्सा, कानूनी या वित्तीय सलाह नहीं। स्विस एफ़ेमेरिस, लाहिड़ी अयनांश।"
+            )}
+          </p>
         </div>
-      </section>
+
+        <aside className="flex flex-col gap-6">
+          <div>
+            <h2 className="t-section mb-3.5">{tr("Tools for everyone", "सबके लिए साधन")}</h2>
+            <div className="list-group">
+              {tools.map((tool) => (
+                <Link key={tool.href} href={tool.href} className="row">
+                  <span className="icon-tile">
+                    <Icon name={tool.icon} size={20} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="t-body block">{tr(tool.en, tool.hi)}</span>
+                    <span className="t-caption block">{tr(tool.subEn, tool.subHi)}</span>
+                  </span>
+                  <Icon name="chevronRight" size={20} color="var(--text-muted)" />
+                </Link>
+              ))}
+            </div>
+          </div>
+          <SkyCard day={day} cityName={lang === "hi" ? city.nameHi ?? city.name : city.name} />
+        </aside>
+      </div>
     </div>
   );
 }

@@ -534,14 +534,15 @@ export default function ChartHub({
         </div>
 
         {chart.ephemerisMode && chart.ephemerisMode !== "swiss" ? (
-          <p className="border border-[var(--brass)]/40 bg-[var(--brass)]/10 px-3 py-2 text-sm text-[var(--text)]">
+          <p className="banner text-sm">
             {t("astroEpheCaution")}
           </p>
         ) : null}
 
         {chart.tobUnknown ? (
-          <p className="border-l-2 border-[var(--brass)]/50 pl-3 text-sm text-[var(--text-muted)]">
-            {t("astroTobBanner")}
+          <p className="flex flex-wrap items-center gap-2 text-sm text-[var(--text-muted)]">
+            <span className="tag">{t("astroApproximate")}</span>
+            <span>{t("astroTobBanner")}</span>
           </p>
         ) : null}
       </header>

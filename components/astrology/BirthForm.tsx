@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { GeocodeResult, Relationship, Gender } from "@/lib/astrology/types";
+import { Icon } from "@/components/Icon";
 import { useLanguage } from "@/components/LanguageProvider";
 
 export type BirthFormValues = {
@@ -50,10 +51,10 @@ const PRIVACY_NOTE = {
 } as const;
 
 const fieldClass =
-  "w-full border border-[var(--line)] bg-[var(--input-bg)] px-3 py-3 text-[var(--text)] outline-none transition placeholder:text-[var(--text-muted)]/45 focus:border-[var(--brass)]/70";
+  "w-full min-h-[52px] rounded-[16px] border border-[var(--line)] bg-[var(--input-bg)] px-4 py-3 text-[16px] text-[var(--text)] outline-none transition placeholder:text-[var(--text-muted)] focus:border-[var(--brass-outline)]";
 
 const selectClass =
-  "w-full appearance-none border border-[var(--line)] bg-[var(--input-bg)] px-3 py-3 text-[var(--text)] outline-none transition focus:border-[var(--brass)]/70";
+  "w-full min-h-[52px] appearance-none rounded-[16px] border border-[var(--line)] bg-[var(--input-bg)] px-4 py-3 text-[16px] text-[var(--text)] outline-none transition focus:border-[var(--brass-outline)]";
 
 export default function BirthForm({
   mode,
@@ -87,6 +88,56 @@ export default function BirthForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [coordsOpen, setCoordsOpen] = useState(false);
+  const [latText, setLatText] = useState("");
+  const [lngText, setLngText] = useState("");
+  const [coordError, setCoordError] = useState<string | null>(null);
+  const [coordBusy, setCoordBusy] = useState(false);
+  const [searchedFor, setSearchedFor] = useState("");
+  // Only after a finished search for exactly what is typed, never mid-typing.
+  const noMatch =
+    !searching && !selected && !coordsOpen && suggestions.length === 0 &&
+    searchedFor.length > 0 && searchedFor === placeQuery.trim();
+
+  async function applyCoordinates() {
+    const lat = Number(latText.replace(",", "."));
+    const lng = Number(lngText.replace(",", "."));
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+      setCoordError(
+        lang === "hi"
+          ? "अक्षांश −90 से 90 के बीच और देशांतर −180 से 180 के बीच होता है।"
+          : "Latitude is between −90 and 90; longitude between −180 and 180."
+      );
+      return;
+    }
+    setCoordError(null);
+    setCoordBusy(true);
+    const label = formatCoords(lat, lng);
+    try {
+      const res = await fetch("/api/astrology/resolve-birth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dob: dob || new Date().toISOString().slice(0, 10),
+          tob: tobUnknown ? null : tob,
+          tobUnknown,
+          lat,
+          lng,
+          placeLabel: label,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ianaTz) throw new Error(data.error || "resolve failed");
+      setSelected({ label, lat, lng, ianaTz: data.ianaTz });
+      setPlaceQuery(label);
+      setSuggestions([]);
+      setCoordsOpen(false);
+    } catch {
+      setCoordError(lang === "hi" ? "समय क्षेत्र नहीं मिला। अंक जाँचें।" : "Couldn’t find the time zone. Check the numbers.");
+    } finally {
+      setCoordBusy(false);
+    }
+  }
   const placeRequestId = useRef(0);
 
   useEffect(() => {
@@ -119,6 +170,7 @@ export default function BirthForm({
       const results = await fetchGeocode(q);
       if (reqId !== placeRequestId.current) return;
       setSuggestions(results);
+      setSearchedFor(q);
     } catch (err) {
       if (reqId !== placeRequestId.current) return;
       setError(err instanceof Error ? err.message : "Geocode failed");
@@ -194,7 +246,7 @@ export default function BirthForm({
       {mode === "member" ? (
         <div className="grid gap-5 sm:grid-cols-2">
           <label className="block space-y-2">
-            <span className="text-[0.65rem] uppercase tracking-[0.2em] text-[var(--text-muted)]">
+            <span className="t-label block">
               {t("astroName")}
             </span>
             <input
@@ -205,7 +257,7 @@ export default function BirthForm({
             />
           </label>
           <label className="block space-y-2">
-            <span className="text-[0.65rem] uppercase tracking-[0.2em] text-[var(--text-muted)]">
+            <span className="t-label block">
               {t("astroRelationship")}
             </span>
             <select
@@ -225,7 +277,7 @@ export default function BirthForm({
         </div>
       ) : (
         <label className="block space-y-2">
-          <span className="text-[0.65rem] uppercase tracking-[0.2em] text-[var(--text-muted)]">
+          <span className="t-label block">
             {t("astroNameOptional")}
           </span>
           <input
@@ -239,7 +291,7 @@ export default function BirthForm({
 
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block space-y-2">
-          <span className="text-[0.65rem] uppercase tracking-[0.2em] text-[var(--text-muted)]">
+          <span className="t-label block">
             {t("astroDob")}
           </span>
           <input
@@ -253,34 +305,77 @@ export default function BirthForm({
           />
         </label>
         <div className="space-y-2">
-          <label className="block space-y-2">
-            <span className="text-[0.65rem] uppercase tracking-[0.2em] text-[var(--text-muted)]">
-              {t("astroTob")}
-            </span>
-            <input
-              type="time"
-              step="1"
-              disabled={tobUnknown}
-              value={tob}
-              onChange={(e) => setTob(e.target.value)}
-              className={`${fieldClass} disabled:opacity-40`}
-            />
-          </label>
-          <label className="flex cursor-pointer items-center gap-2.5 text-sm text-[var(--text-muted)]">
-            <input
-              type="checkbox"
-              checked={tobUnknown}
-              onChange={(e) => setTobUnknown(e.target.checked)}
-              className="accent-[var(--brass)]"
-            />
-            {t("astroTobUnknown")}
-          </label>
+          {/* Design v3: "I know it" or "Not sure or unknown" (noon, approximate). */}
+          <span className="t-label block">{t("astroTob")}</span>
+          <div className="flex flex-wrap gap-x-2" role="radiogroup" aria-label={t("astroTob")}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={!tobUnknown}
+              onClick={() => setTobUnknown(false)}
+              className="chip-tap"
+            >
+              <span className={`chip ${!tobUnknown ? "is-selected" : ""}`}>
+                {!tobUnknown ? <Icon name="check" size={16} /> : null}
+                {lang === "hi" ? "मुझे पता है" : "I know it"}
+              </span>
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={tobUnknown}
+              onClick={() => setTobUnknown(true)}
+              className="chip-tap"
+            >
+              <span className={`chip ${tobUnknown ? "is-selected" : ""}`}>
+                {tobUnknown ? <Icon name="check" size={16} /> : null}
+                {lang === "hi" ? "पक्का नहीं या पता नहीं" : "Not sure or unknown"}
+              </span>
+            </button>
+          </div>
+          {!tobUnknown ? (
+            <>
+              <input
+                type="time"
+                step="60"
+                value={tob}
+                onChange={(e) => setTob(e.target.value)}
+                aria-label={t("astroTob")}
+                className={fieldClass}
+              />
+              <p className="t-caption">
+                {lang === "hi"
+                  ? "हो सके तो जन्म प्रमाणपत्र से। कुछ मिनट भी लग्न बदल सकते हैं।"
+                  : "From a birth certificate if you can. A few minutes can change the ascendant."}
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="field !bg-[var(--raised)]">
+                <Icon name="clock" size={18} color="var(--text-muted)" />
+                <span>{lang === "hi" ? "दोपहर 12:00 · डिफ़ॉल्ट रूप से" : "12:00 PM · noon, used by default"}</span>
+              </div>
+              <div className="banner !items-start">
+                <Icon name="info" size={18} />
+                <div>
+                  <p className="t-head !text-[15px] text-[var(--text)]">
+                    {lang === "hi" ? "सटीकता के लिए जन्म समय ज़रूरी है" : "Birth time matters for accuracy"}
+                  </p>
+                  <p className="mt-1 text-[14px] leading-5">
+                    {lang === "hi"
+                      ? "लग्न और भाव हर दो घंटे में बदल सकते हैं, इसलिए उन पर टिकी बातें समय जोड़ने तक अनुमानित मानी जाती हैं। जन्म प्रमाणपत्र, अस्पताल का रिकॉर्ड या परिवार के कोई बड़े अक्सर जानते हैं।"
+                      : "The ascendant and houses can change every two hours, so readings that depend on them are marked approximate until you add the time. A birth certificate, a hospital record or an elder in the family often knows."}
+                  </p>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block space-y-2">
-          <span className="text-[0.65rem] uppercase tracking-[0.2em] text-[var(--text-muted)]">
+          <span className="t-label block">
             {t("astroGender")}
           </span>
           <select
@@ -297,10 +392,10 @@ export default function BirthForm({
 
         <div className="relative space-y-2">
           <label className="block space-y-2">
-            <span className="text-[0.65rem] uppercase tracking-[0.2em] text-[var(--text-muted)]">
+            <span className="t-label block">
               {t("astroPlace")}
               {searching ? (
-                <span className="ml-2 normal-case tracking-normal text-[var(--brass-soft)]">
+                <span className="ml-2 text-[var(--brass-soft)]">
                   …
                 </span>
               ) : null}
@@ -322,12 +417,12 @@ export default function BirthForm({
             />
           </label>
           {suggestions.length > 0 && !selected ? (
-            <ul className="absolute z-20 mt-1 max-h-48 w-full overflow-auto border border-[var(--line)] bg-[var(--panel-strong)] shadow-lg backdrop-blur-xl">
+            <ul className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-[16px] border border-[var(--line)] bg-[var(--panel-strong)] py-1 shadow-lg backdrop-blur-xl">
               {suggestions.map((s) => (
                 <li key={`${s.lat},${s.lng},${s.label}`}>
                   <button
                     type="button"
-                    className="w-full px-3 py-2.5 text-left text-sm text-[var(--text)] transition hover:bg-[var(--brass)]/10"
+                    className="min-h-[44px] w-full px-4 py-2.5 text-left text-[15px] text-[var(--text)] transition hover:bg-[var(--brass-tint)]"
                     onClick={() => {
                       setSelected(s);
                       setPlaceQuery(s.label);
@@ -344,21 +439,84 @@ export default function BirthForm({
       </div>
 
       {selected ? (
-        <div className="animate-fade border border-[var(--brass)]/25 bg-[var(--brass)]/5 px-3 py-3">
-          <p className="text-sm text-[var(--brass-soft)]">
-            <span className="text-[var(--text-muted)]">
-              {t("astroPlaceConfirm")}:{" "}
-            </span>
-            {selected.label}
-            <span className="text-[var(--text-muted)]"> · {selected.ianaTz}</span>
+        <p className="t-caption flex items-start gap-2">
+          <Icon name="globe" size={16} color="var(--teal-glow)" />
+          <span>
+            {formatCoords(selected.lat, selected.lng)} · {selected.ianaTz}
+          </span>
+        </p>
+      ) : noMatch ? (
+        <div>
+          <p className="t-head !text-[15px]">{lang === "hi" ? "इस नाम की कोई जगह नहीं" : "No place by that name"}</p>
+          <p className="t-caption mt-1">
+            {lang === "hi"
+              ? "वर्तनी जाँचें, या पास का कस्बा या ज़िला खोजें। पास का कस्बा वही कुंडली देता है।"
+              : "Check the spelling, or search for the nearest town or district. A nearby town gives the same chart."}
           </p>
         </div>
       ) : (
-        <p className="text-xs text-[var(--text-muted)]">{t("astroPlaceHint")}</p>
+        <p className="t-caption">{t("astroPlaceHint")}</p>
       )}
 
+      {/* Birthplace not listed: latitude and longitude; the time zone comes
+          from the coordinates, with historical changes applied. */}
+      {!selected || coordsOpen ? (
+        <button
+          type="button"
+          aria-expanded={coordsOpen}
+          onClick={() => setCoordsOpen((o) => !o)}
+          className="btn-text btn inline-flex items-center gap-1.5"
+        >
+          {lang === "hi" ? "या उसके निर्देशांक डालें" : "Or enter its coordinates"}
+          <Icon name={coordsOpen ? "chevronUp" : "chevronDown"} size={16} />
+        </button>
+      ) : null}
+      {coordsOpen ? (
+        <div className="card space-y-3 p-4">
+          <p className="t-caption">
+            {lang === "hi" ? "मैप ऐप में जगह को दबाए रखें, निर्देशांक दिख जाएँगे।" : "In a maps app, press and hold the place to see them."}
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block space-y-2">
+              <span className="t-label block">{lang === "hi" ? "अक्षांश" : "Latitude"}</span>
+              <input
+                inputMode="decimal"
+                value={latText}
+                onChange={(e) => setLatText(e.target.value)}
+                placeholder="26.9124"
+                className={fieldClass}
+              />
+            </label>
+            <label className="block space-y-2">
+              <span className="t-label block">{lang === "hi" ? "देशांतर" : "Longitude"}</span>
+              <input
+                inputMode="decimal"
+                value={lngText}
+                onChange={(e) => setLngText(e.target.value)}
+                placeholder="75.7873"
+                className={fieldClass}
+              />
+            </label>
+          </div>
+          <p className={`t-caption ${coordError ? "!text-[var(--danger)]" : ""}`} role={coordError ? "alert" : undefined}>
+            {coordError ??
+              (lang === "hi"
+                ? "समय क्षेत्र निर्देशांकों से आता है। जन्म तिथि के लिए ऐतिहासिक बदलाव लागू होते हैं।"
+                : "The time zone comes from the coordinates. Historical changes are applied for the birth date.")}
+          </p>
+          <button
+            type="button"
+            disabled={!latText.trim() || !lngText.trim() || coordBusy}
+            onClick={() => void applyCoordinates()}
+            className="btn btn-secondary w-full"
+          >
+            {lang === "hi" ? "ये निर्देशांक इस्तेमाल करें" : "Use these coordinates"}
+          </button>
+        </div>
+      ) : null}
+
       {error ? (
-        <p className="text-sm text-red-400" role="alert">
+        <p className="text-sm text-[var(--danger)]" role="alert">
           {error}
         </p>
       ) : null}
@@ -367,7 +525,7 @@ export default function BirthForm({
         <button
           type="submit"
           disabled={busy}
-          className="w-full bg-[var(--brass)] px-4 py-3.5 text-sm font-medium tracking-wide text-[var(--on-brass)] transition hover:bg-[var(--brass-hover)] disabled:opacity-50"
+          className="btn btn-primary w-full"
         >
           {busy ? t("astroWorking") : submitLabel}
         </button>
@@ -379,4 +537,9 @@ export default function BirthForm({
       </div>
     </form>
   );
+}
+
+/** 26.9124, 75.7873 → "26.91° N, 75.79° E" */
+function formatCoords(lat: number, lng: number): string {
+  return `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? "N" : "S"}, ${Math.abs(lng).toFixed(2)}° ${lng >= 0 ? "E" : "W"}`;
 }
