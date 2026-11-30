@@ -110,6 +110,15 @@ export default function BirthForm({
       );
       return;
     }
+    if (!dob) {
+      // The offset (and any historical change to it) depends on the date.
+      setCoordError(
+        lang === "hi"
+          ? "पहले जन्म तिथि जोड़ें: समय क्षेत्र का अंतर उसी पर निर्भर करता है।"
+          : "Add the date of birth first: the time zone’s offset depends on it."
+      );
+      return;
+    }
     setCoordError(null);
     setCoordBusy(true);
     const label = formatCoords(lat, lng);
@@ -118,7 +127,7 @@ export default function BirthForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          dob: dob || new Date().toISOString().slice(0, 10),
+          dob,
           tob: tobUnknown ? null : tob,
           tobUnknown,
           lat,
