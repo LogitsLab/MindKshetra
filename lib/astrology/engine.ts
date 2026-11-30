@@ -228,7 +228,9 @@ export function computeChart(birth: BirthInput): ChartPayload {
 
   let kp: ChartPayload["kp"] = null;
   let significators = null;
-  if (placidusCusps && kpCuspLongitudes && kpAscLon != null) {
+  // KP sub-lords turn over within minutes, so a noon guess would read as
+  // precise when it isn't: no KP when the birth time is unknown.
+  if (!tobUnknown && placidusCusps && kpCuspLongitudes && kpAscLon != null) {
     const kpPlanetsRaw: PlanetPosition[] = [];
     for (const id of CLASSICAL) {
       const { longitude, speed } = calcPlanetLongitude(
