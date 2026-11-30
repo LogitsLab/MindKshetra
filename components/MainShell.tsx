@@ -28,10 +28,10 @@ export default function MainShell({ children }: { children: React.ReactNode }) {
         fullBleed
           ? `relative flex w-full flex-col overflow-hidden p-0 focus-visible:outline-none ${
               pathname === "/madhav"
-                ? "h-[calc(100dvh-4rem)] min-h-[calc(100dvh-4rem)]"
-                : "min-h-[calc(100dvh-4rem)]"
+                ? "h-[calc(100dvh-56px-62px-env(safe-area-inset-bottom))] min-h-0 lg:h-[calc(100dvh-76px)]"
+                : "min-h-[calc(100dvh-76px)]"
             }`
-          : "relative mx-auto min-h-[calc(100dvh-4rem)] w-full max-w-6xl px-4 pb-12 pt-5 focus-visible:outline-none sm:px-6 sm:pb-16 sm:pt-8"
+          : "relative mx-auto min-h-[calc(100dvh-76px)] w-full max-w-[1248px] px-5 pb-12 pt-5 focus-visible:outline-none sm:px-6 sm:pb-16 sm:pt-8"
       }
     >
       {children}

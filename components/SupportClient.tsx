@@ -20,7 +20,6 @@ const GITHUB_SPONSORS = process.env.NEXT_PUBLIC_GITHUB_SPONSORS_URL;
 const OPEN_COLLECTIVE = process.env.NEXT_PUBLIC_OPEN_COLLECTIVE_URL;
 const UPI_DONATION = process.env.NEXT_PUBLIC_RAZORPAY_DONATION_URL;
 const WHATSAPP = resolveWhatsAppChannelUrl();
-const TELEGRAM = process.env.NEXT_PUBLIC_TELEGRAM_URL;
 const INSTAGRAM = INSTAGRAM_URL;
 
 const outlineBtn =
@@ -182,16 +181,6 @@ export default function SupportClient() {
           >
             {INSTAGRAM_HANDLE}
           </a>
-          {TELEGRAM ? (
-            <a
-              href={TELEGRAM}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={outlineBtn}
-            >
-              Telegram
-            </a>
-          ) : null}
         </div>
       </section>
 

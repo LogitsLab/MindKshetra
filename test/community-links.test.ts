@@ -3,7 +3,7 @@ import { communityLinksFromEnv } from "@/lib/community-links";
 import { INSTAGRAM_URL, WHATSAPP_CHANNEL_FALLBACK } from "@/lib/brand-links";
 
 describe("communityLinksFromEnv", () => {
-  it("returns a WhatsApp community invite and a Telegram link", () => {
+  it("returns a WhatsApp community invite and never a Telegram link (WhatsApp only)", () => {
     expect(
       communityLinksFromEnv({
         NODE_ENV: "test",
@@ -13,7 +13,7 @@ describe("communityLinksFromEnv", () => {
       })
     ).toMatchObject({
       whatsapp: "https://chat.whatsapp.com/AbCdEf123",
-      telegram: "https://t.me/mindkshetra",
+      telegram: null,
       instagram: INSTAGRAM_URL,
     });
   });

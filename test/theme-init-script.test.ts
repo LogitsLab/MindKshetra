@@ -67,4 +67,36 @@ describe("themeInitScript", () => {
     new Function("localStorage", "document", script)(localStorage, document);
     expect(attrs["data-theme"]).toBe("dark");
   });
+
+  it("follows the device when nothing explicit is stored (design v3)", () => {
+    for (const stored of [null, "system"]) {
+      const attrs: Record<string, string> = {};
+      const localStorage = { getItem: () => stored };
+      const matchMedia = (q: string) => ({ matches: q.includes("light") });
+      const document = {
+        documentElement: {
+          setAttribute: (k: string, v: string) => {
+            attrs[k] = v;
+          },
+        },
+      };
+      new Function("localStorage", "document", "matchMedia", script)(localStorage, document, matchMedia);
+      expect(attrs["data-theme"]).toBe("light");
+    }
+  });
+
+  it("an explicit dark choice wins over a light device", () => {
+    const attrs: Record<string, string> = {};
+    const localStorage = { getItem: () => "dark" };
+    const matchMedia = () => ({ matches: true });
+    const document = {
+      documentElement: {
+        setAttribute: (k: string, v: string) => {
+          attrs[k] = v;
+        },
+      },
+    };
+    new Function("localStorage", "document", "matchMedia", script)(localStorage, document, matchMedia);
+    expect(attrs["data-theme"]).toBe("dark");
+  });
 });

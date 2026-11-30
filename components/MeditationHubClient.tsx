@@ -5,7 +5,15 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
-import { nextSleepEvening, readMeditationStats, readSilentSetup, readSleepEvenings } from "@/lib/meditation-stats";
+import {
+  nextSleepEvening,
+  readMeditationStats,
+  readPracticeDays,
+  readSilentSetup,
+  readSleepEvenings,
+  weekPracticeMarks,
+} from "@/lib/meditation-stats";
+import { Icon } from "@/components/Icon";
 import { sleepTracks } from "@/lib/meditation-audio";
 import {
   SITTING_COURSE_ID,
@@ -55,6 +63,18 @@ function readGuestRun(daysCount: number): number[] {
   } catch {
     return [];
   }
+}
+
+type VotdLite = {
+  id: number;
+  ref: string;
+  sloka: { sanskrit_devanagari: string; english_translation: string; hindi_translation: string };
+};
+
+/** First pada of a verse, for a one-line preview. */
+function splitFirstLine(devanagari: string): string {
+  const first = devanagari.split(/[।\n]/)[0]?.trim() ?? devanagari;
+  return `${first}।`;
 }
 
 function fill(template: string, vars: Record<string, string | number>) {
@@ -269,140 +289,216 @@ export default function MeditationHubClient({
       })
       .catch(() => undefined);
   }, [progress, user]);
+  const tr = (en: string, hi: string) => (lang === "hi" ? hi : en);
+  const [week, setWeek] = useState<boolean[]>(() => Array(7).fill(false));
+  const [votd, setVotd] = useState<VotdLite | null>(null);
+  useEffect(() => {
+    setWeek(weekPracticeMarks(readPracticeDays()));
+    let alive = true;
+    fetch("/api/votd/today?full=1")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: VotdLite | null) => {
+        if (alive && d?.sloka) setVotd(d);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
   const activeSection = sittingSectionForDay(continueDay).id;
   const windowDays = nearbyDays(program.days, continueDay, 7);
 
   return (
-    <div className="med-hub pb-10">
-      <section className="med-hub__hero relative mb-12 overflow-hidden border border-[var(--line)]">
-        <Image
-          src="/images/paths/meditation.jpg"
-          alt=""
-          fill
-          priority
-          sizes="(max-width: 768px) 100vw, 80rem"
-          className="object-cover object-center"
-        />
-        <div className="med-hub__hero-scrim absolute inset-0" aria-hidden />
-        <div className="relative z-10 flex min-h-[22rem] flex-col justify-end px-6 py-8 sm:min-h-[26rem] sm:px-10 sm:py-10 lg:px-12">
-          <p className="text-[11px] uppercase tracking-[0.22em] text-[var(--brass-soft)]">
-            {t("medEyebrow")}
-          </p>
-          <h1 className="mt-3 max-w-xl font-display text-[clamp(2rem,4vw,3.25rem)] leading-[1.05] tracking-[-0.02em] text-white">
-            {title}
-          </h1>
-          <p className="mt-3 max-w-lg text-sm font-light leading-relaxed text-white/75 sm:text-base">
-            {intro}
-          </p>
+    <div className="med-hub pb-16">
+      <h1 className="t-page pt-6 lg:pt-10">{tr("Practice", "अभ्यास")}</h1>
 
-          <p className="mt-4 text-sm text-white/80">
-            {t("medTodayLine")
-              .replace("{min}", String(tally.dayMinutes))
-              .replace("{sits}", String(tally.daySits))
-              .replace("{life}", String(tally.lifetimeMinutes))}
-          </p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Link
-              href={
-                courseOpen
-                  ? `/meditation/${continueDay}`
-                  : "/meditation/daily/daily-breath-5"
-              }
-              className="min-h-11 bg-[var(--brass)] px-4 py-2 text-sm font-medium text-[var(--on-brass)]"
-            >
-              {courseOpen
-                ? fill(t("medContinue"), { n: continueDay })
-                : t("medDailySit")}
-            </Link>
-            <Link
-              href="/meditation/silent"
-              className="min-h-11 border border-white/30 px-4 py-2 text-sm text-white"
-            >
-              {t("medSitAgain").replace("{n}", String(againMin))}
-            </Link>
-            <Link
-              href="/meditation/library"
-              className="min-h-11 border border-white/30 px-4 py-2 text-sm text-white"
-            >
-              {t("medSleepTonight")}
-            </Link>
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_330px] lg:gap-14">
+        <div className="min-w-0">
+          {/* Continue your course: the one primary action on this screen. */}
+          <section className="relative flex min-h-[300px] items-end overflow-hidden rounded-[28px] bg-[#0c1418] text-[#f6f3ec]">
+            <Image
+              src="/images/web/meditation-2x1.jpg"
+              alt=""
+              fill
+              priority
+              sizes="(min-width: 1024px) 760px, 100vw"
+              className="object-cover"
+            />
+            <span
+              aria-hidden
+              className="absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(7,9,15,0.06) 0%, rgba(7,9,15,0.30) 45%, rgba(7,9,15,0.88) 100%)",
+              }}
+            />
+            <div className="relative w-full p-5 sm:p-5">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-[13px] font-semibold leading-[18px] text-[#e9cd6a]">
+                  {doneCount > 0 ? tr("Continue your course", "अपना कोर्स जारी रखें") : tr("Begin the course", "कोर्स शुरू करें")}
+                </p>
+                <p className="text-[13px] leading-[18px] text-[rgba(246,243,236,0.82)]">
+                  {tr(`Day ${continueDay} of ${program.days_count}`, `दिन ${continueDay} / ${program.days_count}`)}
+                </p>
+              </div>
+              <p className="mt-1.5 font-display text-[24px] font-semibold leading-[30px]">{continueTitle}</p>
+              <p className="mt-1 text-[15px] leading-[22px] text-[rgba(246,243,236,0.82)]">
+                {continueSession?.duration_minutes ?? ""} {tr("min", "मिनट")}
+                {continueTheme ? ` · ${continueTheme}` : ""}
+              </p>
+              <div
+                className="mt-3 h-[3px] w-full overflow-hidden rounded-full bg-[rgba(246,243,236,0.22)]"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={program.days_count}
+                aria-valuenow={doneCount}
+                aria-label={tr("Course progress", "कोर्स की प्रगति")}
+              >
+                <span className="block h-full bg-[var(--brass)]" style={{ width: `${Math.max(pathPct, 2)}%` }} />
+              </div>
+              <Link href={`/meditation/${continueDay}`} className="btn btn-primary mt-4 w-full">
+                {tr(`Begin Day ${continueDay}`, `दिन ${continueDay} शुरू करें`)}
+              </Link>
+            </div>
+          </section>
+
+          <h2 className="t-section mb-3.5 mt-10">{tr("Tools", "साधन")}</h2>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { href: "/meditation/silent", icon: "timer" as const, en: "Silent sit", hi: "मौन बैठक", subEn: `A timer and a bell · ${againMin} min`, subHi: `टाइमर और घंटी · ${againMin} मिनट` },
+              { href: "/pranayama", icon: "wind" as const, en: "Breathe", hi: "श्वास", subEn: "Box, calm or even", subHi: "बॉक्स, शांत या सम" },
+              { href: "/japa", icon: "mala" as const, en: "Japa", hi: "जप", subEn: "Count a mala", subHi: "माला गिनें" },
+              { href: `/meditation/sleep/${sleepNight}`, icon: "moon" as const, en: "Sleep", hi: "नींद", subEn: "Seven evenings", subHi: "सात शामें" },
+            ].map((tool) => (
+              <Link
+                key={tool.href}
+                href={tool.href}
+                className="flex flex-col gap-3 rounded-[20px] bg-[var(--field)] p-4 shadow-[inset_0_0_0_1px_var(--card-edge)] transition hover:bg-[var(--surface-hover)]"
+              >
+                <span className="icon-tile">
+                  <Icon name={tool.icon} size={20} />
+                </span>
+                <span>
+                  <span className="t-head block">{tr(tool.en, tool.hi)}</span>
+                  <span className="t-caption block">{tr(tool.subEn, tool.subHi)}</span>
+                </span>
+              </Link>
+            ))}
           </div>
 
-          {progress ? (
-            <div className="mt-6 max-w-md">
-              <div className="mb-2 flex items-baseline justify-between gap-3 text-xs tracking-[0.12em] text-white/55">
-                <span>
-                  {fill(t("medProgress"), {
-                    done: doneCount,
-                    total: program.days_count,
-                  })}
+          <div className="mb-3.5 mt-10 flex items-baseline justify-between">
+            <h2 className="t-section">{tr("Your journeys", "आपकी यात्राएँ")}</h2>
+            <Link href="/paths" className="link-brass text-[15px]">{tr("All", "सभी")}</Link>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {[
+              { href: "/sadhana", img: "/images/web/sadhana-2x1.jpg", kEn: "Today · 8 min", kHi: "आज · 8 मिनट", en: "Today’s practice", hi: "आज का अभ्यास" },
+              { href: "/paths/anxiety-7", img: "/images/web/mood-2x1.jpg", kEn: "Seven days", kHi: "सात दिन", en: "Seven days with anxiety", hi: "चिंता के साथ सात दिन" },
+            ].map((j) => (
+              <Link key={j.href} href={j.href} className="relative flex h-[172px] items-end overflow-hidden rounded-[20px] bg-[#0c1418] text-[#f6f3ec]">
+                <Image src={j.img} alt="" fill sizes="(min-width: 640px) 380px, 100vw" className="object-cover" />
+                <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent via-[rgba(7,9,15,0.25)] to-[rgba(7,9,15,0.85)]" />
+                <span className="relative p-4">
+                  <span className="block text-[13px] font-semibold leading-[18px] text-[#e9cd6a]">{tr(j.kEn, j.kHi)}</span>
+                  <span className="mt-0.5 block font-display text-[18px] font-semibold leading-6">{tr(j.en, j.hi)}</span>
                 </span>
-                <span>
-                  {progress.streak && progress.streak.current > 0
-                    ? fill(t("medStreak"), { n: progress.streak.current })
-                    : t("medStreakNone")}
-                </span>
-              </div>
-              <div className="med-hub__path" aria-hidden>
-                {sections.map((section) => {
-                  const sectionDone = section.days.filter((d) =>
-                    completed.has(d.day_number)
-                  ).length;
-                  const fillPct =
-                    (sectionDone / Math.max(1, section.days.length)) * 100;
-                  const active = section.id === activeSection;
-                  return (
-                    <div
-                      key={section.id}
-                      className={`med-hub__path-seg ${active ? "is-active" : ""}`}
-                      title={sectionLabel(section.id, t)}
-                    >
-                      <div
-                        className="med-hub__path-fill"
-                        style={{ width: `${fillPct}%` }}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-              <p className="mt-2 text-[11px] tracking-[0.14em] text-white/45">
-                {pathPct}% · {sectionLabel(activeSection, t)}
-              </p>
-            </div>
-          ) : null}
-
-          {courseOpen && continueSession ? (
-            <div className="mt-8 flex flex-wrap items-end gap-4">
-              <div className="min-w-0 max-w-sm">
-                <p className="text-[11px] tracking-[0.16em] text-[var(--brass-soft)]">
-                  {t("medWhyToday")} · {fill(t("pathDay"), { n: continueDay })} ·{" "}
-                  {continueSession.duration_minutes} {t("pathDayMinutes")}
-                </p>
-                <p className="mt-1 font-display text-lg text-white">
-                  {continueTitle}
-                </p>
-                {continueTheme ? (
-                  <p className="mt-1 line-clamp-2 text-sm font-light text-white/60">
-                    {continueTheme}
-                  </p>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
-
-          {progress?.guest ? (
-            <p className="mt-4 text-sm text-white/55">
-              {t("medSignInHint")}{" "}
-              <Link
-                href="/account"
-                className="text-[var(--brass-soft)] underline-offset-2 hover:underline"
-              >
-                {t("signIn")}
               </Link>
-            </p>
-          ) : null}
+            ))}
+          </div>
+
+          <div className="mb-3.5 mt-10 flex items-baseline justify-between">
+            <h2 className="t-section">{lang === "hi" ? dailies.title_hi : dailies.title_en}</h2>
+          </div>
+          <div className="list-group">
+            {dailies.sessions.map((sit) => (
+              <Link key={sit.id} href={`/meditation/daily/${sit.id}`} className="row">
+                <span className="icon-tile">
+                  <Icon name="sit" size={20} />
+                </span>
+                <span className="t-body flex-1">{lang === "hi" ? sit.title_hi : sit.title_en}</span>
+                <span className="t-caption">
+                  {sit.duration_minutes} {tr("min", "मिनट")}
+                </span>
+                <Icon name="chevronRight" size={20} color="var(--text-muted)" />
+              </Link>
+            ))}
+          </div>
+
+          <h2 className="t-section mb-3.5 mt-10">{tr("Together", "साथ")}</h2>
+          <Link href="/community" className="relative flex h-[240px] items-end overflow-hidden rounded-[28px] bg-[#0c1418] text-[#f6f3ec]">
+            <Image src="/images/web/community-3x1.jpg" alt="" fill sizes="(min-width: 1024px) 760px, 100vw" className="object-cover" />
+            <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent via-[rgba(7,9,15,0.3)] to-[rgba(7,9,15,0.88)]" />
+            <span className="relative p-5">
+              <span className="block text-[13px] font-semibold leading-[18px] text-[#e9cd6a]">
+                {tr("Every Sunday · 19:00", "हर रविवार · 19:00")}
+              </span>
+              <span className="mt-0.5 block font-display text-[22px] font-semibold leading-7">{tr("Sit together", "साथ बैठें")}</span>
+              <span className="mt-1 block text-[15px] leading-[22px] text-[rgba(246,243,236,0.82)]">
+                {tr("A live sit under one sky. Join the channel, sit, mark that you came.", "एक आकाश के नीचे साथ बैठना। चैनल से जुड़ें, बैठें, आने का निशान लगाएँ।")}
+              </span>
+              <span className="mt-2 inline-flex items-center gap-1 text-[15px] font-semibold text-[#e9cd6a]">
+                {tr("See this week’s sit", "इस हफ़्ते की बैठक देखें")}
+                <Icon name="chevronRight" size={16} />
+              </span>
+            </span>
+          </Link>
         </div>
-      </section>
+
+        <aside className="flex flex-col gap-5" aria-label={tr("This week", "यह सप्ताह")}>
+          <div className="card p-5">
+            <h2 className="t-section">{tr("This week", "यह सप्ताह")}</h2>
+            <ol className="mt-3 flex justify-between" aria-label={tr(`${week.filter(Boolean).length} days with a sit`, `${week.filter(Boolean).length} दिन बैठक हुई`)}>
+              {week.map((on, i) => (
+                <li key={i} className="flex flex-col items-center gap-1.5">
+                  <span
+                    className={`h-7 w-7 rounded-full ${on ? "bg-[var(--teal-tint)] shadow-[inset_0_0_0_1.5px_var(--teal-glow)]" : "shadow-[inset_0_0_0_1px_var(--line)]"}`}
+                  />
+                  <span className="text-[13px] leading-[18px] text-[var(--text-muted)]">
+                    {(lang === "hi" ? ["सो", "मं", "बु", "गु", "शु", "श", "र"] : ["M", "T", "W", "T", "F", "S", "S"])[i]}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <p className="t-caption mt-3">
+              {week.some(Boolean)
+                ? tr(
+                    `${week.filter(Boolean).length} quiet ${week.filter(Boolean).length === 1 ? "day" : "days"}. A missed day never resets anything.`,
+                    `${week.filter(Boolean).length} शांत दिन। एक दिन छूटने से कुछ भी शून्य नहीं होता।`
+                  )
+                : tr("Sit once and the first day lights. A missed day never resets anything.", "एक बार बैठें, पहला दिन जल उठेगा। एक दिन छूटने से कुछ भी शून्य नहीं होता।")}
+            </p>
+            <Link href="/account/progress" className="link-brass mt-3 inline-flex items-center gap-1 text-[15px]">
+              {tr("Your practice record", "आपका अभ्यास रिकॉर्ड")}
+              <Icon name="chevronRight" size={16} />
+            </Link>
+          </div>
+          {votd ? (
+            <div className="card p-5">
+              <h2 className="t-section">{tr("Today’s verse", "आज का श्लोक")}</h2>
+              <p lang="sa" className="mt-2 font-devanagari text-[17px] leading-[30px] text-[var(--text)]">
+                {splitFirstLine(votd.sloka.sanskrit_devanagari)}
+              </p>
+              <p className="t-body2 mt-2 text-[var(--text-soft)]">
+                {lang === "hi" ? votd.sloka.hindi_translation : votd.sloka.english_translation}
+              </p>
+              <Link href={`/sloka/${votd.id}`} className="link-brass mt-3 inline-flex items-center gap-1 text-[15px]">
+                {tr(`Gita ${votd.ref} · read it`, `गीता ${votd.ref} · पढ़ें`)}
+                <Icon name="chevronRight" size={16} />
+              </Link>
+            </div>
+          ) : null}
+        </aside>
+      </div>
+
+      <h2 className="t-section-lg mb-4 mt-14">{title}</h2>
+      <p className="t-body2 mb-2 max-w-2xl text-[var(--text-soft)]">{intro}</p>
+      <p className="t-caption mb-8">
+        {t("medTodayLine")
+          .replace("{min}", String(tally.dayMinutes))
+          .replace("{sits}", String(tally.daySits))
+          .replace("{life}", String(tally.lifetimeMinutes))}
+        {progress?.streak && progress.streak.current > 0 ? ` · ${fill(t("medStreak"), { n: progress.streak.current })}` : ""}
+      </p>
 
       <section className="mb-12">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
@@ -475,66 +571,6 @@ export default function MeditationHubClient({
           })}
         </div>
 
-      </section>
-
-      <section className="border-t border-[var(--hairline)] pt-10">
-        <h2 className="font-display text-2xl text-[var(--text)]">{t("medSleepShelf")}</h2>
-        <p className="mt-2 text-sm text-[var(--text-muted)]">
-          <Link href={`/meditation/sleep/${sleepNight}`} className="text-[var(--brass-soft)] underline-offset-4 hover:underline">
-            {t("medSevenEvenings")}
-          </Link>
-          {" · "}
-          <Link href="/meditation/credits" className="text-[var(--brass-soft)] underline-offset-4 hover:underline">
-            {t("medCredits")}
-          </Link>
-        </p>
-        <ul className="mt-4 space-y-2">
-          {sleepTracks().map((track) => (
-            <li key={track.id}>
-              <Link href={`/meditation/library/${track.id}`} className="text-[var(--text)] hover:text-[var(--brass-soft)]">
-                {lang === "hi" ? track.title_hi : track.title_en}
-                <span className="ml-2 text-sm text-[var(--text-muted)]">
-                  {Math.round(track.durationSec / 60)} min · {track.credit}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="border-t border-[var(--hairline)] pt-10">
-        <p className="eyebrow text-[var(--brass)]">
-          {lang === "hi" ? dailies.title_hi : dailies.title_en}
-        </p>
-        <p className="mt-2 max-w-xl text-sm font-light text-[var(--text-soft)]">
-          {lang === "hi" ? dailies.intro_hi : dailies.intro_en}
-        </p>
-        <div className="med-hub__dailies mt-6">
-          {dailies.sessions.map((s) => (
-            <Link
-              key={s.id}
-              href={`/meditation/daily/${s.id}`}
-              className="med-hub__daily group"
-            >
-              <Image
-                src="/images/paths/meditation.jpg"
-                alt=""
-                fill
-                sizes="220px"
-                className="object-cover opacity-50 transition duration-500 group-hover:scale-[1.03] group-hover:opacity-65"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
-              <div className="relative z-10 mt-auto p-4">
-                <p className="text-[11px] tracking-[0.16em] text-[var(--brass-soft)]">
-                  {s.duration_minutes} min
-                </p>
-                <p className="mt-1 font-display text-lg text-white">
-                  {lang === "hi" ? s.title_hi : s.title_en}
-                </p>
-              </div>
-            </Link>
-          ))}
-        </div>
       </section>
 
       <p className="mt-10 text-sm text-[var(--text-muted)]">

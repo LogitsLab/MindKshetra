@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
+import AccountSettings from "@/components/AccountSettings";
 import { useAuth } from "@/components/AuthProvider";
 import BrandLinksPanel from "@/components/BrandLinksPanel";
 import ImmersiveHero from "@/components/ImmersiveHero";
@@ -516,6 +517,7 @@ export default function AccountPageClient() {
           </h1>
           <p className="mt-3 text-[var(--text-muted)]">{t("authNotConfigured")}</p>
         </div>
+        <AccountSettings signedIn={false} />
       </div>
     );
   }
@@ -613,6 +615,8 @@ export default function AccountPageClient() {
 
         {/* Practice marks — private milestones (WS4) */}
         <PracticeMarks />
+
+        <AccountSettings signedIn />
 
         {/* Profile */}
         <section className="mt-12 space-y-4">
@@ -1327,6 +1331,8 @@ export default function AccountPageClient() {
       {/* Guests keep device-local practice marks too (WS4) — the panel
           computes them from this device and invites sign-in to keep them. */}
       <PracticeMarks />
+
+      <AccountSettings signedIn={false} />
     </div>
   );
 }

@@ -173,7 +173,15 @@ const notob = computeChart({
   tob: null,
   tobUnknown: true,
 });
-assert(!notob.ascendant, "tob unknown should lack asc");
+// Design v3: an unknown birth time is cast for local noon and marked
+// approximate, so the ascendant and houses exist but carry that label.
+// The fixture itself is a noon birth, so both casts must agree.
+assert(notob.ascendant, "tob unknown casts at noon with an ascendant");
+assert(notob.approximate === true, "tob unknown is marked approximate");
+assert(
+  Math.abs(notob.ascendant.longitude - chart.ascendant.longitude) < 1e-6,
+  "noon cast matches the noon fixture's ascendant"
+);
 assert(notob.kp == null, "tob unknown should lack KP");
 assert(notob.planets.find((p) => p.id === "sun"), "still has luminaries");
 assert(notob.vargas.d10, "d10 without asc still builds planets");

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { cityQuery, usePanchangCity } from "@/lib/panchang-city";
 import ImmersiveHero from "@/components/ImmersiveHero";
 import { useLanguage } from "@/components/LanguageProvider";
 import EmptyState from "@/components/EmptyState";
@@ -65,7 +66,8 @@ function weeksFromDays(days: CalDay[]): Array<Array<CalDay | null>> {
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export default function PanchangCalendarView() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const { city, isDefault } = usePanchangCity();
   const [month, setMonth] = useState(currentMonthStamp);
   const [data, setData] = useState<MonthPayload | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
@@ -73,7 +75,8 @@ export default function PanchangCalendarView() {
   useEffect(() => {
     let cancelled = false;
     setState("loading");
-    fetch(`/api/panchang/calendar?month=${encodeURIComponent(month)}`)
+    const q = cityQuery(city);
+    fetch(`/api/panchang/calendar?month=${encodeURIComponent(month)}${q ? `&${q}` : ""}`)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error())))
       .then((json: MonthPayload) => {
         if (cancelled) return;
@@ -89,7 +92,8 @@ export default function PanchangCalendarView() {
     return () => {
       cancelled = true;
     };
-  }, [month]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [month, city.lat, city.lng]);
 
   const weeks = useMemo(
     () => (data ? weeksFromDays(data.days) : []),
@@ -123,7 +127,17 @@ export default function PanchangCalendarView() {
         title={t("panchangCalendarTitle")}
         intro={t("panchangCalendarIntro")}
         meta={
-          <p className="font-display text-2xl text-white">{month}</p>
+          <div>
+            <p className="font-display text-2xl text-white">{month}</p>
+            <p className="mt-2 text-sm text-white/70">
+              {lang === "hi" ? city.nameHi ?? city.name : city.name}
+              {isDefault ? (lang === "hi" ? " · डिफ़ॉल्ट आकाश" : " · the default sky") : ""}
+              {" · "}
+              <Link href="/panchang/city" className="text-[var(--brass-soft)] underline-offset-4 hover:underline">
+                {lang === "hi" ? "बदलें" : "Change"}
+              </Link>
+            </p>
+          </div>
         }
         actions={
           <div className="flex flex-wrap gap-3">

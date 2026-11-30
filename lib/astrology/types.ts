@@ -269,6 +269,12 @@ export type ChartPayload = {
   /** Krishnamurti ayanamsa used for KP module (null if tob unknown) */
   ayanamsaKp: number | null;
   tobUnknown: boolean;
+  /**
+   * True when the birth time was not known and the chart was cast for 12:00
+   * noon. Ascendant, houses and anything built on them are approximate until a
+   * time is added; the UI shows an "Approximate" tag.
+   */
+  approximate?: boolean;
   planets: PlanetPosition[];
   ascendant: PlanetPosition | null;
   wholeSignHouses: HouseCusp[] | null;

@@ -13,7 +13,6 @@ export const en = {
     "Small circles and a weekly live, not a social feed. Join the channel, sit with others, then tap that you attended so we can see the community is real.",
   sanghaJoinWhatsApp: "WhatsApp Channel",
   sanghaJoinInstagram: "Instagram",
-  sanghaJoinTelegram: "Telegram discussion",
   sanghaFollowUs: "Follow us",
   sanghaWebsite: "Website",
   sanghaChannelsSoon:
@@ -92,7 +91,6 @@ export const hi: Record<keyof typeof en, string> = {
     "छोटे मंडल और साप्ताहिक सत्संग, सामाजिक फ़ीड नहीं। चैनल जॉइन करें, साथ बैठें, फिर उपस्थिति दर्ज करें ताकि समुदाय सच में मापा जा सके।",
   sanghaJoinWhatsApp: "व्हाट्सऐप चैनल",
   sanghaJoinInstagram: "इंस्टाग्राम",
-  sanghaJoinTelegram: "टेलीग्राम चर्चा",
   sanghaFollowUs: "हमसे जुड़ें",
   sanghaWebsite: "वेबसाइट",
   sanghaChannelsSoon:

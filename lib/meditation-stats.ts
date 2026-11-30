@@ -97,7 +97,45 @@ export function recordMeditationSit(durationSec: number): MeditationStats {
   } catch {
     /* ignore */
   }
+  notePracticeDay();
   return next;
+}
+
+/** Days with a sit on this device (local day stamps, newest last, last 14). */
+export const PRACTICE_DAYS_KEY = "mindkshetra-practice-days";
+
+export function readPracticeDays(): string[] {
+  try {
+    const raw = storage()?.getItem(PRACTICE_DAYS_KEY);
+    const arr = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(arr) ? arr.filter((d): d is string => typeof d === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function notePracticeDay(now = new Date()): string[] {
+  const today = localDayStamp(now);
+  const days = readPracticeDays().filter((d) => d !== today);
+  days.push(today);
+  const next = days.slice(-14);
+  try {
+    storage()?.setItem(PRACTICE_DAYS_KEY, JSON.stringify(next));
+  } catch {
+    /* ignore */
+  }
+  return next;
+}
+
+/** Monday-first week of the given date: which days had a sit. */
+export function weekPracticeMarks(days: string[], now = new Date()): boolean[] {
+  const set = new Set(days);
+  const dow = (now.getDay() + 6) % 7; // Monday 0
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(now);
+    d.setDate(now.getDate() - dow + i);
+    return set.has(localDayStamp(d));
+  });
 }
 
 export function readSilentSetup(): SilentSetup {
