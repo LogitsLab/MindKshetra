@@ -7,10 +7,10 @@ import { useLanguage } from "@/components/LanguageProvider";
 /**
  * Ask Madhav — the floating round badge (design v3, handoff §3).
  *
- * A 76px disc inverted against the theme (morning paper at night, night on
- * morning paper) with no outer ring. Madhav's 36px portrait sits 7px above
- * centre, and "Ask Madhav" / "माधव से पूछें" runs along the lower half of the
- * disc with an SVG textPath (radius 29.5).
+ * A 76px disc filled edge to edge by Madhav's portrait, with no outer ring.
+ * "Ask Madhav" / "माधव से पूछें" runs along the lower half with an SVG
+ * textPath (radius 29.5), over a veil that is inverted against the theme
+ * (morning paper at night, night on morning paper).
  * Desktop: fixed 32px from the bottom-right corner. Phone web: 16 from the
  * right, above the five-tab bar.
  * Click: a new conversation. Press and hold on a verse page: a new
@@ -103,7 +103,8 @@ export default function AskMadhavBadge() {
       }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="ask-madhav__portrait" src="/brand/madhav.jpg" alt="" width={36} height={36} />
+      <img className="ask-madhav__portrait" src="/brand/madhav.jpg" alt="" width={76} height={76} />
+      <span className="ask-madhav__veil" aria-hidden="true" />
       <svg className="ask-madhav__arc" width="76" height="76" viewBox="0 0 76 76" aria-hidden="true">
         <defs>
           <path id="ask-madhav-arc" d="M 8.5 38.0 A 29.5 29.5 0 0 0 67.5 38.0" />

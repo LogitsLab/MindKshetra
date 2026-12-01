@@ -63,12 +63,16 @@
   --session: #07090f;
   --brass-gradient: linear-gradient(180deg, #d8b33c 0%, #c9a227 52%, #bf981f 100%);
   --brass-shadow: 0 8px 22px rgba(201, 162, 39, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  /* Ask Madhav badge is inverted against the theme: a morning-paper disc at
-     night, a night disc on morning paper. */
+  /* Ask Madhav badge: Madhav's portrait fills the disc; the words sit on a
+     veil inverted against the theme (morning paper at night, night on
+     morning paper). --badge-veil is an "r g b" triplet for rgb(... / a). */
   --badge-disc: #f5f0e6;
-  --badge-text: #7a580c;
-  --badge-ring: #a37d12;
+  --badge-veil: 245 240 230;
+  --badge-text: #6b4c08;
   --badge-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+  /* Vertical rhythm: a quiet band for alternate sections, a deeper footer. */
+  --band: #0c1418;
+  --footer-bg: #0f1a20;
 }
 
 /* Morning paper: warm ivory ground, ink text, brass deepened for contrast. */
@@ -124,9 +128,11 @@
   --brass-gradient: linear-gradient(180deg, #d8b33c 0%, #c9a227 52%, #bf981f 100%);
   --brass-shadow: 0 6px 16px rgba(138, 100, 16, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.28);
   --badge-disc: #0f181e;
-  --badge-text: #e2c45a;
-  --badge-ring: #c9a227;
+  --badge-veil: 10 16 21;
+  --badge-text: #ecd06a;
   --badge-shadow: 0 10px 26px rgba(25, 33, 43, 0.3);
+  --band: #eee5d4;
+  --footer-bg: #e6dbc4;
 }
 
 /*
@@ -1504,6 +1510,17 @@ button[class~="bg-[var(--brass)]"]:disabled {
   }
 }
 
+/* A full-width tinted band behind a section inside .v3-page, so alternate
+   sections read as separate without leaving the content column. The shadow
+   paints the colour out to both window edges; the clip keeps it from bleeding
+   above or below. */
+.v3-band {
+  padding-block: 56px 64px;
+  background: var(--band);
+  box-shadow: 0 0 0 100vmax var(--band);
+  clip-path: inset(0 -100vmax);
+}
+
 @layer components {
   /* Buttons. Primary is the one next step on a screen; never two. */
   .btn {
@@ -2095,19 +2112,38 @@ body:has(#mobile-menu) .ask-madhav {
 }
 .ask-madhav__portrait {
   position: absolute;
-  left: 20px;
-  top: 13px;
-  width: 36px;
-  height: 36px;
-  border-radius: 18px;
+  inset: 0;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
   object-fit: cover;
-  box-shadow: 0 0 0 1.5px var(--badge-ring);
+}
+/* Fades in under the words only, so the face stays clear. */
+.ask-madhav__veil {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgb(var(--badge-veil) / 0) 50%,
+    rgb(var(--badge-veil) / 0.78) 72%,
+    rgb(var(--badge-veil) / 0.94) 100%
+  );
 }
 .ask-madhav__arc {
   position: absolute;
   inset: 0;
   overflow: visible;
   pointer-events: none;
+}
+/* A thin halo in the veil colour keeps the arc's ends legible where the
+   veil has not yet faded in. */
+.ask-madhav__arc text {
+  paint-order: stroke;
+  stroke: rgb(var(--badge-veil) / 0.9);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 .ask-madhav[data-replying="true"]::before {
   content: "";
@@ -2142,7 +2178,11 @@ body:has(#mobile-menu) .ask-madhav {
 /* ---------------- Footer -------------------------------------------------- */
 .v3-footer {
   margin-top: 96px;
-  box-shadow: inset 0 1px 0 var(--hairline);
+  background: var(--footer-bg);
+}
+/* The deeper paper footer needs a deeper caption ink to keep 4.5:1. */
+[data-theme="light"] .v3-footer {
+  --text-muted: #545e68;
 }
 .v3-footer__inner {
   width: min(1200px, calc(100% - 48px));
