@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { refreshCurrentDasha } from "@/lib/astrology/dasha";
+import { refreshDerived } from "@/lib/astrology/live";
 import { computeChart } from "@/lib/astrology/engine";
 import {
   mapMemberRow,
@@ -35,7 +35,7 @@ function liveChart(chart: ChartPayload, asOfDate?: string): ChartPayload {
     asOfDate && /^\d{4}-\d{2}-\d{2}$/.test(asOfDate)
       ? asOfDate
       : DateTime.utc().toISODate()!;
-  return refreshCurrentDasha(chart, date);
+  return refreshDerived(chart, date);
 }
 
 export const runtime = "nodejs";

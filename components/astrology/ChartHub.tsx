@@ -11,11 +11,16 @@ import PlanetDetailSheet from "@/components/astrology/PlanetDetailSheet";
 import PressurePracticeCard from "@/components/astrology/PressurePracticeCard";
 import SouthIndianChart from "@/components/astrology/SouthIndianChart";
 import {
+  AgreementsList,
+  TimeCertaintyPanel,
+} from "@/components/astrology/TimeAndAgreements";
+import {
   usePredictions,
   type PredictionsErrorKind,
   type PredictionsStage,
 } from "@/components/astrology/usePredictions";
 import { useLanguage } from "@/components/LanguageProvider";
+import { Icon } from "@/components/Icon";
 import type { DictKey } from "@/lib/i18n/dictionary";
 import {
   PLANET_LABELS,
@@ -148,6 +153,21 @@ export default function ChartHub({
 
   const [tab, setTab] = useState<Tab>("overview");
   const [chart, setChart] = useState(initial);
+  // Facts that hold across the possible birth window (engine 2.3+). Older
+  // cached charts carry only tobUnknown.
+  const tcFacts = chart.timeCertainty?.facts;
+  const factKnown = (key: string) =>
+    tcFacts ? tcFacts[key]?.status === "fixed" : !chart.tobUnknown;
+  const lagnaKnown = factKnown("lagna");
+  const navamsaAscKnown = factKnown("d9.lagna");
+  const dashaKnown = factKnown("dasha.lords");
+  const dashaRangeMonths =
+    dashaKnown && tcFacts && tcFacts["dasha.dates"]?.status === "varies" && chart.timeCertainty?.dashaDateSpreadDays
+      ? Math.max(1, Math.round(chart.timeCertainty.dashaDateSpreadDays / 30.44))
+      : null;
+  const agreementDomains = Array.from(
+    new Set((chart.claims ?? []).map((c) => c.domain))
+  );
   const [asOfBusy, setAsOfBusy] = useState(false);
   const [showCusps, setShowCusps] = useState(false);
   const [showVerdictDrawer, setShowVerdictDrawer] = useState(false);
@@ -457,7 +477,7 @@ export default function ChartHub({
       <header className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0 space-y-2">
-            <p className="text-[0.65rem] uppercase tracking-[0.28em] text-[var(--brass)]">
+            <p className="t-label text-[var(--brass-soft)]">
               {t("astroEyebrow")}
             </p>
             <h1 className="font-display text-4xl font-semibold leading-[1.05] tracking-tight text-[var(--text)] sm:text-5xl">
@@ -674,6 +694,7 @@ export default function ChartHub({
 
       {tab === "overview" ? (
         <section className="animate-fade space-y-10">
+          <TimeCertaintyPanel chart={chart} onAddTime={onEditBirth} />
           <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
             <div className="space-y-3">
               <DeskToggles
@@ -729,7 +750,7 @@ export default function ChartHub({
                   value={labelSign(chart.overview.sunSign)}
                 />
                 <div className="border-l-2 border-[var(--brass)] pl-4 py-0.5">
-                  <p className="text-[0.65rem] uppercase tracking-[0.18em] text-[var(--text-muted)]">
+                  <p className="t-label text-[var(--text-muted)]">
                     {t("astroCurrentDasha")}
                   </p>
                   <p className="mt-1.5 font-display text-2xl tracking-tight text-[var(--text)]">
@@ -765,7 +786,7 @@ export default function ChartHub({
 
           {glanceVerdict ? (
             <div className="border border-[var(--brass)]/25 bg-[var(--brass)]/5 px-4 py-4">
-              <p className="text-[0.65rem] uppercase tracking-[0.18em] text-[var(--brass-soft)]">
+              <p className="t-label text-[var(--brass-soft)]">
                 {t("astroAtAGlance")}
               </p>
               <p className="mt-2 text-sm leading-relaxed text-[var(--text)]">
@@ -828,7 +849,7 @@ export default function ChartHub({
 
                 {chart.transits && chart.transits.hits.length > 0 ? (
                   <div className="text-sm">
-                    <p className="text-[0.65rem] uppercase tracking-[0.18em] text-[var(--text-muted)]">
+                    <p className="t-label text-[var(--text-muted)]">
                       {t("astroTransitHits")} · {chart.asOfDate}
                     </p>
                     <ul className="mt-2 space-y-1 text-[var(--text-muted)]">
@@ -993,8 +1014,30 @@ export default function ChartHub({
         </section>
       ) : null}
 
-      {tab === "dasha" ? (
+      {tab === "dasha" && !dashaKnown ? (
         <section className="space-y-4">
+          <div className="banner !items-start">
+            <Icon name="lock" size={18} />
+            <p className="text-[14px] leading-5">{t("astroDashaLocked")}</p>
+          </div>
+          {onEditBirth ? (
+            <button type="button" className="btn btn-primary" onClick={onEditBirth}>
+              {t("astroTcAddTime")}
+            </button>
+          ) : null}
+        </section>
+      ) : null}
+
+      {tab === "dasha" && dashaKnown ? (
+        <section className="space-y-4">
+          {dashaRangeMonths != null ? (
+            <div className="banner !items-start">
+              <Icon name="info" size={18} />
+              <p className="text-[14px] leading-5">
+                {t("astroDashaRangeNote").replace("{months}", String(dashaRangeMonths))}
+              </p>
+            </div>
+          ) : null}
           <DashaTimeline
             maha={chart.overview.currentMaha}
             asOfDate={chart.asOfDate}
@@ -1203,6 +1246,12 @@ export default function ChartHub({
 
       {tab === "navamsa" ? (
         <section className="space-y-6">
+          {!navamsaAscKnown ? (
+            <div className="banner !items-start">
+              <Icon name="lock" size={18} />
+              <p className="text-[14px] leading-5">{t("astroNavamsaLocked")}</p>
+            </div>
+          ) : null}
           <DeskToggles
             chartStyle={chartStyle}
             onStyle={persistStyle}
@@ -1388,6 +1437,12 @@ export default function ChartHub({
 
       {tab === "yogas" ? (
         <section className="space-y-4">
+          {!lagnaKnown ? (
+            <div className="banner !items-start">
+              <Icon name="lock" size={18} />
+              <p className="text-[14px] leading-5">{t("astroYogasLocked")}</p>
+            </div>
+          ) : null}
           <label className="flex items-center gap-2 text-sm text-[var(--text-muted)]">
             <input
               type="checkbox"
@@ -1488,6 +1543,14 @@ export default function ChartHub({
 
       {tab === "predictions" ? (
         <section className="space-y-6">
+          {agreementDomains.map((domain) => (
+            <div key={domain} className="space-y-2">
+              <p className="t-label text-[var(--text-muted)]">
+                {t(`astroArea_${domain}` as "astroArea_career")}
+              </p>
+              <AgreementsList claims={chart.claims} domain={domain} />
+            </div>
+          ))}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
@@ -2103,7 +2166,7 @@ function Stat({
 }) {
   return (
     <div className="border-l border-[var(--brass)]/35 pl-4 py-1">
-      <p className="text-[0.65rem] uppercase tracking-[0.18em] text-[var(--text-muted)]">
+      <p className="t-label text-[var(--text-muted)]">
         {label}
       </p>
       <p className="mt-1 font-display text-2xl tracking-tight text-[var(--text)]">
@@ -2338,7 +2401,7 @@ function AreaPredictionBlock({
 
       {citations.length > 0 ? (
         <div className="border-l-2 border-[var(--brass)]/40 pl-3">
-          <p className="text-[0.65rem] uppercase tracking-[0.18em] text-[var(--text-muted)]">
+          <p className="t-label text-[var(--text-muted)]">
             {t("astroCitations")}
           </p>
           <ul className="mt-1.5 space-y-1.5 text-sm text-[var(--text-muted)]">

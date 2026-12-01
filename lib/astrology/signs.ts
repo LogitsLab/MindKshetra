@@ -102,6 +102,43 @@ export const NAKSHATRAS = [
   "Revati",
 ] as const;
 
+/** Hindi names for NAKSHATRAS, same order. */
+export const NAKSHATRAS_HI = [
+  "अश्विनी",
+  "भरणी",
+  "कृत्तिका",
+  "रोहिणी",
+  "मृगशिरा",
+  "आर्द्रा",
+  "पुनर्वसु",
+  "पुष्य",
+  "आश्लेषा",
+  "मघा",
+  "पूर्वा फाल्गुनी",
+  "उत्तरा फाल्गुनी",
+  "हस्त",
+  "चित्रा",
+  "स्वाती",
+  "विशाखा",
+  "अनुराधा",
+  "ज्येष्ठा",
+  "मूल",
+  "पूर्वाषाढ़ा",
+  "उत्तराषाढ़ा",
+  "श्रवण",
+  "धनिष्ठा",
+  "शतभिषा",
+  "पूर्वा भाद्रपद",
+  "उत्तरा भाद्रपद",
+  "रेवती",
+] as const;
+
+export function nakshatraLabel(name: string, lang: "en" | "hi"): string {
+  if (lang === "en") return name;
+  const i = (NAKSHATRAS as readonly string[]).indexOf(name);
+  return i >= 0 ? NAKSHATRAS_HI[i] : name;
+}
+
 export function longitudeToSign(lon: number): {
   sign: SignId;
   signIndex: number;
@@ -189,4 +226,20 @@ export const PLANET_ABBR: Partial<Record<PlanetId, string>> = {
   rahu: "Ra",
   ketu: "Ke",
   ascendant: "As",
+};
+
+/** Classical sign rulers (Rahu and Ketu rule no sign). */
+export const SIGN_LORDS: Record<SignId, PlanetId> = {
+  aries: "mars",
+  taurus: "venus",
+  gemini: "mercury",
+  cancer: "moon",
+  leo: "sun",
+  virgo: "mercury",
+  libra: "venus",
+  scorpio: "mars",
+  sagittarius: "jupiter",
+  capricorn: "saturn",
+  aquarius: "saturn",
+  pisces: "jupiter",
 };

@@ -61,15 +61,15 @@ async function loadChartForChat(body: ChatBody) {
   if (!wantsChart) return null;
 
   try {
-    const [{ readChartSessionId, incognitoKey }, { computeChart }, { refreshCurrentDasha }] =
+    const [{ readChartSessionId, incognitoKey }, { computeChart }, { refreshDerived }] =
       await Promise.all([
         import("@/lib/astrology/incognito"),
         import("@/lib/astrology/engine"),
-        import("@/lib/astrology/dasha"),
+        import("@/lib/astrology/live"),
       ]);
     const { DateTime } = await import("luxon");
-    const live = (c: Parameters<typeof refreshCurrentDasha>[0]) =>
-      refreshCurrentDasha(c, DateTime.utc().toISODate()!);
+    const live = (c: Parameters<typeof refreshDerived>[0]) =>
+      refreshDerived(c, DateTime.utc().toISODate()!);
 
     if (body.memberId) {
       const { createClient, getSignedInUserId } = await import("@/lib/supabase/server");

@@ -35,6 +35,8 @@ type PendingSave = {
   dob: string;
   tob: string | null;
   tobUnknown: boolean;
+  tobPrecision?: "exact" | "approx" | "unknown";
+  tobWindowMinutes?: number | null;
   gender: string | null;
   placeLabel: string;
   lat: number;
@@ -185,6 +187,8 @@ export default function AstrologyLanding() {
       dob: chart.birth.dob,
       tob: chart.birth.tob,
       tobUnknown: chart.tobUnknown,
+      tobPrecision: chart.birth.tobPrecision,
+      tobWindowMinutes: chart.birth.tobWindowMinutes ?? null,
       gender: chart.birth.gender || null,
       placeLabel: chart.birth.placeLabel,
       lat: chart.birth.lat,

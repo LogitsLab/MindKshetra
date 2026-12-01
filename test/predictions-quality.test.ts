@@ -62,7 +62,7 @@ describe("prediction facts + near-term window", () => {
     const facts = buildPredictionFacts(chart);
     expect(facts.keyPlanets.length).toBeGreaterThanOrEqual(5);
     expect(facts.keyPlanets.some((p) => p.degreeInSign != null)).toBe(true);
-    expect(facts.dashaNow.maha?.lord).toBeTruthy();
+    expect(facts.dashaNow?.maha?.lord).toBeTruthy();
     expect(facts.nearTermWindow.start).toBeTruthy();
     expect(facts.nearTermWindow.end).toBeTruthy();
     expect(["antar", "pratyantar", "calendar"]).toContain(
@@ -103,8 +103,8 @@ describe("prediction facts + near-term window", () => {
       return [
         facts.snapshot.ascendant,
         facts.snapshot.moon,
-        facts.dashaNow.maha?.lord,
-        facts.dashaNow.antar?.lord,
+        facts.dashaNow?.maha?.lord,
+        facts.dashaNow?.antar?.lord,
         facts.nearTermWindow.end,
       ].join("|");
     });

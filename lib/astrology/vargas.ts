@@ -35,15 +35,21 @@ function mappedLon(
 const NAVAMSA_SPAN = 30 / 9;
 
 /**
- * Classical navamsa: each sign divided into 9 parts of 3°20'.
+ * Classical navamsa (Parashari): each sign divided into 9 parts of 3°20'.
+ * Fire signs count from Aries, earth from Capricorn, air from Libra and water
+ * from Cancer (equivalently: movable signs from themselves, fixed from the 9th,
+ * dual from the 5th). That makes the zodiac one continuous run of 108 navamsas,
+ * so the navamsa sign is simply (sign × 9 + part) mod 12.
+ *
+ * This previously used the dashamsa's odd/even rule, which put 8 of the 12
+ * signs in the wrong navamsa (only Aries, Taurus, Libra and Scorpio matched).
  */
 export function longitudeToNavamsa(longitude: number): ReturnType<LonMap> {
   const lon = norm(longitude);
   const signIndex = Math.floor(lon / 30);
   const within = lon % 30;
   const pada = Math.min(8, Math.floor(within / NAVAMSA_SPAN));
-  const startSign = signIndex % 2 === 0 ? signIndex : (signIndex + 8) % 12;
-  const d9SignIndex = (startSign + pada) % 12;
+  const d9SignIndex = (signIndex * 9 + pada) % 12;
   return mappedLon(d9SignIndex, within % NAVAMSA_SPAN, 9);
 }
 
