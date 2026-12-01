@@ -72,6 +72,39 @@ export function normalizeBirthTime(input: {
   return { tob, tobUnknown: false, tobPrecision: "exact", tobWindowMinutes: null };
 }
 
+/**
+ * A member PATCH may carry only some birth-time fields. A body that names a
+ * precision, or none of the legacy flag, keeps the stored precision and
+ * window for anything it leaves out (moving an approx time keeps its window).
+ * A body with tobUnknown but no precision comes from a client that can't
+ * express a window, and is read the legacy way.
+ */
+export function mergeBirthTimePatch(
+  stored: NormalizedBirthTime,
+  body: { tob?: unknown; tobUnknown?: unknown; tobPrecision?: unknown; tobWindowMinutes?: unknown }
+): NormalizedBirthTime {
+  const touched =
+    body.tob !== undefined ||
+    body.tobUnknown !== undefined ||
+    body.tobPrecision !== undefined ||
+    body.tobWindowMinutes !== undefined;
+  if (!touched) return stored;
+
+  const legacy = body.tobPrecision === undefined && body.tobUnknown !== undefined;
+  const tobPrecision = body.tobPrecision ?? (legacy ? undefined : stored.tobPrecision);
+  return normalizeBirthTime({
+    tob: body.tob !== undefined ? body.tob : stored.tob,
+    tobUnknown: body.tobUnknown !== undefined ? body.tobUnknown : stored.tobUnknown,
+    tobPrecision,
+    tobWindowMinutes:
+      body.tobWindowMinutes !== undefined
+        ? body.tobWindowMinutes
+        : stored.tobPrecision === "approx"
+          ? stored.tobWindowMinutes
+          : undefined,
+  });
+}
+
 function unknown(): NormalizedBirthTime {
   return { tob: null, tobUnknown: true, tobPrecision: "unknown", tobWindowMinutes: null };
 }
