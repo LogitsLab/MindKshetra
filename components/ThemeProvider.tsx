@@ -150,8 +150,13 @@ export function ThemeSwitch({ lang, className }: { lang: "en" | "hi"; className?
       className={className ? `theme-switch ${className}` : "theme-switch"}
     >
       <span className="theme-switch__track" aria-hidden="true">
+        {/* Knob position and icon follow <html data-theme>, which the blocking
+            init script sets before first paint; `theme` here only settles
+            after hydration, so driving them from it made the knob slide
+            across on load for every light-theme reader. */}
         <span className="theme-switch__knob">
-          <Icon name={light ? "sun" : "moon"} size={16} />
+          <Icon name="moon" size={16} className="theme-switch__moon" />
+          <Icon name="sun" size={16} className="theme-switch__sun" />
         </span>
       </span>
     </button>
