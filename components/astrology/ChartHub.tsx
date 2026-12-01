@@ -562,7 +562,11 @@ export default function ChartHub({
         {chart.tobUnknown ? (
           <p className="flex flex-wrap items-center gap-2 text-sm text-[var(--text-muted)]">
             <span className="tag">{t("astroApproximate")}</span>
-            <span>{t("astroTobBanner")}</span>
+            <span>
+              {chart.timeCertainty?.precision === "approx"
+                ? t("astroTobBannerApprox").replace("{time}", chart.timeCertainty.window.castLocal)
+                : t("astroTobBanner")}
+            </span>
           </p>
         ) : null}
       </header>
