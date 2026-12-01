@@ -9,6 +9,7 @@ import { APP_STORE_URL, PLAY_STORE_URL } from "@/lib/site";
 import {
   INSTAGRAM_HANDLE,
   INSTAGRAM_URL,
+  SUPPORT_EMAIL,
   resolveWhatsAppChannelUrl,
 } from "@/lib/brand-links";
 
@@ -104,6 +105,9 @@ export default function SiteFooter() {
             </a>
             <a className="v3-footer__link" href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">
               Instagram {INSTAGRAM_HANDLE}
+            </a>
+            <a className="v3-footer__link" href={`mailto:${SUPPORT_EMAIL}`}>
+              {SUPPORT_EMAIL}
             </a>
           </div>
         </div>

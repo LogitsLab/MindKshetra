@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import AccountSettings from "@/components/AccountSettings";
 import { useAuth } from "@/components/AuthProvider";
-import BrandLinksPanel from "@/components/BrandLinksPanel";
 import ImmersiveHero from "@/components/ImmersiveHero";
 import { useLanguage } from "@/components/LanguageProvider";
 import { PracticeMarks } from "@/components/MilestoneMarks";
@@ -66,7 +65,8 @@ export default function AccountPageClient() {
   const [publicHandle, setPublicHandle] = useState("");
   const [publicDisplayName, setPublicDisplayName] = useState("");
   const [publicBio, setPublicBio] = useState("");
-  const [isPublic, setIsPublic] = useState(true);
+  // Hidden until the person turns it on: a public page is opt-in.
+  const [isPublic, setIsPublic] = useState(false);
   const [publicStatus, setPublicStatus] = useState<
     "idle" | "saving" | "saved" | "clearing"
   >("idle");
@@ -216,7 +216,7 @@ export default function AccountPageClient() {
           typeof p.display_name === "string" ? p.display_name : ""
         );
         setPublicBio(typeof p.bio === "string" ? p.bio : "");
-        setIsPublic(p.is_public !== false);
+        setIsPublic(p.is_public === true);
       })
       .catch(() => {});
   }, [user]);
@@ -464,7 +464,7 @@ export default function AccountPageClient() {
             : publicDisplayName
         );
         setPublicBio(typeof p.bio === "string" ? p.bio : publicBio);
-        setIsPublic(p.is_public !== false);
+        setIsPublic(p.is_public === true);
       }
       setPublicStatus("saved");
       window.setTimeout(() => setPublicStatus("idle"), 2000);
@@ -524,7 +524,6 @@ export default function AccountPageClient() {
 
   if (user && !user.is_anonymous) {
     const name = displayName.trim();
-    const initial = (name || user.email || "?").slice(0, 1).toUpperCase();
 
     const paths = [
       ...(continueSlokaId
@@ -556,12 +555,6 @@ export default function AccountPageClient() {
           intro={user.email ?? undefined}
           meta={
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/65">
-              <span
-                className="inline-flex h-10 w-10 items-center justify-center border border-white/25 font-display text-lg text-[var(--brass-soft)]"
-                aria-hidden
-              >
-                {initial}
-              </span>
               {place.trim() ? <span>{place.trim()}</span> : null}
               {streak > 0 ? (
                 <span className="text-[var(--brass-soft)]">
@@ -1148,16 +1141,8 @@ export default function AccountPageClient() {
             </div>
           )}
 
-          <BrandLinksPanel includeStores className="mt-8 border-t border-[var(--hairline)] pt-6" />
-
-          <p>
-            <Link
-              href="/privacy"
-              className="text-xs text-[var(--text-muted)] transition hover:text-[var(--brass-soft)]"
-            >
-              {t("privacyPolicy")}
-            </Link>
-          </p>
+          {/* Follow, support, privacy and the app stores live in the site
+              footer, the same on every page. */}
         </div>
       </div>
     );

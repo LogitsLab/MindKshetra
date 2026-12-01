@@ -73,6 +73,9 @@
   /* Vertical rhythm: a quiet band for alternate sections, a deeper footer. */
   --band: #0c1418;
   --footer-bg: #0f1a20;
+  /* Account "Your journey" shell: the panel and its sidebar. */
+  --journey-bg: rgba(7, 9, 15, 0.52);
+  --journey-side: rgba(14, 20, 32, 0.84);
 }
 
 /* Morning paper: warm ivory ground, ink text, brass deepened for contrast. */
@@ -133,6 +136,8 @@
   --badge-shadow: 0 10px 26px rgba(25, 33, 43, 0.3);
   --band: #eee5d4;
   --footer-bg: #e6dbc4;
+  --journey-bg: rgba(255, 252, 247, 0.6);
+  --journey-side: #efe7d7;
 }
 
 /*
@@ -1229,6 +1234,13 @@ html[lang="hi"] [class*="uppercase"] {
 /* Meditation hub + player — sit field, not a syllabus dump. */
 .med-hub__hero {
   min-height: 22rem;
+  /* Paintings stay dark in both themes, so the words on them keep the night
+     inks. Without this, morning paper's deep brass (#7a580c) and ink text
+     landed on a near-black scrim. */
+  --brass-soft: var(--on-painting-brass);
+  --text: var(--on-media);
+  --text-soft: var(--on-media-muted);
+  --text-muted: var(--on-media-muted);
 }
 
 .med-hub__hero-scrim {
