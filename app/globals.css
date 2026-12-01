@@ -63,8 +63,12 @@
   --session: #07090f;
   --brass-gradient: linear-gradient(180deg, #d8b33c 0%, #c9a227 52%, #bf981f 100%);
   --brass-shadow: 0 8px 22px rgba(201, 162, 39, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  --badge-disc: rgba(18, 28, 35, 0.97);
-  --badge-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  /* Ask Madhav badge is inverted against the theme: a morning-paper disc at
+     night, a night disc on morning paper. */
+  --badge-disc: #f5f0e6;
+  --badge-text: #7a580c;
+  --badge-ring: #a37d12;
+  --badge-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
 }
 
 /* Morning paper: warm ivory ground, ink text, brass deepened for contrast. */
@@ -119,8 +123,10 @@
   --session: #ebe3d3;
   --brass-gradient: linear-gradient(180deg, #d8b33c 0%, #c9a227 52%, #bf981f 100%);
   --brass-shadow: 0 6px 16px rgba(138, 100, 16, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  --badge-disc: rgba(255, 253, 249, 0.98);
-  --badge-shadow: 0 10px 26px rgba(74, 56, 24, 0.18);
+  --badge-disc: #0f181e;
+  --badge-text: #e2c45a;
+  --badge-ring: #c9a227;
+  --badge-shadow: 0 10px 26px rgba(25, 33, 43, 0.3);
 }
 
 /*
@@ -1916,6 +1922,9 @@ html[lang="hi"] .t-label { line-height: 22px; }
   align-items: center;
   gap: 10px;
   width: 240px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
   height: 44px;
   padding: 0 16px;
   border-radius: 22px;
@@ -1992,6 +2001,68 @@ html[lang="hi"] .t-label { line-height: 22px; }
   }
 }
 
+/* ---------------- Light/dark switch (header) ----------------------------- */
+.theme-switch {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.theme-switch__track {
+  position: relative;
+  display: block;
+  width: 52px;
+  height: 32px;
+  border-radius: 16px;
+  background: var(--track);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.theme-switch__knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--segment-on);
+  color: var(--brass-soft);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 200ms ease;
+}
+.theme-switch[aria-checked="true"] .theme-switch__knob {
+  transform: translateX(20px);
+}
+.theme-switch:hover .theme-switch__track {
+  box-shadow: inset 0 0 0 1px var(--brass-outline);
+}
+.theme-switch:focus-visible {
+  outline: none;
+}
+.theme-switch:focus-visible .theme-switch__track {
+  outline: 2px solid var(--brass-soft);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-switch__knob {
+    transition: none;
+  }
+}
+/* Narrow phones: the header has room for the wordmark, language and menu
+   only; the menu carries System · Light · Dark instead. */
+@media (max-width: 479px) {
+  .v3-header .theme-switch {
+    display: none;
+  }
+}
+
 /* ---------------- Ask Madhav badge --------------------------------------- */
 .ask-madhav {
   position: fixed;
@@ -2003,7 +2074,8 @@ html[lang="hi"] .t-label { line-height: 22px; }
   height: 76px;
   border-radius: 38px;
   background: var(--badge-disc);
-  box-shadow: inset 0 0 0 1.5px var(--brass), var(--badge-shadow);
+  /* No outer ring: the disc's own contrast against the page is the edge. */
+  box-shadow: var(--badge-shadow);
   text-decoration: none;
 }
 .ask-madhav:focus-visible {
@@ -2018,7 +2090,7 @@ html[lang="hi"] .t-label { line-height: 22px; }
   height: 36px;
   border-radius: 18px;
   object-fit: cover;
-  box-shadow: 0 0 0 1.5px var(--brass-soft);
+  box-shadow: 0 0 0 1.5px var(--badge-ring);
 }
 .ask-madhav__arc {
   position: absolute;

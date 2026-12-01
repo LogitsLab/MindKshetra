@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CHAT_SESSION_KEY } from "@/components/AuthProvider";
 import { Icon } from "@/components/Icon";
 import { useLanguage } from "@/components/LanguageProvider";
 import { AppearanceControl } from "@/components/ThemeProvider";
+import { entrySoundEnabled, setEntrySoundEnabled } from "@/lib/entry-sound";
 import { usePanchangCity } from "@/lib/panchang-city";
 
 /**
- * Settings groups (design v3, You · Settings): Language, Appearance, Panchang
- * city and, when signed in, Delete all conversations. Authored in English and
+ * Settings groups (design v3, You · Settings): Language, Appearance, Welcome
+ * sound, Panchang city and, when signed in, Delete all conversations. Authored in English and
  * Hindi together.
  */
 export default function AccountSettings({ signedIn }: { signedIn: boolean }) {
@@ -19,6 +20,11 @@ export default function AccountSettings({ signedIn }: { signedIn: boolean }) {
   const { city, isDefault } = usePanchangCity();
   const [stage, setStage] = useState<"idle" | "confirming" | "deleting" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [welcomeSound, setWelcomeSound] = useState(true);
+
+  useEffect(() => {
+    setWelcomeSound(entrySoundEnabled());
+  }, []);
 
   async function deleteAll() {
     setStage("deleting");
@@ -67,6 +73,32 @@ export default function AccountSettings({ signedIn }: { signedIn: boolean }) {
         <AppearanceControl lang={lang} />
         <p className="t-caption">
           {tr("System follows your device: night after dark, morning paper by day.", "सिस्टम आपके डिवाइस के साथ चलता है: अँधेरे में रात, दिन में सुबह का कागज़।")}
+        </p>
+      </div>
+
+      <div className="space-y-3">
+        <h3 className="t-label">{tr("Welcome sound", "स्वागत ध्वनि")}</h3>
+        <div className="segmented" role="radiogroup" aria-label={tr("Welcome sound", "स्वागत ध्वनि")}>
+          {([true, false] as const).map((on) => (
+            <button
+              key={String(on)}
+              type="button"
+              role="radio"
+              aria-checked={welcomeSound === on}
+              onClick={() => {
+                setEntrySoundEnabled(on);
+                setWelcomeSound(on);
+              }}
+            >
+              {on ? tr("On", "चालू") : tr("Off", "बंद")}
+            </button>
+          ))}
+        </div>
+        <p className="t-caption">
+          {tr(
+            "A soft bell when you open MindKshetra, once per visit.",
+            "MindKshetra खोलने पर एक हल्की घंटी, हर बार आने पर एक ही बार।"
+          )}
         </p>
       </div>
 

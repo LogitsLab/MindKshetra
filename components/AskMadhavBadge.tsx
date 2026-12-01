@@ -7,9 +7,10 @@ import { useLanguage } from "@/components/LanguageProvider";
 /**
  * Ask Madhav — the floating round badge (design v3, handoff §3).
  *
- * A 76px field-coloured disc with a 1.5px brass inner ring, Madhav's 36px
- * portrait 7px above centre, and "Ask Madhav" / "माधव से पूछें" set along the
- * lower half of the ring with an SVG textPath (radius 29.5).
+ * A 76px disc inverted against the theme (morning paper at night, night on
+ * morning paper) with no outer ring. Madhav's 36px portrait sits 7px above
+ * centre, and "Ask Madhav" / "माधव से पूछें" runs along the lower half of the
+ * disc with an SVG textPath (radius 29.5).
  * Desktop: fixed 32px from the bottom-right corner. Phone web: 16 from the
  * right, above the five-tab bar.
  * Click: a new conversation. Press and hold on a verse page: a new
@@ -112,7 +113,7 @@ export default function AskMadhavBadge() {
           style={{
             font: "600 13px var(--font-body), var(--font-devanagari), sans-serif",
             wordSpacing: hi ? "3px" : "1px",
-            fill: "var(--brass-soft)",
+            fill: "var(--badge-text)",
           }}
         >
           <textPath href="#ask-madhav-arc" startOffset="50%">
