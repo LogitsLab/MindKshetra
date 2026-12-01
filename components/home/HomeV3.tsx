@@ -398,7 +398,7 @@ function LandingView({ featured }: { featured: FeaturedVerse }) {
           </div>
         </section>
 
-        <section className="mt-14">
+        <section className="v3-band mt-14">
           <h2 className="t-section-lg mb-[18px]">{tr("Four ways in", "चार रास्ते")}</h2>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {ways.map((w) => (
