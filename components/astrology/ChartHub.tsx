@@ -159,6 +159,7 @@ export default function ChartHub({
   const factKnown = (key: string) =>
     tcFacts ? tcFacts[key]?.status === "fixed" : !chart.tobUnknown;
   const lagnaKnown = factKnown("lagna");
+  const moonSignKnown = factKnown("moon.sign");
   const navamsaAscKnown = factKnown("d9.lagna");
   const dashaKnown = factKnown("dasha.lords");
   const dashaRangeMonths =
@@ -382,13 +383,16 @@ export default function ChartHub({
   }, [chart.verdicts.blended]);
 
   const chatStarters = useMemo(() => {
-    const maha = chart.overview.currentMaha?.lord;
+    // No dasha starter when the periods aren't knowable for this birth time.
+    const maha = dashaKnown ? chart.overview.currentMaha?.lord : undefined;
     const top = topBlended(chart.verdicts.blended);
     if (lang === "hi") {
       return [
         maha
           ? `${chart.asOfDate} को ${maha} महादशा मेरे लिए क्या खोल रही है?`
-          : `${chart.asOfDate} को मेरी वर्तमान दशा क्या कहती है?`,
+          : dashaKnown
+            ? `${chart.asOfDate} को मेरी वर्तमान दशा क्या कहती है?`
+            : "जन्म समय के बिना यह कुंडली क्या बता सकती है?",
         top
           ? `${t(`astroArea_${top.lifeArea}` as "astroArea_career")} इस कुंडली में कैसे दिखता है?`
           : "करियर इस कुंडली में कैसे दिखता है?",
@@ -400,7 +404,9 @@ export default function ChartHub({
     return [
       maha
         ? `As of ${chart.asOfDate}, what is my ${maha} mahadasha asking of me?`
-        : `As of ${chart.asOfDate}, what does my current dasha emphasize?`,
+        : dashaKnown
+          ? `As of ${chart.asOfDate}, what does my current dasha emphasize?`
+          : "What can this chart tell me without a birth time?",
       top
         ? `How does ${top.lifeArea} read in this chart, with citations?`
         : "How does career read in this chart, with citations?",
@@ -412,6 +418,7 @@ export default function ChartHub({
     chart.asOfDate,
     chart.overview.currentMaha?.lord,
     chart.verdicts.blended,
+    dashaKnown,
     lang,
     presentYogas,
     t,
@@ -735,18 +742,28 @@ export default function ChartHub({
               <div className="grid gap-6 sm:grid-cols-2">
                 <Stat
                   label={t("astroAsc")}
-                  value={labelSign(chart.overview.ascendantSign)}
+                  value={lagnaKnown ? labelSign(chart.overview.ascendantSign) : "—"}
                   detail={
-                    chart.ascendant
-                      ? `${chart.ascendant.nakshatra} · ${chart.ascendant.pada}`
-                      : undefined
+                    !lagnaKnown
+                      ? t("astroAgreeNeedsTime")
+                      : chart.ascendant
+                        ? `${chart.ascendant.nakshatra} · ${chart.ascendant.pada}`
+                        : undefined
                   }
                 />
                 <Stat
                   label={t("astroMoon")}
-                  value={labelSign(chart.overview.moonSign)}
+                  value={
+                    moonSignKnown
+                      ? labelSign(chart.overview.moonSign)
+                      : (tcFacts?.["moon.sign"]?.values ?? [])
+                          .map((v) => labelSign(v as typeof chart.overview.moonSign))
+                          .join(" / ") || "—"
+                  }
                   detail={
-                    moon ? `${moon.nakshatra} · ${moon.pada}` : undefined
+                    moon && factKnown("moon.nakshatra")
+                      ? `${moon.nakshatra} · ${moon.pada}`
+                      : undefined
                   }
                 />
                 <Stat
@@ -758,14 +775,18 @@ export default function ChartHub({
                     {t("astroCurrentDasha")}
                   </p>
                   <p className="mt-1.5 font-display text-2xl tracking-tight text-[var(--text)]">
-                    {chart.overview.currentMaha
+                    {dashaKnown && chart.overview.currentMaha
                       ? labelPlanet(chart.overview.currentMaha.lord)
                       : "—"}
-                    {chart.overview.currentAntar
+                    {dashaKnown && chart.overview.currentAntar
                       ? ` / ${labelPlanet(chart.overview.currentAntar.lord)}`
                       : ""}
                   </p>
-                  {chart.overview.currentMaha ? (
+                  {!dashaKnown ? (
+                    <p className="mt-2 text-xs text-[var(--text-muted)]">
+                      {t("astroTcLockDasha")}
+                    </p>
+                  ) : chart.overview.currentMaha ? (
                     <p className="mt-2 text-xs text-[var(--text-muted)]">
                       {chart.overview.currentMaha.start} →{" "}
                       {chart.overview.currentMaha.end}
@@ -1757,15 +1778,21 @@ export default function ChartHub({
             pendingPrompt={pendingChat}
             onPendingConsumed={() => setPendingChat(null)}
             className="min-h-[70vh]"
-            contextLine={`${t("astroChartAttached")}: ${title} · ${labelSign(chart.overview.ascendantSign)} Asc · ${labelSign(chart.overview.moonSign)} Moon · ${
-              chart.overview.currentMaha
-                ? labelPlanet(chart.overview.currentMaha.lord)
-                : "—"
-            }${
-              chart.overview.currentAntar
-                ? `/${labelPlanet(chart.overview.currentAntar.lord)}`
-                : ""
-            } · ${t("astroAsOf")} ${chart.asOfDate}`}
+            contextLine={[
+              `${t("astroChartAttached")}: ${title}`,
+              lagnaKnown ? `${labelSign(chart.overview.ascendantSign)} Asc` : null,
+              moonSignKnown ? `${labelSign(chart.overview.moonSign)} Moon` : null,
+              dashaKnown && chart.overview.currentMaha
+                ? `${labelPlanet(chart.overview.currentMaha.lord)}${
+                    chart.overview.currentAntar
+                      ? `/${labelPlanet(chart.overview.currentAntar.lord)}`
+                      : ""
+                  }`
+                : null,
+              `${t("astroAsOf")} ${chart.asOfDate}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           />
         </section>
       ) : null}

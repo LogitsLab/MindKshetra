@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "@/components/Icon";
 import { useLanguage } from "@/components/LanguageProvider";
 import type { DictKey } from "@/lib/i18n/dictionary";
@@ -207,9 +208,13 @@ export function ClaimWhySheet({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  return (
+  // Portal to <body>: the chart sections animate (a new stacking context), so
+  // an in-place sheet would sit under the tab bar and the Ask Madhav badge.
+  // Above both, the scrim covers them, as the design asks for sheets.
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
+      className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-labelledby="why-title"
@@ -268,7 +273,8 @@ export function ClaimWhySheet({
         ) : null}
         <p className="t-caption mt-6">{t("astroAgreeFooter")}</p>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
