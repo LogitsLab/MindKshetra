@@ -66,6 +66,36 @@ const PLANET_NATURE: Partial<Record<PlanetId, string>> = {
   ketu: "detachment, insight, and past patterns",
 };
 
+/**
+ * The ascendant only counts when it holds across the whole possible birth
+ * window. A noon cast for an unknown time still draws a wheel, but its houses
+ * must not feed readings as if they were known.
+ */
+export function readableAscIndex(chart: ChartPayload): number | null {
+  const fixed = chart.timeCertainty
+    ? chart.timeCertainty.facts.lagna?.status === "fixed"
+    : !chart.tobUnknown;
+  return fixed ? (chart.ascendant?.signIndex ?? null) : null;
+}
+
+export function factFixed(chart: ChartPayload, key: string): boolean {
+  return chart.timeCertainty
+    ? chart.timeCertainty.facts[key]?.status === "fixed"
+    : !chart.tobUnknown;
+}
+
+/** The navamsa ascendant changes every ~13 minutes: it needs the exact time. */
+export function navamsaAscReadable(chart: ChartPayload): boolean {
+  return factFixed(chart, "d9.lagna");
+}
+
+/** Dasha lords only count when the Moon's nakshatra holds across the window. */
+export function dashaReadable(chart: ChartPayload): boolean {
+  return chart.timeCertainty
+    ? chart.timeCertainty.facts["dasha.lords"]?.status === "fixed"
+    : !chart.tobUnknown;
+}
+
 function houseSign(ascSignIndex: number | null, house: number): SignId | null {
   if (ascSignIndex == null) return null;
   return SIGNS[(ascSignIndex + house - 1) % 12];
@@ -81,6 +111,7 @@ function findPlanet(chart: ChartPayload, id: PlanetId) {
 }
 
 function occupantsOf(chart: ChartPayload, house: number): PlanetId[] {
+  if (readableAscIndex(chart) == null) return [];
   return chart.planets
     .filter((p) => p.house === house)
     .map((p) => p.id);
@@ -92,6 +123,9 @@ function currentLords(chart: ChartPayload): {
   mahaWindow: string | null;
   antarWindow: string | null;
 } {
+  if (!dashaReadable(chart)) {
+    return { maha: null, antar: null, mahaWindow: null, antarWindow: null };
+  }
   const maha = chart.overview.currentMaha;
   const antar = chart.overview.currentAntar;
   return {
@@ -107,7 +141,7 @@ function buildHouseFact(
   house: number,
   significators: HouseSignificators[] | null
 ): AreaFact {
-  const ascIdx = chart.ascendant?.signIndex ?? null;
+  const ascIdx = readableAscIndex(chart);
   const sign = houseSign(ascIdx, house);
   const lord = houseLord(ascIdx, house);
   const lordPos = lord ? findPlanet(chart, lord) : undefined;
@@ -116,7 +150,7 @@ function buildHouseFact(
     house,
     sign,
     lord,
-    lordHouse: lordPos?.house ?? null,
+    lordHouse: ascIdx != null ? (lordPos?.house ?? null) : null,
     lordSign: lordPos?.sign ?? null,
     occupants: occupantsOf(chart, house),
     cuspStarLord: cusp?.starLord,
@@ -203,7 +237,7 @@ export function buildVedicVerdicts(
   significators: HouseSignificators[] | null
 ): EngineVerdict[] {
   const { maha, antar, mahaWindow, antarWindow } = currentLords(chart);
-  const ascIdx = chart.ascendant?.signIndex ?? null;
+  const ascIdx = readableAscIndex(chart);
 
   return LIFE_AREAS.map((lifeArea) => {
     const houses = VEDIC_HOUSES[lifeArea];
@@ -212,23 +246,26 @@ export function buildVedicVerdicts(
     );
     const strengths = strengthsFromFacts(lifeArea, houseDetails, maha, antar);
     const tensions = tensionsFromFacts(lifeArea, houseDetails);
-    const narrativeBullets = houseDetails.map(describeHouse);
+    // "House 7; no planet occupying" is not a fact when the ascendant isn't
+    // known — it would only describe the noon guess.
+    const narrativeBullets =
+      ascIdx != null ? houseDetails.map(describeHouse) : [];
 
     if (lifeArea === "marriage" && chart.vargas?.d9) {
       const d9 = chart.vargas.d9;
       const d9Venus = d9.planets.find((p) => p.id === "venus");
       const d9Moon = d9.planets.find((p) => p.id === "moon");
-      if (d9.ascendant?.sign) {
+      if (d9.ascendant?.sign && navamsaAscReadable(chart)) {
         narrativeBullets.push(
           `Navamsa lagna in ${d9.ascendant.sign} colours partnership temperament.`
         );
       }
-      if (d9Venus?.house != null) {
+      if (d9Venus?.house != null && navamsaAscReadable(chart)) {
         strengths.push(
           `Venus in Navamsa house ${d9Venus.house} supports relationship themes.`
         );
       }
-      if (d9Moon?.sign) {
+      if (d9Moon?.sign && factFixed(chart, "moon.d9")) {
         narrativeBullets.push(`Navamsa Moon in ${d9Moon.sign}.`);
       }
     }
@@ -237,27 +274,30 @@ export function buildVedicVerdicts(
       const d10 = chart.vargas.d10;
       const d10Sun = d10.planets.find((p) => p.id === "sun");
       const d10Sat = d10.planets.find((p) => p.id === "saturn");
-      if (d10.ascendant?.sign) {
+      if (d10.ascendant?.sign && factFixed(chart, "d10.lagna")) {
         narrativeBullets.push(
           `Dashamsa (D10) lagna in ${d10.ascendant.sign} colours vocation style.`
         );
       }
-      if (d10Sun?.house != null) {
+      if (d10Sun?.house != null && factFixed(chart, "d10.lagna")) {
         strengths.push(
           `Sun in Dashamsa house ${d10Sun.house} supports career visibility.`
         );
       }
-      if (d10Sat?.house != null) {
+      if (d10Sat?.house != null && factFixed(chart, "d10.lagna")) {
         narrativeBullets.push(
           `Saturn in Dashamsa house ${d10Sat.house} shapes work endurance.`
         );
       }
     }
 
-    if (chart.aspects?.length) {
+    // "Pressure on this area's planets" reads a house: it needs the ascendant,
+    // and a Moon target needs its sign to hold across the window.
+    if (chart.aspects?.length && ascIdx != null) {
       const tense = chart.aspects.filter(
         (a) =>
           (a.from === "saturn" || a.from === "mars") &&
+          (a.to !== "moon" || factFixed(chart, "moon.sign")) &&
           houses.some((h) => {
             const target = chart.planets.find((p) => p.id === a.to);
             return target?.house === h;
@@ -295,7 +335,7 @@ export function buildVedicVerdicts(
     }
     if (ascIdx == null) {
       themeParts.push(
-        "Birth time unknown — house lords and occupancy are approximate or unavailable."
+        "Birth time not exact — the ascendant, house lords and occupancy can't be read."
       );
     }
 
@@ -304,7 +344,9 @@ export function buildVedicVerdicts(
         (antar && (occupants.includes(antar) || lords.includes(antar)))
     );
 
-    const timing = maha
+    const timing = !dashaReadable(chart)
+      ? "Dasha periods depend on the Moon's nakshatra, which changed during the possible birth window — they need a birth time."
+      : maha
       ? dashaSupports
         ? `Current ${maha}${antar ? `–${antar}` : ""} dasha (${mahaWindow}${
             antarWindow ? `; antar ${antarWindow}` : ""
@@ -411,9 +453,30 @@ export function buildKpVerdicts(
   });
 }
 
-function overlap(a: string[], b: string[]): number {
-  const bs = new Set(b);
-  return a.filter((x) => bs.has(x)).length;
+/**
+ * How many planets both systems point at. Signals are written `occ:venus`,
+ * `lord:mars`, `maha:…` on the Vedic side and `sig:venus` on the KP side, so
+ * comparing the raw strings always gave 0 — confidence then rested on the
+ * dasha alone. Compare the planet ids instead.
+ */
+/** Shared planets over the smaller side's planets (0 when either side is empty). */
+export function agreementRatio(a: string[], b: string[]): number {
+  const planet = (s: string) => s.slice(s.indexOf(":") + 1);
+  const as = new Set(a.map(planet));
+  const bs = new Set(b.map(planet));
+  const smaller = Math.min(as.size, bs.size);
+  return smaller === 0 ? 0 : overlap(a, b) / smaller;
+}
+
+export function overlap(a: string[], b: string[]): number {
+  const planet = (s: string) => s.slice(s.indexOf(":") + 1);
+  const as = new Set(a.map(planet));
+  const bs = new Set(b.map(planet));
+  let n = 0;
+  as.forEach((p) => {
+    if (bs.has(p)) n++;
+  });
+  return n;
 }
 
 export function blendVerdicts(
@@ -424,10 +487,14 @@ export function blendVerdicts(
     const v = vedic.find((x) => x.lifeArea === lifeArea)!;
     const k = kp.find((x) => x.lifeArea === lifeArea)!;
     const shared = overlap(v.signals, k.signals);
+    const agreement = agreementRatio(v.signals, k.signals);
+    // Agreement is the share of planets both systems name (KP significator
+    // lists are long, so a raw count of 2 would make nearly every area "high").
     const confidence: BlendedVerdict["confidence"] =
-      shared >= 2 || (v.facts.dashaSupports && k.facts.dashaSupports)
+      (v.facts.dashaSupports && k.facts.dashaSupports) ||
+      (agreement >= 0.5 && (v.facts.dashaSupports || k.facts.dashaSupports))
         ? "high"
-        : shared === 1 || v.facts.dashaSupports || k.facts.dashaSupports
+        : agreement >= 0.5 || v.facts.dashaSupports || k.facts.dashaSupports
           ? "medium"
           : "low";
 
@@ -481,11 +548,16 @@ export function buildAllVerdicts(
             focusHouses: VEDIC_HOUSES[lifeArea],
             houseDetails: [],
             dashaSupports: false,
-            mahaLord: chart.overview.currentMaha?.lord ?? null,
-            antarLord: chart.overview.currentAntar?.lord ?? null,
-            mahaWindow: chart.overview.currentMaha
-              ? `${chart.overview.currentMaha.start} → ${chart.overview.currentMaha.end}`
+            mahaLord: dashaReadable(chart)
+              ? (chart.overview.currentMaha?.lord ?? null)
               : null,
+            antarLord: dashaReadable(chart)
+              ? (chart.overview.currentAntar?.lord ?? null)
+              : null,
+            mahaWindow:
+              dashaReadable(chart) && chart.overview.currentMaha
+                ? `${chart.overview.currentMaha.start} → ${chart.overview.currentMaha.end}`
+                : null,
             antarWindow: null,
             significators: [],
             strengths: [],
@@ -499,6 +571,15 @@ export function buildAllVerdicts(
   return { vedic, kp, blended };
 }
 
+const MISSING_PLAIN: Record<string, string> = {
+  lagna: "the ascendant and the houses (and house-based yogas)",
+  "d9.lagna": "the navamsa ascendant",
+  "kp.cusps": "KP cusps and sub lords",
+  "moon.sign": "the Moon sign",
+  "dasha.lords": "the dasha periods",
+  "dasha.dates": "exact dasha dates (only ranges are known)",
+};
+
 export function summarizeDasha(period: DashaPeriod | null): string {
   if (!period) return "none";
   return `${period.lord} (${period.start} → ${period.end})`;
@@ -507,15 +588,23 @@ export function summarizeDasha(period: DashaPeriod | null): string {
 /** Prioritized factual pack for chat — short enough to stay in focus. */
 export function buildChartChatContext(chart: ChartPayload): string {
   const moon = chart.planets.find((p) => p.id === "moon");
+  const lagnaOk = readableAscIndex(chart) != null;
+  const moonSignOk = factFixed(chart, "moon.sign");
+  const moonNakOk = factFixed(chart, "moon.nakshatra");
+  const dashaOk = dashaReadable(chart);
   const planets = chart.planets
     .filter((p) => p.id !== "ascendant")
-    .map(
-      (p) =>
+    .map((p) => {
+      if (p.id === "moon" && !moonSignOk) {
+        return "moon: sign not knowable without the birth time (it changes sign that day)";
+      }
+      return (
         `${p.id}: ${p.sign} ${p.degreeInSign.toFixed(1)}°` +
-        (p.house != null ? `, house ${p.house}` : "") +
-        `, ${p.nakshatra} p${p.pada}` +
+        (lagnaOk && p.house != null ? `, house ${p.house}` : "") +
+        (p.id !== "moon" || moonNakOk ? `, ${p.nakshatra} p${p.pada}` : "") +
         (p.retrograde ? " R" : "")
-    )
+      );
+    })
     .join("\n");
 
   const yogas = chart.yogas
@@ -523,6 +612,21 @@ export function buildChartChatContext(chart: ChartPayload): string {
     .slice(0, 5)
     .map((y) => `${y.name} — ${y.detail}`)
     .join("\n");
+
+  const agreements = (chart.claims ?? [])
+    .filter((c) => c.label !== "hidden")
+    .map(
+      (c) =>
+        `${c.domain}: ${c.title.en} [${c.label}${c.activeNow ? ", active in the current dasha" : ""}]` +
+        `\n  because: ${c.supports.map((e) => e.explain.en).join(" | ")}` +
+        (c.opposes.length
+          ? `\n  pulls the other way: ${c.opposes.map((e) => e.explain.en).join(" | ")}`
+          : "")
+    )
+    .join("\n");
+
+  const tc = chart.timeCertainty;
+  const unknowable = (tc?.missing ?? []).map((m) => MISSING_PLAIN[m.key] ?? m.key);
 
   const areas = chart.verdicts.blended
     .map((b) => {
@@ -539,24 +643,31 @@ export function buildChartChatContext(chart: ChartPayload): string {
     `Name: ${chart.birth.name || "Native"}`,
     `As of: ${chart.asOfDate}`,
     `Birth: ${chart.birth.dob}${chart.birth.tob ? ` ${chart.birth.tob}` : ""} · ${chart.birth.placeLabel}`,
-    `TOB unknown: ${chart.tobUnknown}`,
-    `Asc: ${chart.overview.ascendantSign ?? "unknown"} · Sun: ${chart.overview.sunSign} · Moon: ${chart.overview.moonSign}${
-      moon ? ` (${moon.nakshatra} p${moon.pada})` : ""
-    }`,
+    `Birth time: ${tc?.precision ?? (chart.tobUnknown ? "unknown" : "exact")}`,
+    `Asc: ${lagnaOk ? (chart.overview.ascendantSign ?? "unknown") : "not knowable without the birth time"} · Sun: ${chart.overview.sunSign} · Moon: ${
+      moonSignOk ? chart.overview.moonSign : "not knowable without the birth time"
+    }${moon && moonNakOk ? ` (${moon.nakshatra} p${moon.pada})` : ""}`,
+    unknowable.length
+      ? `NOT KNOWABLE for this person (never state or guess these): ${unknowable.join("; ")}.`
+      : null,
     "",
     "## Dasha now",
-    `Maha: ${summarizeDasha(chart.overview.currentMaha)}`,
-    `Antar: ${summarizeDasha(chart.overview.currentAntar)}`,
-    `Pratyantar: ${summarizeDasha(chart.overview.currentPratyantar)}`,
+    ...(dashaOk
+      ? [
+          `Maha: ${summarizeDasha(chart.overview.currentMaha)}`,
+          `Antar: ${summarizeDasha(chart.overview.currentAntar)}`,
+          `Pratyantar: ${summarizeDasha(chart.overview.currentPratyantar)}`,
+        ]
+      : ["Not knowable: the Moon changed nakshatra during the possible birth window."]),
     "",
     "## Planets",
     planets,
     "",
     yogas ? `## Yogas present\n${yogas}` : null,
-    chart.vargas?.d9
+    chart.vargas?.d9 && factFixed(chart, "d9.lagna")
       ? `Navamsa lagna: ${chart.vargas.d9.ascendant?.sign ?? "—"}; D9 Moon: ${chart.vargas.d9.planets.find((p) => p.id === "moon")?.sign ?? "—"}`
       : null,
-    chart.vargas?.d10
+    chart.vargas?.d10 && factFixed(chart, "d10.lagna")
       ? `Dashamsa lagna: ${chart.vargas.d10.ascendant?.sign ?? "—"}; D10 Sun house: ${chart.vargas.d10.planets.find((p) => p.id === "sun")?.house ?? "—"}`
       : null,
     chart.transits?.emphasis?.length
@@ -567,6 +678,10 @@ export function buildChartChatContext(chart: ChartPayload): string {
           .slice(0, 4)
           .map((h) => `${h.transitPlanet}→${h.natalPlanet} (${h.orb}°)`)
           .join("; ")}`
+      : null,
+    "",
+    agreements
+      ? `## What the methods agree on (lead with these; never contradict them)\n${agreements}`
       : null,
     "",
     "## Life areas (use these anchors)",

@@ -1,5 +1,6 @@
 import { DateTime } from "luxon";
 import { buildAllVerdicts } from "@/lib/astrology/blend";
+import { attachClaims } from "@/lib/astrology/live";
 import { buildVimshottariTree, findCurrentDasha } from "@/lib/astrology/dasha";
 import { planetDignity } from "@/lib/astrology/dignities";
 import { parseUtcIso, resolveBirthInstant } from "@/lib/astrology/geo";
@@ -25,6 +26,7 @@ import {
   utcPartsToJd,
 } from "@/lib/astrology/swe";
 import { computeGrahaDrishti } from "@/lib/astrology/aspects";
+import { computeTimeCertainty, isFixed } from "@/lib/astrology/time-certainty";
 import { computeTransits } from "@/lib/astrology/transits";
 import { ENGINE_VERSION } from "@/lib/astrology/types";
 import type {
@@ -107,6 +109,7 @@ export function computeChart(birth: BirthInput): ChartPayload {
     dob: birth.dob,
     tob: birth.tob,
     tobUnknown: birth.tobUnknown,
+    tobPrecision: birth.tobPrecision,
     lat: birth.lat,
     lng: birth.lng,
     placeLabel: birth.placeLabel,
@@ -126,6 +129,11 @@ export function computeChart(birth: BirthInput): ChartPayload {
   const ephemerisMode = getEphemerisMode();
   const ayanamsa = calcAyanamsa(jdUt, "lahiri");
   const tobUnknown = birth.tobUnknown;
+  // Which facts hold across the whole window this person could have been born
+  // in. Readings and rules only use facts that are `fixed` (see
+  // lib/astrology/time-certainty.ts).
+  const timeCertainty = computeTimeCertainty(birth, resolved.ianaTz);
+  const lagnaFixed = isFixed(timeCertainty, "lagna");
 
   let placidusCusps: HouseCusp[] | null = null;
   let wholeSignHouses: HouseCusp[] | null = null;
@@ -206,7 +214,10 @@ export function computeChart(birth: BirthInput): ChartPayload {
   const asOfDate = DateTime.utc().toISODate()!;
   const current = findCurrentDasha(tree, asOfDate);
 
-  const yogas = detectYogas(planets, ascSignIndex);
+  // House-based yogas need an ascendant that holds across the birth window;
+  // a noon guess would report Raj yoga (and friends) as if it were known.
+  const readableAsc = lagnaFixed ? ascSignIndex : null;
+  const yogas = detectYogas(planets, readableAsc);
   const aspects = computeGrahaDrishti(planets);
   const panchang = computeBirthPanchang(
     sun.longitude,
@@ -223,14 +234,19 @@ export function computeChart(birth: BirthInput): ChartPayload {
   const d9 = buildNavamsaChart(planets, ascendant);
   const d10 = buildDashamsaChart(planets, ascendant);
   const d12 = buildDwadasamsaChart(planets, ascendant);
-  const transits = computeTransits(asOfDate, planets, ascSignIndex);
+  const transits = computeTransits(asOfDate, planets, readableAsc);
   const lalKitab = buildLalKitabReport(planets);
 
   let kp: ChartPayload["kp"] = null;
   let significators = null;
   // KP sub-lords turn over within minutes, so a noon guess would read as
   // precise when it isn't: no KP when the birth time is unknown.
-  if (!tobUnknown && placidusCusps && kpCuspLongitudes && kpAscLon != null) {
+  if (
+    timeCertainty.precision === "exact" &&
+    placidusCusps &&
+    kpCuspLongitudes &&
+    kpAscLon != null
+  ) {
     const kpPlanetsRaw: PlanetPosition[] = [];
     for (const id of CLASSICAL) {
       const { longitude, speed } = calcPlanetLongitude(
@@ -282,7 +298,8 @@ export function computeChart(birth: BirthInput): ChartPayload {
     ayanamsa,
     ayanamsaKp,
     tobUnknown,
-    approximate: tobUnknown,
+    approximate: timeCertainty.precision !== "exact",
+    timeCertainty,
     planets,
     ascendant,
     wholeSignHouses,
@@ -308,7 +325,7 @@ export function computeChart(birth: BirthInput): ChartPayload {
   };
 
   base.verdicts = buildAllVerdicts(base, significators);
-  return base;
+  return attachClaims(base);
 }
 
 /** Fixed JD smoke check for /api/astrology/health */

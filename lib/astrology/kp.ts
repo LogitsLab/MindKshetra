@@ -1,5 +1,6 @@
 import {
   DASHA_YEARS,
+  SIGN_LORDS,
   VIMSHOTTARI_ORDER,
   longitudeToNakshatra,
   longitudeToSign,
@@ -134,4 +135,35 @@ export function houseSignificators(
 export function cuspMeta(longitude: number): Omit<HouseCusp, "house"> {
   const { sign, signIndex } = longitudeToSign(longitude);
   return { longitude, sign, signIndex };
+}
+
+/**
+ * Houses a planet signifies in KP, by the standard four levels:
+ *   1. houses occupied by its star lord   2. the house it occupies
+ *   3. houses owned by its star lord      4. houses it owns
+ * Ownership follows the Placidus cusps: a planet owns every house whose cusp
+ * falls in a sign it rules. Rahu and Ketu own no sign, so they act for their
+ * sign lord (the usual KP agency rule, simplified: conjunctions and aspects
+ * are not added).
+ */
+export function kpSignifiedHouses(
+  planet: PlanetId,
+  kpPlanets: KpPlanet[],
+  kpCusps: KpCusp[]
+): number[] {
+  const pos = kpPlanets.find((p) => p.id === planet);
+  if (!pos) return [];
+  const owned = (id: PlanetId): number[] => {
+    const p = kpPlanets.find((x) => x.id === id);
+    const ruler =
+      (id === "rahu" || id === "ketu") && p ? SIGN_LORDS[p.sign] : id;
+    return kpCusps.filter((c) => SIGN_LORDS[c.sign] === ruler).map((c) => c.house);
+  };
+  const star = kpPlanets.find((p) => p.id === pos.starLord);
+  const out = new Set<number>();
+  if (star?.house) out.add(star.house);
+  if (pos.house) out.add(pos.house);
+  for (const h of owned(pos.starLord)) out.add(h);
+  for (const h of owned(planet)) out.add(h);
+  return Array.from(out).sort((a, b) => a - b);
 }

@@ -77,6 +77,8 @@ export function resolveBirthInstant(input: {
   dob: string;
   tob: string | null;
   tobUnknown: boolean;
+  /** approx: `tob` is the middle of the window and is used for the cast. */
+  tobPrecision?: "exact" | "approx" | "unknown";
   lat: number;
   lng: number;
   placeLabel: string;
@@ -91,7 +93,10 @@ export function resolveBirthInstant(input: {
   let hour = 12;
   let minute = 0;
   let second = 0;
-  if (!input.tobUnknown && input.tob) {
+  const castAtTob =
+    Boolean(input.tob) &&
+    (input.tobPrecision === "approx" || !input.tobUnknown);
+  if (castAtTob && input.tob) {
     const parts = input.tob.split(":").map(Number);
     hour = parts[0] ?? 12;
     minute = parts[1] ?? 0;

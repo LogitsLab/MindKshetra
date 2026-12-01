@@ -5,6 +5,8 @@ import { principalKey, rateLimit } from "@/lib/rateLimit";
 import { formatVerseRef } from "@/lib/sloka-utils";
 import { getSlokasByTags } from "@/lib/slokas";
 import { ENGINE_VERSION, type ChartPayload } from "@/lib/astrology/types";
+import { refreshDerived } from "@/lib/astrology/live";
+import { DateTime } from "luxon";
 import { createClient, getSignedInUserId } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -56,9 +58,14 @@ export async function POST(request: NextRequest) {
     .eq("engine_version", ENGINE_VERSION)
     .maybeSingle();
 
-  const chart = cached?.payload as ChartPayload | undefined;
+  const cachedChart = cached?.payload as ChartPayload | undefined;
+  // Rebuild verdicts and agreements for today: the cached payload's dasha
+  // "now" (and anything derived from it) dates from when it was cast.
+  const chart = cachedChart
+    ? refreshDerived(cachedChart, DateTime.utc().toISODate()!)
+    : undefined;
   const dayNumber = istDayNumber(new Date());
-  const basis = pressureBasis(chart?.verdicts?.blended, dayNumber);
+  const basis = pressureBasis(chart?.verdicts?.blended, dayNumber, chart?.claims);
   if (!basis) {
     // No cached chart, or a chart with no tensions anywhere — both mean the
     // overview stays quiet. Distinguishing them helps nobody.
@@ -77,6 +84,7 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({
     area: basis.area,
     fact: basis.fact,
+    ...(basis.factHi ? { factHi: basis.factHi } : {}),
     timing: basis.timing,
     actionIndex: basis.actionIndex,
     verse: {

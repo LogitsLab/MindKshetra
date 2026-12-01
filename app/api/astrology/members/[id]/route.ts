@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mapMemberRow } from "@/lib/astrology/members";
+import {
+  decodeBirthTimeFromDb,
+  encodeBirthTimeForDb,
+  normalizeBirthTime,
+} from "@/lib/astrology/birth-time";
 import { resolveBirthInstant } from "@/lib/astrology/geo";
 import { ENGINE_VERSION } from "@/lib/astrology/types";
 import { requireSupabase } from "@/lib/supabase/require";
@@ -71,13 +76,22 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
       ? String(body.relationship)
       : existing.relationship;
   const dob = body.dob != null ? String(body.dob) : existing.dob;
-  const tobUnknown =
-    body.tobUnknown != null ? Boolean(body.tobUnknown) : existing.tob_unknown;
-  const tob = tobUnknown
-    ? null
-    : body.tob != null
-      ? String(body.tob)
-      : existing.tob;
+  // Any birth-time field in the body replaces the stored time as a whole;
+  // otherwise keep what is stored (approx windows included).
+  const timeTouched =
+    body.tob !== undefined ||
+    body.tobUnknown !== undefined ||
+    body.tobPrecision !== undefined ||
+    body.tobWindowMinutes !== undefined;
+  const stored = decodeBirthTimeFromDb(existing.tob, existing.tob_unknown);
+  const time = timeTouched
+    ? normalizeBirthTime({
+        tob: body.tob !== undefined ? body.tob : stored.tob,
+        tobUnknown: body.tobUnknown !== undefined ? body.tobUnknown : stored.tobUnknown,
+        tobPrecision: body.tobPrecision,
+        tobWindowMinutes: body.tobWindowMinutes,
+      })
+    : stored;
   const lat = body.lat != null ? Number(body.lat) : existing.lat;
   const lng = body.lng != null ? Number(body.lng) : existing.lng;
   const placeLabel =
@@ -95,8 +109,9 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
   try {
     resolved = resolveBirthInstant({
       dob,
-      tob,
-      tobUnknown,
+      tob: time.tob,
+      tobUnknown: time.tobUnknown,
+      tobPrecision: time.tobPrecision,
       lat,
       lng,
       placeLabel,
@@ -113,8 +128,7 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
       name,
       relationship,
       dob,
-      tob,
-      tob_unknown: tobUnknown,
+      ...encodeBirthTimeForDb(time),
       gender,
       place_label: placeLabel,
       lat,

@@ -23,7 +23,7 @@ function near(a, b, tol, label) {
 const h = healthSunLongitude();
 assert(h.ok, "health failed");
 assert(h.ephemeris === "swiss" || h.ephemeris === "moshier", "bad ephemeris mode");
-assert(h.engine.startsWith("2.2"), "engine should be 2.2.x, got " + h.engine);
+assert(h.engine.startsWith("2.3"), "engine should be 2.3.x, got " + h.engine);
 assert(getEphemerisMode() === h.ephemeris, "mode mismatch");
 
 // Fixed JD Sun: 1990-06-15 06:30 UTC Lahiri
@@ -43,7 +43,7 @@ const delhi = {
 };
 
 const chart = computeChart(delhi);
-assert(chart.engineVersion.startsWith("2.2"), "chart engine");
+assert(chart.engineVersion.startsWith("2.3"), "chart engine");
 assert(chart.ephemerisMode === h.ephemeris, "chart ephemeris");
 assert(chart.ascendant, "missing ascendant");
 assert(chart.dasha.tree.length, "missing dasha");
@@ -183,6 +183,14 @@ assert(
   "noon cast matches the noon fixture's ascendant"
 );
 assert(notob.kp == null, "tob unknown should lack KP");
+// Engine 2.3: the noon cast is drawn, but nothing house-based may be read from it.
+assert(notob.timeCertainty && notob.timeCertainty.precision === "unknown", "tob unknown carries timeCertainty");
+assert(notob.timeCertainty.facts.lagna.status === "varies", "ascendant varies across an unknown day");
+assert(!notob.yogas.some((y) => y.id === "raj_yoga" && y.present), "no house-based yoga from a noon guess");
+assert(Array.isArray(notob.claims), "claims attached");
+// Navamsa: classical 108-part rule (Gemini 5° → Scorpio, Leo 1° → Aries).
+assert(longitudeToNavamsa(65).sign === "scorpio", "navamsa Gemini 5° should be Scorpio");
+assert(longitudeToNavamsa(121).sign === "aries", "navamsa Leo 1° should be Aries");
 assert(notob.planets.find((p) => p.id === "sun"), "still has luminaries");
 assert(notob.vargas.d10, "d10 without asc still builds planets");
 

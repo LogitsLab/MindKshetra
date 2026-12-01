@@ -39,7 +39,7 @@ const ORDINAL_HOUSE: Record<string, number> = {
 };
 
 export type ChartClaim = {
-  kind: "house" | "sign" | "dasha";
+  kind: "house" | "sign" | "dasha" | "ascendant";
   planet: PlanetId;
   claimed: string;
   actual: string | null;
@@ -155,8 +155,29 @@ export function verifyChartClaims(
     "libra", "scorpio", "sagittarius", "capricorn", "aquarius", "pisces",
   ];
   const dashaLords = currentDashaLords(chart);
+  // Facts that don't hold across the possible birth window can't be claimed at
+  // all: a noon-cast ascendant or house "matches" the chart only because the
+  // chart is a guess. Charts from before engine 2.3 have no timeCertainty, and
+  // fall back to the old tobUnknown flag.
+  const known = (key: string) =>
+    chart.timeCertainty
+      ? chart.timeCertainty.facts[key]?.status === "fixed"
+      : !chart.tobUnknown || key.startsWith("planet.");
+  const lagnaKnown = known("lagna");
 
   for (const sentence of splitSentences(text)) {
+    if (!lagnaKnown && /\b(ascendant|lagna|rising sign)\b/i.test(sentence) && signIn(sentence, allSigns)) {
+      claims.push({
+        kind: "ascendant",
+        planet: "ascendant",
+        claimed: signIn(sentence, allSigns) ?? "",
+        actual: null,
+        ok: false,
+        sentence,
+      });
+      continue;
+    }
+
     const planet = planetIn(sentence);
     if (!planet) continue;
 
@@ -177,8 +198,8 @@ export function verifyChartClaims(
         planet,
         claimed: String(house),
         actual: actual === null ? null : String(actual),
-        // Unknown house (no birth time) is NOT a violation — we cannot disprove it.
-        ok: actual === null ? true : actual === house,
+        // A house claim needs an ascendant that holds across the birth window.
+        ok: !lagnaKnown ? false : actual === null ? true : actual === house,
         sentence,
       });
     }
@@ -191,7 +212,12 @@ export function verifyChartClaims(
         planet,
         claimed: sign,
         actual,
-        ok: actual === null ? true : actual === sign,
+        ok:
+          planet === "moon" && !known("moon.sign")
+            ? false
+            : actual === null
+              ? true
+              : actual === sign,
         sentence,
       });
     }
@@ -220,7 +246,11 @@ export function verifyChartClaims(
           actual: Array.from(dashaLords).join(",") || null,
           // Only flag when we positively know the current lords and this planet
           // is absent from them.
-          ok: dashaLords.size === 0 ? true : isCurrent,
+          ok: !known("dasha.lords")
+            ? false
+            : dashaLords.size === 0
+              ? true
+              : isCurrent,
           sentence,
         });
       }

@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mapMemberRow } from "@/lib/astrology/members";
+import {
+  encodeBirthTimeForDb,
+  normalizeBirthTime,
+} from "@/lib/astrology/birth-time";
 import { resolveBirthInstant } from "@/lib/astrology/geo";
 import { ENGINE_VERSION } from "@/lib/astrology/types";
 import { clientKey, rateLimit } from "@/lib/rateLimit";
@@ -84,12 +88,12 @@ export async function POST(request: NextRequest) {
   const name = String(body.name || "").trim();
   const relationship = String(body.relationship || "self");
   const dob = String(body.dob || "");
-  const tobUnknown = Boolean(body.tobUnknown);
-  const tob = tobUnknown
-    ? null
-    : body.tob
-      ? String(body.tob)
-      : null;
+  const time = normalizeBirthTime({
+    tob: body.tob,
+    tobUnknown: body.tobUnknown,
+    tobPrecision: body.tobPrecision,
+    tobWindowMinutes: body.tobWindowMinutes,
+  });
   const lat = Number(body.lat);
   const lng = Number(body.lng);
   const placeLabel = String(body.placeLabel || "").trim();
@@ -106,8 +110,9 @@ export async function POST(request: NextRequest) {
   try {
     resolved = resolveBirthInstant({
       dob,
-      tob,
-      tobUnknown,
+      tob: time.tob,
+      tobUnknown: time.tobUnknown,
+      tobPrecision: time.tobPrecision,
       lat,
       lng,
       placeLabel,
@@ -126,8 +131,7 @@ export async function POST(request: NextRequest) {
       name,
       relationship,
       dob,
-      tob,
-      tob_unknown: tobUnknown,
+      ...encodeBirthTimeForDb(time),
       gender,
       place_label: placeLabel,
       lat,

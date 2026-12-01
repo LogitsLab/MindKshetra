@@ -1,5 +1,9 @@
 import type { AstrologyMember, BirthInput, Relationship, Gender } from "@/lib/astrology/types";
 import { resolveIanaTz } from "@/lib/astrology/geo";
+import {
+  decodeBirthTimeFromDb,
+  normalizeBirthTime,
+} from "@/lib/astrology/birth-time";
 
 export function mapMemberRow(row: {
   id: string;
@@ -19,14 +23,17 @@ export function mapMemberRow(row: {
   created_at: string;
   updated_at: string;
 }): AstrologyMember {
+  const time = decodeBirthTimeFromDb(row.tob, row.tob_unknown);
   return {
     id: row.id,
     userId: row.user_id,
     name: row.name,
     relationship: row.relationship as Relationship,
     dob: row.dob,
-    tob: row.tob ? String(row.tob).slice(0, 8) : null,
-    tobUnknown: row.tob_unknown,
+    tob: time.tob,
+    tobUnknown: time.tobUnknown,
+    tobPrecision: time.tobPrecision,
+    tobWindowMinutes: time.tobWindowMinutes,
     gender: (row.gender as Gender | null) ?? null,
     placeLabel: row.place_label,
     lat: row.lat,
@@ -45,6 +52,8 @@ export function memberToBirthInput(m: AstrologyMember): BirthInput {
     dob: m.dob,
     tob: m.tob,
     tobUnknown: m.tobUnknown,
+    tobPrecision: m.tobPrecision,
+    tobWindowMinutes: m.tobWindowMinutes,
     placeLabel: m.placeLabel,
     lat: m.lat,
     lng: m.lng,
@@ -62,16 +71,22 @@ export function parseBirthBody(body: unknown): BirthInput | null {
   const lng = Number(b.lng);
   const placeLabel = String(b.placeLabel || b.place_label || "");
   const ianaTz = String(b.ianaTz || b.iana_tz || "");
-  const tobUnknown = Boolean(b.tobUnknown ?? b.tob_unknown);
+  const time = normalizeBirthTime({
+    tob: b.tob,
+    tobUnknown: b.tobUnknown ?? b.tob_unknown,
+    tobPrecision: b.tobPrecision,
+    tobWindowMinutes: b.tobWindowMinutes,
+  });
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || !placeLabel || !Number.isFinite(lat) || !Number.isFinite(lng)) {
     return null;
   }
-  const tobRaw = b.tob == null || b.tob === "" ? null : String(b.tob);
   return {
     name: b.name != null ? String(b.name) : undefined,
     dob,
-    tob: tobUnknown ? null : tobRaw,
-    tobUnknown,
+    tob: time.tob,
+    tobUnknown: time.tobUnknown,
+    tobPrecision: time.tobPrecision,
+    tobWindowMinutes: time.tobWindowMinutes,
     placeLabel,
     lat,
     lng,
