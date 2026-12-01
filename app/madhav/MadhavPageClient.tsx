@@ -24,23 +24,39 @@ function ChatWithPrompt() {
   // verse up and ask about it by chapter and verse.
   const slokaParam = searchParams.get("sloka");
   const slokaId = slokaParam && /^\d+$/.test(slokaParam) ? slokaParam : null;
-  const [versePrompt, setVersePrompt] = useState<string | undefined>();
+  // undefined while the lookup runs; null when there is no verse to ask about.
+  const [versePrompt, setVersePrompt] = useState<string | null | undefined>(
+    slokaId ? undefined : null
+  );
   useEffect(() => {
     if (!slokaId) return;
     let cancelled = false;
     fetch(`/api/slokas/${slokaId}`)
       .then((res) => (res.ok ? (res.json() as Promise<Sloka>) : null))
       .then((sloka) => {
-        if (cancelled || !sloka?.chapter) return;
-        setVersePrompt(askAboutVersePrompt(formatVerseRef(sloka), lang === "hi" ? "hi" : "en"));
+        if (cancelled) return;
+        setVersePrompt(
+          sloka?.chapter
+            ? askAboutVersePrompt(formatVerseRef(sloka), lang === "hi" ? "hi" : "en")
+            : null
+        );
       })
       // No verse found: the chat still opens fresh, just without a question.
-      .catch(() => undefined);
+      .catch(() => {
+        if (!cancelled) setVersePrompt(null);
+      });
     return () => {
       cancelled = true;
     };
-  }, [slokaId, lang]);
-  const initialPrompt = searchParams.get("prompt")?.trim() || versePrompt;
+    // The question is asked once, in the language of the moment it resolves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slokaId]);
+  // Mount the chat only once the question is known, so it can't show
+  // starters, take a typed message, or restore a thread in the meantime.
+  if (versePrompt === undefined) {
+    return <div className="flex-1" aria-busy="true" />;
+  }
+  const initialPrompt = searchParams.get("prompt")?.trim() || versePrompt || undefined;
   const startNew = searchParams.get("new") === "1" || Boolean(slokaParam);
   return <ChatWindow initialPrompt={initialPrompt} fullScreen startNew={startNew} />;
 }

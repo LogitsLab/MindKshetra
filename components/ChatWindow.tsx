@@ -183,10 +183,6 @@ export default function ChatWindow({
   const wantListenRef = useRef(false);
   const historyCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const incognitoRef = useRef(false);
-  // startNew clears the stored pointer once. The restore effect re-runs when
-  // the welcome text changes (name, greeting, language); clearing again then
-  // would drop the conversation this new chat has since started.
-  const startNewHandled = useRef(false);
 
   const restoreSession = useCallback(
     async (id: string, isCancelled: () => boolean = () => false) => {
@@ -219,6 +215,13 @@ export default function ChatWindow({
     },
     [welcome]
   );
+  // The restore runs once, on mount. restoreSession changes with the welcome
+  // text (name, greeting, language), and re-running the restore then would
+  // clear a new chat's pointer again, or fetch a conversation whose messages
+  // are not saved until the reply ends, find it empty and drop it. The
+  // welcome effect below keeps the first message current instead.
+  const restoreRef = useRef(restoreSession);
+  restoreRef.current = restoreSession;
 
   useEffect(() => {
     let cancelled = false;
@@ -232,15 +235,13 @@ export default function ChatWindow({
         if (!cancelled) setRestoring(false);
         return;
       }
-      const freshStart = startNew && !startNewHandled.current;
-      startNewHandled.current = true;
-      if (freshStart) {
+      if (startNew) {
         // A new conversation: forget the pointer, keep the old one in history.
         localStorage.removeItem(CHAT_SESSION_KEY);
       }
-      const stored = freshStart ? null : localStorage.getItem(CHAT_SESSION_KEY);
+      const stored = startNew ? null : localStorage.getItem(CHAT_SESSION_KEY);
       if (stored) {
-        const ok = await restoreSession(stored, () => cancelled);
+        const ok = await restoreRef.current(stored, () => cancelled);
         if (!cancelled && !ok) {
           localStorage.removeItem(CHAT_SESSION_KEY);
         }
@@ -250,9 +251,10 @@ export default function ChatWindow({
     return () => {
       cancelled = true;
     };
-    // startNew is read once, on mount: a fresh conversation was asked for.
+    // Mount only: startNew is read once (a fresh conversation was asked for)
+    // and restoreSession is read through its ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [restoreSession]);
+  }, []);
 
   useEffect(() => {
     incognitoRef.current = incognito;
