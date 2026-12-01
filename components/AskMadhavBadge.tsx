@@ -28,7 +28,6 @@ const HIDDEN_PREFIXES = [
   "/meditation/sleep",
   "/meditation/daily",
   "/astrology/members/new",
-  "/account/personalize",
   "/delete-account",
   "/admin",
   "/journal",
