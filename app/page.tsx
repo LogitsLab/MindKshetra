@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import HomePageClient, {
+import HomeV3 from "@/components/home/HomeV3";
+import {
   type FeaturedVerse,
 } from "@/components/HomePageClient";
 import JsonLd from "@/components/JsonLd";
@@ -57,7 +58,6 @@ function homeGraph() {
         "https://github.com/LogitsLab/MindKshetra",
         ...[
           process.env.NEXT_PUBLIC_WHATSAPP_CHANNEL_URL,
-          process.env.NEXT_PUBLIC_TELEGRAM_URL,
         ].filter((url): url is string => Boolean(url?.trim())),
       ],
     },
@@ -117,10 +117,7 @@ export default async function HomePage() {
   return (
     <>
       <JsonLd graph={homeGraph()} />
-      <HomePageClient
-        featured={featuredVerses[0]}
-        featuredVerses={featuredVerses}
-      />
+      <HomeV3 featured={featuredVerses[0]} />
     </>
   );
 }

@@ -15,7 +15,6 @@ import {
 import { track } from "@/lib/track";
 
 const WHATSAPP = resolveWhatsAppChannelUrl();
-const TELEGRAM = process.env.NEXT_PUBLIC_TELEGRAM_URL;
 const INSTAGRAM = process.env.NEXT_PUBLIC_INSTAGRAM_URL?.trim() || INSTAGRAM_URL;
 
 export default function SanghaClient({
@@ -35,7 +34,7 @@ export default function SanghaClient({
     setAttended(true);
   }
 
-  const hasChannels = Boolean(WHATSAPP || TELEGRAM || INSTAGRAM);
+  const hasChannels = Boolean(WHATSAPP || INSTAGRAM);
 
   return (
     <div className="life-hub pb-10">
@@ -64,16 +63,6 @@ export default function SanghaClient({
                 className="inline-flex min-h-12 items-center border border-white/25 px-5 py-3 text-sm text-white/80 transition hover:border-[var(--brass)]/50 hover:text-[var(--brass-soft)]"
               >
                 {t("sanghaJoinInstagram")}
-              </a>
-            ) : null}
-            {TELEGRAM ? (
-              <a
-                href={TELEGRAM}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-12 items-center border border-white/25 px-5 py-3 text-sm text-white/80 transition hover:border-[var(--brass)]/50 hover:text-[var(--brass-soft)]"
-              >
-                {t("sanghaJoinTelegram")}
               </a>
             ) : null}
             {!hasChannels ? (

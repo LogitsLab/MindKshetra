@@ -81,10 +81,68 @@ describe("pressureBasis", () => {
     );
     expect(withWindow?.timing).toBe("2024–2043 Saturn");
     const withoutWindow = pressureBasis(
-      [verdict({ tensions: ["x"], mahaWindow: null, timing: "generic note" })],
+      [verdict({ tensions: ["x"], mahaWindow: null, mahaLord: "saturn", timing: "generic note" })],
       0
     );
     expect(withoutWindow?.timing).toBe("generic note");
+  });
+
+  it("shows no timing when the dasha isn't knowable for the birth time", () => {
+    // No dasha lord means the verdict's timing text only explains why the
+    // periods can't be read — that is not a timing line for the card.
+    const basis = pressureBasis(
+      [verdict({ tensions: ["x"], mahaWindow: null, mahaLord: null, timing: "needs a birth time" })],
+      0
+    );
+    expect(basis?.timing).toBeNull();
+  });
+
+  it("prefers a pressure the methods agree on, in both languages", () => {
+    const basis = pressureBasis(
+      [verdict({ lifeArea: "career", tensions: ["a", "b"] }), verdict({ lifeArea: "marriage", tensions: [], mahaWindow: "2024 → 2030" })],
+      4,
+      [
+        {
+          claimId: "marriage_non_linear",
+          domain: "marriage",
+          kind: "pressure",
+          title: { en: "Relationships may unfold in steps.", hi: "रिश्ते चरणों में खुल सकते हैं।" },
+          score: 40,
+          label: "one",
+          families: ["parashari"],
+          supports: [],
+          opposes: [],
+          locked: [],
+          keyPlanets: [],
+          activeNow: false,
+        },
+      ]
+    );
+    expect(basis?.area).toBe("marriage");
+    expect(basis?.fact).toBe("Relationships may unfold in steps.");
+    expect(basis?.factHi).toBe("रिश्ते चरणों में खुल सकते हैं।");
+    expect(basis?.timing).toBe("2024 → 2030");
+    expect(basis?.actionIndex).toBe(4 % PP_ACTION_POOL_SIZE);
+  });
+
+  it("ignores hidden agreements", () => {
+    const basis = pressureBasis([verdict({ lifeArea: "career", tensions: ["a"] })], 0, [
+      {
+        claimId: "marriage_non_linear",
+        domain: "marriage",
+        kind: "pressure",
+        title: { en: "x", hi: "x" },
+        score: 10,
+        label: "hidden",
+        families: [],
+        supports: [],
+        opposes: [],
+        locked: [],
+        keyPlanets: [],
+        activeNow: false,
+      },
+    ]);
+    expect(basis?.area).toBe("career");
   });
 
   it("rotates the action daily and stays inside the authored pool", () => {

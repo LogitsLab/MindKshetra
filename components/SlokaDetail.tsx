@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import CompleteVerseButton from "@/components/CompleteVerseButton";
 import FavoriteButton from "@/components/FavoriteButton";
 import JournalBox from "@/components/JournalBox";
+import { Icon } from "@/components/Icon";
 import VerseReflections from "@/components/VerseReflections";
 import ShareButton from "@/components/ShareButton";
 import SpeakButton from "@/components/SpeakButton";
@@ -17,7 +18,7 @@ import { bhashyaCompareFor } from "@/lib/bhashya-compare";
 import { plainWordsFor } from "@/lib/plain-words";
 import type { VerseCredits } from "@/lib/commentary-sources";
 import type { Sloka } from "@/lib/types";
-import { formatVerseRef, truncatePreview } from "@/lib/sloka-utils";
+import { askAboutVersePrompt, formatVerseRef, truncatePreview } from "@/lib/sloka-utils";
 import type {
   MoodLink,
   RelatedVersePreview,
@@ -121,99 +122,66 @@ export default function SlokaDetail({
 
   return (
     <article className="animate-fade">
-      <header className="border-b border-[var(--hairline)] pb-8 text-center">
+      <header className="pb-8">
         {/* Visible breadcrumb, matching the BreadcrumbList in the page's
-            JSON-LD. The verse ref moved into the H1 below. */}
-        <nav
-          aria-label={t("breadcrumbLabel")}
-          className="eyebrow font-body text-[var(--brass-soft)]"
-        >
-          <ol className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1">
+            JSON-LD (design v3: Gita / Chapter / verse). */}
+        <nav aria-label={t("breadcrumbLabel")} className="text-[15px] leading-5 text-[var(--text-soft)]">
+          <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <li>
-              <Link href="/explore" className="transition hover:text-[var(--brass)]">
-                {/* Devanagari inside a tracked Latin eyebrow: the globals.css
-                    guard only fires under html[lang="hi"], so an EN reader
-                    was getting 0.22em pulled through "भगवद्गीता" — matras off
-                    their base consonants, exactly what DESIGN.md forbids. */}
-                <span className="font-devanagari tracking-normal">
-                  {lang === "hi" ? "भगवद्गीता" : "Bhagavad Gita"}
-                </span>
+              <Link href="/explore" className="transition hover:text-[var(--brass-soft)]">
+                {lang === "hi" ? <span className="font-devanagari">गीता</span> : "Gita"}
               </Link>
             </li>
-            <li aria-hidden className="opacity-40">·</li>
+            <li aria-hidden className="text-[var(--text-muted)]">/</li>
             <li>
-              <Link
-                href={`/explore/${sloka.chapter}`}
-                className="transition hover:text-[var(--brass)]"
-              >
+              <Link href={`/explore/${sloka.chapter}`} className="transition hover:text-[var(--brass-soft)]">
                 {t("chapter")} {sloka.chapter}
-                {chapterTitle ? ` · ${chapterTitle}` : ""}
               </Link>
             </li>
-            {progressLabel ? (
-              <>
-                <li aria-hidden className="opacity-40">·</li>
-                <li>{progressLabel}</li>
-              </>
-            ) : null}
+            <li aria-hidden className="text-[var(--text-muted)]">/</li>
+            <li aria-current="page" className="text-[var(--text)]">{formatVerseRef(sloka)}</li>
           </ol>
         </nav>
 
-        <div className="relative mx-auto mt-6 max-w-3xl">
-          {prev ? (
-            <Link
-              href={`/sloka/${prev.id}`}
-              className="absolute -left-2 top-1/2 hidden -translate-x-full -translate-y-1/2 items-center gap-1.5 pr-6 text-sm text-[var(--text-muted)] transition hover:text-[var(--brass-soft)] xl:inline-flex"
-              aria-label={formatVerseRef(prev)}
-            >
-              <span aria-hidden>←</span>
-              {formatVerseRef(prev)}
-            </Link>
-          ) : null}
-          {next ? (
-            <Link
-              href={`/sloka/${next.id}`}
-              className="absolute -right-2 top-1/2 hidden translate-x-full -translate-y-1/2 items-center gap-1.5 pl-6 text-sm text-[var(--text-muted)] transition hover:text-[var(--brass-soft)] xl:inline-flex"
-              aria-label={formatVerseRef(next)}
-            >
-              {formatVerseRef(next)}
-              <span aria-hidden>→</span>
-            </Link>
-          ) : null}
+        {/* The H1 still names the verse the way it is searched ("Bhagavad
+            Gita 2.47 · Karmanye Vadhikaraste"); the design shows "Verse 2.47",
+            so the rest is there for readers of the page outline only. */}
+        <Heading className="t-page mt-6">
+          <span className="sr-only">{lang === "hi" ? "भगवद्गीता " : "Bhagavad Gita "}</span>
+          <span aria-hidden>{lang === "hi" ? "श्लोक" : "Verse"} </span>
+          {formatVerseRef(sloka)}
+          {popularName ? <span className="sr-only"> · {popularName}</span> : null}
+        </Heading>
+        {progressLabel ? (
+          <p className="t-caption mt-1.5">
+            {chapterTitle ? `${chapterTitle} · ` : ""}
+            {progressLabel}
+          </p>
+        ) : null}
 
-          {/* No `tracking-*` here: the html[lang="hi"] reset in globals.css only
-              matches bracketed Tailwind values, so a bare `tracking-wide` slipped
-              past it and tracked the verse in both languages. */}
-          {/* The H1 names the verse the way it is searched ("Bhagavad Gita
-              2.47 · Karmanye Vadhikaraste") above the Devanagari it used to
-              consist of alone, which gave English queries nothing to match
-              in the page's main heading. */}
-          <Heading className="font-devanagari text-[1.65rem] font-semibold leading-[1.75] text-[var(--text)] sm:text-[2rem] md:text-[2.15rem]">
-            <span className="mb-3 block font-body text-sm font-medium leading-normal text-[var(--brass-soft)] sm:text-base">
-              {lang === "hi" ? (
-                <span className="font-devanagari">भगवद्गीता</span>
-              ) : (
-                "Bhagavad Gita"
-              )}{" "}
-              {formatVerseRef(sloka)}
-              {popularName ? ` · ${popularName}` : ""}
-            </span>
-            <span lang="sa" className="block space-y-3">
-              {sanskritLines.map((line, i) => (
-                <span key={i} className="block">
-                  {line}
-                  {i < sanskritLines.length - 1 ? "।" : " ॥"}
-                </span>
-              ))}
-            </span>
-          </Heading>
+        <div className="mx-auto mt-10 max-w-3xl text-center">
+          <p
+            lang="sa"
+            className="font-devanagari text-[1.5rem] font-medium leading-[1.75] text-[var(--text)] sm:text-[1.75rem]"
+          >
+            {sanskritLines.map((line, i) => (
+              <span key={i} className="block">
+                {line}
+                {i < sanskritLines.length - 1 ? "।" : " ॥"}
+              </span>
+            ))}
+          </p>
         </div>
 
-        <div className="mx-auto mt-5 max-w-2xl space-y-1 text-base italic font-light leading-relaxed text-[var(--text-muted)] sm:text-lg">
+        <div className="mx-auto mt-4 max-w-2xl space-y-0.5 text-center font-display text-[15px] leading-[22px] text-[var(--text-soft)]">
           {iastLines.map((line, i) => (
             <p key={i}>{line}</p>
           ))}
         </div>
+
+        <p className="mx-auto mt-6 max-w-2xl text-center font-display text-[19px] font-semibold leading-[28px] text-[var(--text)]">
+          {translation}
+        </p>
 
         <div className="mt-7 flex flex-col items-center gap-2">
           <SpeakButton
@@ -225,7 +193,7 @@ export default function SlokaDetail({
             listenLabel={t("verseListen")}
             stopLabel={t("verseStop")}
             unsupportedLabel={t("ttsUnsupported")}
-            className="inline-flex !h-10 !min-h-0 items-center justify-center gap-2 !border-[var(--brass)]/50 !bg-transparent !px-5 !py-0 !text-sm !leading-none !text-[var(--brass-soft)] hover:!border-[var(--brass)] hover:!bg-[var(--brass)]/10 hover:!text-[var(--text)] aria-pressed:!border-[var(--brass)] aria-pressed:!bg-[var(--brass)]/15 aria-pressed:!text-[var(--brass-soft)]"
+            className="btn btn-tint !min-h-[48px] !px-6"
           />
           <p className="text-[11px] tracking-[0.14em] text-[var(--text-muted)]">
             {t("verseRecitationCredit")}
@@ -259,42 +227,10 @@ export default function SlokaDetail({
           />
         </nav>
 
-        <div className="mt-6 flex items-center justify-between text-sm lg:hidden">
-          {prev ? (
-            <Link
-              href={`/sloka/${prev.id}`}
-              className="inline-flex min-h-10 items-center gap-1.5 text-[var(--text-muted)] transition hover:text-[var(--brass-soft)]"
-            >
-              <span aria-hidden>←</span>
-              {formatVerseRef(prev)}
-            </Link>
-          ) : (
-            <span className="text-[var(--text-muted)]/35">{t("start")}</span>
-          )}
-          {next ? (
-            <Link
-              href={`/sloka/${next.id}`}
-              className="inline-flex min-h-10 items-center gap-1.5 text-[var(--text-muted)] transition hover:text-[var(--brass-soft)]"
-            >
-              {formatVerseRef(next)}
-              <span aria-hidden>→</span>
-            </Link>
-          ) : (
-            <span className="text-[var(--text-muted)]/35">{t("end")}</span>
-          )}
-        </div>
-
-        <Image
-          src="/ornaments/divider.svg"
-          alt=""
-          width={320}
-          height={24}
-          className="mx-auto mt-7 opacity-70"
-        />
       </header>
 
       {chapterMeta && (chapterTagList.length > 0 || chapterLead) ? (
-        <aside className="mt-6 border border-[var(--line)] bg-[var(--panel)]/40 p-4 sm:p-5">
+        <aside className="card mt-2 p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="eyebrow text-[var(--brass-soft)]">
               {t("chapterAboutVerse")}
@@ -330,7 +266,7 @@ export default function SlokaDetail({
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:gap-3">
         <a
           href="#reflection"
-          className="flex min-h-11 flex-1 items-center justify-center border border-[var(--line)] bg-[var(--panel)] px-4 py-2.5 text-sm text-[var(--brass-soft)] transition hover:border-[var(--brass)]/40 lg:hidden"
+          className="btn btn-secondary flex-1 lg:hidden"
         >
           {t("readReflection")}
         </a>
@@ -339,18 +275,16 @@ export default function SlokaDetail({
           // otherwise be 701 crawlable copies of the same chat shell.
           rel="nofollow"
           href={`/madhav?prompt=${encodeURIComponent(
-            lang === "hi"
-              ? `श्लोक ${formatVerseRef(sloka)} के बारे में मुझे समझाइए — आज मेरे जीवन में इसका क्या अर्थ हो सकता है?`
-              : `Help me understand verse ${formatVerseRef(sloka)} — what might it mean for my life right now?`
+            askAboutVersePrompt(formatVerseRef(sloka), lang === "hi" ? "hi" : "en")
           )}`}
-          className="flex min-h-11 flex-1 items-center justify-center border border-[var(--brass)]/40 px-4 py-2.5 text-sm text-[var(--brass-soft)] transition hover:border-[var(--brass)] hover:bg-[var(--brass)]/10 hover:text-[var(--text)]"
+          className="btn btn-secondary flex-1 xl:hidden"
         >
           {t("askMadhavVerse")}
         </Link>
       </div>
 
       {passage ? (
-        <p className="mt-4 border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-xs tracking-[0.06em] text-[var(--brass-soft)]">
+        <p className="mt-4 rounded-[16px] bg-[var(--brass-tint)] px-4 py-2.5 text-[13px] leading-[18px] text-[var(--brass-soft)]">
           <span className="font-medium text-[var(--text)]">
             {lang === "hi" ? passage.titleHi : passage.titleEn}
           </span>
@@ -365,18 +299,13 @@ export default function SlokaDetail({
         </p>
       ) : null}
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-2 lg:items-stretch lg:gap-0">
-        <section className="min-w-0 space-y-7 border border-[var(--line)] bg-[var(--panel)] p-5 sm:p-7 lg:rounded-none lg:border-r-0">
+      <div className="mt-8 grid gap-6">
+        <section className="card min-w-0 space-y-7 p-5 sm:p-7">
           {/* Primary reading: translation first */}
           <div>
-            <h2 className="eyebrow mb-3 text-[var(--brass-soft)]">
-              {t("translation")}
-            </h2>
-            <p className="font-display text-xl leading-relaxed text-[var(--text)] sm:text-[1.35rem]">
-              {translation}
-            </p>
+            {/* The translation itself sits under the Sanskrit (design v3). */}
             {plain ? (
-              <div className="mt-5 border-l border-[var(--brass)]/45 pl-3">
+              <div className="border-l-2 border-[var(--brass-outline)] pl-3">
                 <h3 className="eyebrow mb-2 text-[var(--brass-soft)]">
                   {t("versePlainWords")}
                 </h3>
@@ -617,9 +546,9 @@ export default function SlokaDetail({
 
         <aside
           id="reflection"
-          className="min-w-0 scroll-mt-24 lg:sticky lg:top-24 lg:self-start"
+          className="min-w-0 scroll-mt-24"
         >
-          <div className="h-full border border-[var(--line)] lg:border-l-[var(--brass)]/35">
+          <div className="card h-full overflow-hidden">
             <VerseStory
               slokaId={sloka.id}
               passageLabel={passage?.label}
@@ -632,23 +561,18 @@ export default function SlokaDetail({
       </div>
 
       {related.length > 0 ? (
-        <section className="mt-6 border-t border-[var(--line)] pt-6">
-          <h2 className="eyebrow text-[var(--brass-soft)]">
-            {t("relatedVerses")}
-          </h2>
-          {/* Hairline list, not cards — the citation-list idiom. */}
-          <ul className="mt-3">
+        <section className="mt-10">
+          <h2 className="t-section">{t("relatedVerses")}</h2>
+          <ul className="mt-3 flex flex-wrap gap-x-2">
             {related.map((r) => (
-              <li key={r.id} className="border-t border-[var(--hairline)]">
+              <li key={r.id}>
                 <Link
                   href={`/sloka/${r.id}`}
-                  className="group flex min-h-11 flex-wrap items-baseline gap-x-4 gap-y-0.5 py-3"
+                  className="chip-tap"
+                  title={lang === "hi" ? r.previewHi : r.previewEn}
                 >
-                  <span className="font-display text-sm text-[var(--brass-soft)] transition group-hover:text-[var(--brass)]">
-                    {r.chapter}.{r.verse_number}
-                  </span>
-                  <span className="min-w-0 flex-1 basis-56 text-sm font-light leading-relaxed text-[var(--text-muted)] transition group-hover:text-[var(--text-soft)]">
-                    {lang === "hi" ? r.previewHi : r.previewEn}
+                  <span className="chip chip-sm font-semibold">
+                    {lang === "hi" ? "गीता" : "Gita"} {r.chapter}.{r.verse_number}
                   </span>
                 </Link>
               </li>
@@ -659,6 +583,36 @@ export default function SlokaDetail({
 
       <JournalBox slokaId={sloka.id} />
       <VerseReflections slokaId={sloka.id} />
+
+      {/* Reading nav (design v3): Madhav, back, and the one next step. */}
+      <nav className="mt-10 flex items-center gap-3" aria-label={t("verseTools")}>
+        <Link
+          href={`/madhav?new=1&sloka=${sloka.id}`}
+          rel="nofollow"
+          aria-label={lang === "hi" ? "इस श्लोक के बारे में माधव से पूछें" : "Ask Madhav about this verse"}
+          className="flex-none rounded-full shadow-[0_0_0_2px_var(--brass)]"
+        >
+          <Image src="/brand/madhav.jpg" alt="" width={56} height={56} className="h-14 w-14 rounded-full object-cover" />
+        </Link>
+        {prev ? (
+          <Link
+            href={`/sloka/${prev.id}`}
+            aria-label={`${lang === "hi" ? "पिछला" : "Previous"} · ${formatVerseRef(prev)}`}
+            className="flex h-14 w-14 flex-none items-center justify-center rounded-full border border-[var(--line)] text-[var(--text)] transition hover:bg-[var(--surface-hover)]"
+          >
+            <Icon name="chevronLeft" size={20} />
+          </Link>
+        ) : null}
+        {next ? (
+          <Link href={`/sloka/${next.id}`} className="btn btn-primary flex-1 sm:max-w-[342px]">
+            {lang === "hi" ? "अगला" : "Next"} · {formatVerseRef(next)}
+          </Link>
+        ) : (
+          <Link href="/explore" className="btn btn-primary flex-1 sm:max-w-[342px]">
+            {lang === "hi" ? "सभी अध्याय" : "All chapters"}
+          </Link>
+        )}
+      </nav>
     </article>
   );
 }

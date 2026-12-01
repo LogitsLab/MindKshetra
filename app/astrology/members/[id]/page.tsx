@@ -124,6 +124,8 @@ export default function AstrologyMemberHubPage() {
             dob: chart.birth.dob,
             tob: chart.birth.tob || "12:00",
             tobUnknown: chart.tobUnknown,
+            tobPrecision: chart.birth.tobPrecision,
+            tobWindowMinutes: chart.birth.tobWindowMinutes ?? null,
             gender: (chart.birth.gender as BirthFormValues["gender"]) || "",
             placeLabel: chart.birth.placeLabel,
             lat: chart.birth.lat,

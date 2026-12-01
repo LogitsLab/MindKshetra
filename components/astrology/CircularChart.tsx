@@ -72,7 +72,7 @@ export default function CircularChart({
   const showBhav = (mode === "bhav" || mode === "combine") && Boolean(houseCusps?.length);
   const showRashi = mode !== "bhav" || !showBhav;
 
-  if (!override && !planetsOverride && chart.tobUnknown) {
+  if (!override && !planetsOverride && chart.tobUnknown && !chart.ascendant) {
     return (
       <div
         className={`flex aspect-square max-w-md items-center justify-center border border-[var(--line)] bg-[var(--panel)] p-6 text-center text-sm text-[var(--text-muted)] ${className}`}

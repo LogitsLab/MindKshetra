@@ -1,7 +1,15 @@
 import { createGroqPredictionCompletion } from "@/lib/groq";
 import { verifyChartClaims } from "@/lib/bridge/chart-verify";
-import { AREA_LABEL, LIFE_AREAS } from "@/lib/astrology/blend";
+import {
+  AREA_LABEL,
+  LIFE_AREAS,
+  dashaReadable,
+  factFixed,
+  readableAscIndex,
+} from "@/lib/astrology/blend";
 import { nearTermWindow } from "@/lib/astrology/dasha";
+import { timeCertaintyOf } from "@/lib/astrology/facts";
+import { visibleClaims } from "@/lib/astrology/fusion";
 import type {
   AreaPrediction,
   BlendedVerdict,
@@ -80,13 +88,28 @@ export function uiCitationsForArea(
   return out.slice(0, 2);
 }
 
-export function buildPredictionFacts(chart: ChartPayload) {
+export function buildPredictionFacts(
+  chart: ChartPayload,
+  language: "en" | "hi" = "en"
+) {
   const asOfDate = chart.asOfDate || DateTime.utc().toISODate()!;
-  const window = nearTermWindow(asOfDate, chart);
+  const window = nearTermWindow(asOfDate, dashaReadable(chart) ? chart : undefined);
+  const lagnaOk = readableAscIndex(chart) != null;
+  const moonSignOk = factFixed(chart, "moon.sign");
+  const moonNakOk = factFixed(chart, "moon.nakshatra");
+  const d9Ok = factFixed(chart, "d9.lagna");
+  const d10Ok = factFixed(chart, "d10.lagna");
+  const dashaOk = dashaReadable(chart);
+  const tc = timeCertaintyOf(chart);
   const moon = chart.planets.find((p) => p.id === "moon");
   const sun = chart.planets.find((p) => p.id === "sun");
 
+  // Sign aspects need both signs: a Moon that changes sign in the window
+  // aspects different planets depending on the minute.
+  const signKnown = (id: string) =>
+    id === "moon" ? moonSignOk : !chart.timeCertainty || factFixed(chart, `planet.sign.${id}`);
   const aspects = (chart.aspects ?? [])
+    .filter((a) => signKnown(a.from) && signKnown(a.to))
     .slice()
     .sort((a, b) => {
       if (a.kind !== b.kind) return a.kind === "full" ? -1 : 1;
@@ -110,6 +133,11 @@ export function buildPredictionFacts(chart: ChartPayload) {
     }
   }
 
+  // Divisional signs move faster than natal ones (a D10 part is 3°), so each
+  // planet's own D9/D10 fact decides, not its natal sign.
+  const vargaSignOk = (varga: "d9" | "d10", id: string) =>
+    factFixed(chart, id === "moon" ? `moon.${varga}` : `planet.${varga}.${id}`);
+
   const d9Planets =
     chart.vargas?.d9?.planets
       ?.filter((p) =>
@@ -117,8 +145,8 @@ export function buildPredictionFacts(chart: ChartPayload) {
       )
       .map((p) => ({
         id: p.id,
-        sign: p.sign,
-        house: p.house ?? null,
+        sign: vargaSignOk("d9", p.id) ? p.sign : null,
+        house: d9Ok ? (p.house ?? null) : null,
       })) ?? [];
 
   const d10Planets =
@@ -128,8 +156,8 @@ export function buildPredictionFacts(chart: ChartPayload) {
       )
       .map((p) => ({
         id: p.id,
-        sign: p.sign,
-        house: p.house ?? null,
+        sign: vargaSignOk("d10", p.id) ? p.sign : null,
+        house: d10Ok ? (p.house ?? null) : null,
       })) ?? [];
 
   const remedies =
@@ -158,15 +186,22 @@ export function buildPredictionFacts(chart: ChartPayload) {
     nearTermWindow: window,
     name: chart.birth.name || "the native",
     tobUnknown: chart.tobUnknown,
+    // Anything null below is NOT known for this person: the birth time isn't
+    // exact enough for it to hold across the possible birth window.
+    birthTime: {
+      precision: tc.precision,
+      missing: tc.missing.map((m) => m.key),
+    },
     snapshot: {
-      ascendant: chart.overview.ascendantSign,
+      ascendant: lagnaOk ? chart.overview.ascendantSign : null,
       sun: chart.overview.sunSign,
       sunNakshatra: sun?.nakshatra ?? null,
-      moon: chart.overview.moonSign,
-      moonNakshatra: moon ? `${moon.nakshatra} pada ${moon.pada}` : null,
+      moon: moonSignOk ? chart.overview.moonSign : null,
+      moonNakshatra: moon && moonNakOk ? `${moon.nakshatra} pada ${moon.pada}` : null,
       birthPlace: chart.birth.placeLabel,
       dob: chart.birth.dob,
-      panchang: chart.panchang
+      // Birth tithi/yoga/karana follow the Moon, which moves ~13° a day.
+      panchang: chart.panchang && moonNakOk
         ? {
             tithi: chart.panchang.tithi,
             yoga: chart.panchang.yoga,
@@ -175,7 +210,7 @@ export function buildPredictionFacts(chart: ChartPayload) {
           }
         : null,
     },
-    dashaNow: {
+    dashaNow: !dashaOk ? null : {
       maha: chart.overview.currentMaha
         ? {
             lord: chart.overview.currentMaha.lord,
@@ -213,24 +248,28 @@ export function buildPredictionFacts(chart: ChartPayload) {
       )
       .map((p) => ({
         id: p.id,
-        sign: p.sign,
-        house: p.house ?? null,
+        sign: p.id === "moon" && !moonSignOk ? null : p.sign,
+        house: lagnaOk ? (p.house ?? null) : null,
+        // A Moon that changes sign in the window has no knowable degree or
+        // dignity either (the model read "own sign" as "Cancer").
         degreeInSign:
-          typeof p.degreeInSign === "number"
+          typeof p.degreeInSign === "number" && (p.id !== "moon" || moonSignOk)
             ? Math.round(p.degreeInSign * 10) / 10
             : null,
-        nakshatra: p.nakshatra,
+        nakshatra: p.id === "moon" && !moonNakOk ? null : p.nakshatra,
         dignity:
-          chart.dignities?.find((d) => d.planet === p.id && d.kind !== "neutral")
-            ?.kind ?? null,
+          p.id === "moon" && !moonSignOk
+            ? null
+            : (chart.dignities?.find((d) => d.planet === p.id && d.kind !== "neutral")
+                ?.kind ?? null),
         retrograde: Boolean(p.retrograde),
       })),
     aspects,
     kpSignificators: kpLines,
     vargas: {
-      d9Lagna: chart.vargas?.d9?.ascendant?.sign ?? null,
+      d9Lagna: d9Ok ? (chart.vargas?.d9?.ascendant?.sign ?? null) : null,
       d9Planets,
-      d10Lagna: chart.vargas?.d10?.ascendant?.sign ?? null,
+      d10Lagna: d10Ok ? (chart.vargas?.d10?.ascendant?.sign ?? null) : null,
       d10Planets,
     },
     remedies,
@@ -241,7 +280,10 @@ export function buildPredictionFacts(chart: ChartPayload) {
     transitsNow: chart.transits
       ? {
           emphasis: chart.transits.emphasis ?? [],
-          hits: chart.transits.hits.slice(0, 4).map((h) => ({
+          hits: chart.transits.hits
+            .filter((h) => moonSignOk || h.natalPlanet !== "moon")
+            .slice(0, 4)
+            .map((h) => ({
             transit: h.transitPlanet,
             natal: h.natalPlanet,
             orb: h.orb,
@@ -268,6 +310,16 @@ export function buildPredictionFacts(chart: ChartPayload) {
           mahaWindow: v.mahaWindow,
           timing: v.timing,
         },
+        // Conclusions the methods agree on (multi-method fusion). Lead with
+        // these; never contradict them.
+        agreements: visibleClaims(chart.claims, lifeArea).map((c) => ({
+          claim: language === "hi" ? c.title.hi : c.title.en,
+          kind: c.kind,
+          strength: c.label,
+          activeInCurrentDasha: c.activeNow,
+          because: c.supports.map((e) => (language === "hi" ? e.explain.hi : e.explain.en)),
+          pullsOtherWay: c.opposes.map((e) => (language === "hi" ? e.explain.hi : e.explain.en)),
+        })),
         mustCite: buildAreaAnchors(chart, lifeArea),
         strengths: v.strengths.slice(0, 3),
         watch: v.tensions.slice(0, 3),
@@ -338,13 +390,13 @@ export async function writePredictions(
 ): Promise<NonNullable<ChartPayload["predictionsText"]>> {
   const apiKey = process.env.GROQ_API_KEY?.trim();
   const asOfDate = chart.asOfDate || DateTime.utc().toISODate()!;
-  const window = nearTermWindow(asOfDate, chart);
+  const window = nearTermWindow(asOfDate, dashaReadable(chart) ? chart : undefined);
 
   if (!apiKey) {
     return fallbackCopy(chart, language);
   }
 
-  const facts = buildPredictionFacts(chart);
+  const facts = buildPredictionFacts(chart, language);
 
   const langRule =
     language === "hi"
@@ -382,7 +434,8 @@ PER-AREA RULES:
 - Use that area’s mustCite[] AND factAnchors — weave at least TWO anchors into overview + now (paraphrase OK, do not contradict).
 - strengths/watchouts: short bullets, each tied to a placement (not vague advice).
 - guidance: one practical paragraph a person could act on this month — not spiritual platitudes.
-- If tobUnknown: say Asc/houses are limited; lean on Sun/Moon/nakshatra + Moon dasha.
+- BIRTH TIME: facts.birthTime.precision is "exact", "approx" or "unknown". Any field that is null in FACTS (ascendant, houses, navamsa ascendant, Moon sign or nakshatra, dashaNow) is NOT known for this person — never state, guess or imply it. If precision is not "exact", say once in the portrait, in plain words, which of facts.birthTime.missing need the birth time; then read what IS known (planet signs and their links).
+- AGREEMENTS: an area's agreements[] are conclusions that independent methods reached from this chart. Lead that area's overview with them, keep their meaning, and never contradict them. strength "one" is a tendency; "two"/"several" are firmer but still never certain. pullsOtherWay items belong in watchouts.
 
 Return STRICT JSON only:
 {
@@ -519,7 +572,10 @@ function fallbackArea(
 ): AreaPrediction {
   const v = chart.verdicts.blended.find((b) => b.lifeArea === area)!;
   const anchors = buildAreaAnchors(chart, area);
-  const window = nearTermWindow(chart.asOfDate, chart);
+  const window = nearTermWindow(
+    chart.asOfDate,
+    dashaReadable(chart) ? chart : undefined
+  );
   const label = AREA_LABEL[area];
   const maha = v.mahaLord ?? "—";
   const antar = v.antarLord;

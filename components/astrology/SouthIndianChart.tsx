@@ -64,7 +64,7 @@ export default function SouthIndianChart({
   const ascendant = override?.ascendant ?? chart.ascendant;
   const planets = override?.planets ?? chart.planets;
 
-  if (!override && chart.tobUnknown) {
+  if (!override && chart.tobUnknown && !chart.ascendant) {
     return (
       <div
         className={`flex aspect-square max-w-md items-center justify-center border border-[var(--line)] bg-[var(--panel)] p-6 text-center text-sm text-[var(--text-muted)] ${className}`}

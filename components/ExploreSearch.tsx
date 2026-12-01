@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import EmptyState from "@/components/EmptyState";
+import { Icon } from "@/components/Icon";
 import SlokaCard from "@/components/SlokaCard";
 import { useLanguage } from "@/components/LanguageProvider";
 import { SEARCH_SUGGESTIONS } from "@/lib/sloka-utils";
@@ -16,14 +17,25 @@ type SearchPayload = {
 };
 
 type Props = {
+  /** "pill": only the search field (design v3 header); results render via <ExploreSearchResults>. */
+  variant?: "pill" | "full";
+  query?: string;
+  onQueryChange?: (q: string) => void;
   onActiveChange?: (active: boolean) => void;
 };
 
-export default function ExploreSearch({ onActiveChange }: Props) {
-  const { t } = useLanguage();
+export default function ExploreSearch({
+  variant = "full",
+  query: controlledQuery,
+  onQueryChange,
+  onActiveChange,
+}: Props) {
+  const { t, lang } = useLanguage();
   const searchParams = useSearchParams();
   const initialQ = searchParams.get("q") ?? "";
-  const [query, setQuery] = useState(initialQ);
+  const [ownQuery, setOwnQuery] = useState(initialQ);
+  const query = controlledQuery ?? ownQuery;
+  const setQuery = (q: string) => (onQueryChange ? onQueryChange(q) : setOwnQuery(q));
   const [results, setResults] = useState<Sloka[]>([]);
   const [nearest, setNearest] = useState<Sloka[]>([]);
   const [didYouMean, setDidYouMean] = useState<string[]>([]);
@@ -31,7 +43,9 @@ export default function ExploreSearch({ onActiveChange }: Props) {
 
   useEffect(() => {
     const fromUrl = searchParams.get("q") ?? "";
-    setQuery(fromUrl);
+    if (onQueryChange) onQueryChange(fromUrl);
+    else setOwnQuery(fromUrl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
   useEffect(() => {
@@ -39,6 +53,7 @@ export default function ExploreSearch({ onActiveChange }: Props) {
   }, [query, onActiveChange]);
 
   useEffect(() => {
+    if (variant === "pill") return;
     const q = query.trim();
     if (!q) {
       setResults([]);
@@ -72,21 +87,38 @@ export default function ExploreSearch({ onActiveChange }: Props) {
     }, 220);
 
     return () => clearTimeout(handle);
-  }, [query]);
+  }, [query, variant]);
+
+  if (variant === "pill") {
+    return (
+      <label className="field !rounded-[26px] w-full lg:w-[320px]">
+        <Icon name="search" size={20} color="var(--text-muted)" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={lang === "hi" ? "श्लोक, शब्द, भावनाएँ खोजें" : "Search verses, words, feelings"}
+          aria-label={t("searchLabel")}
+        />
+      </label>
+    );
+  }
 
   return (
-    <div className="mt-8">
-      <label className="block text-xs uppercase tracking-[0.18em] text-[var(--text-muted)]">
-        {t("searchLabel")}
-      </label>
-      <input
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={t("searchPlaceholder")}
-        className="mt-2 w-full border border-[var(--line)] bg-[var(--input-bg)] px-4 py-3 text-base text-[var(--text)] placeholder:text-[var(--text-muted)]/55 outline-none focus:border-[var(--brass)]/50 sm:text-[15px]"
-      />
+    <div className={controlledQuery !== undefined ? "" : "mt-8"}>
+      {controlledQuery === undefined ? (
+        <>
+          <label className="t-label block">{t("searchLabel")}</label>
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("searchPlaceholder")}
+            className="field mt-2 w-full"
+          />
+        </>
+      ) : null}
 
-      {!query.trim() && (
+      {!query.trim() && controlledQuery === undefined && (
         <div className="mt-4 flex flex-wrap gap-2">
           <span className="w-full text-[0.65rem] uppercase tracking-[0.16em] text-[var(--text-muted)]">
             {t("tryThemes")}
@@ -96,7 +128,7 @@ export default function ExploreSearch({ onActiveChange }: Props) {
               key={s}
               type="button"
               onClick={() => setQuery(s)}
-              className="min-h-10 border border-[var(--line)] px-3 py-1.5 text-sm text-[var(--text-muted)] transition hover:border-[var(--brass)]/45 hover:text-[var(--brass-soft)]"
+              className="chip chip-sm"
             >
               {s}
             </button>
@@ -137,7 +169,7 @@ export default function ExploreSearch({ onActiveChange }: Props) {
                       key={term}
                       type="button"
                       onClick={() => setQuery(term)}
-                      className="min-h-10 border border-[var(--brass)]/40 px-3 py-1.5 text-sm text-[var(--brass-soft)] transition hover:border-[var(--brass)]/70"
+                      className="chip chip-sm is-selected"
                     >
                       {term}
                     </button>
@@ -164,14 +196,14 @@ export default function ExploreSearch({ onActiveChange }: Props) {
                     key={s}
                     type="button"
                     onClick={() => setQuery(s)}
-                    className="min-h-10 border border-[var(--line)] px-3 py-1.5 text-sm text-[var(--text-muted)] transition hover:border-[var(--brass)]/45 hover:text-[var(--brass-soft)]"
+                    className="chip chip-sm"
                   >
                     {s}
                   </button>
                 ))}
                 <Link
                   href="#chapters"
-                  className="min-h-10 border border-[var(--line)] px-3 py-1.5 text-sm text-[var(--brass-soft)] transition hover:border-[var(--brass)]/45"
+                  className="chip chip-sm text-[var(--brass-soft)]"
                 >
                   {t("browseChapters")}
                 </Link>

@@ -1,4 +1,8 @@
-import type { BlendedVerdict, LifeArea } from "@/lib/astrology/types";
+import type {
+  BlendedVerdict,
+  FusedClaim,
+  LifeArea,
+} from "@/lib/astrology/types";
 import { LIFE_AREA_TAGS } from "@/lib/bridge/chart-to-verse";
 
 /**
@@ -23,6 +27,8 @@ export type PressureBasis = {
   area: LifeArea;
   /** The verdict's leading tension — a real, deterministic chart fact. */
   fact: string;
+  /** Hindi of `fact`, when it comes from a bilingual agreement. */
+  factHi?: string;
   /** Dasha window or timing note when the verdict carries one. */
   timing: string | null;
   /** Which of the area's pooled actions today shows (rotates by IST day). */
@@ -55,9 +61,31 @@ function firstNonEmpty(...values: Array<string | null | undefined>) {
  */
 export function pressureBasis(
   verdicts: BlendedVerdict[] | undefined | null,
-  dayNumber: number
+  dayNumber: number,
+  claims?: FusedClaim[] | null
 ): PressureBasis | null {
   if (!Array.isArray(verdicts) || verdicts.length === 0) return null;
+
+  const safeDayEarly = Number.isFinite(dayNumber)
+    ? Math.max(0, Math.floor(dayNumber))
+    : 0;
+
+  // A pressure that methods agree on beats a single verdict's tension string:
+  // it is bilingual, and it only exists when its facts hold for this birth.
+  const agreed = (claims ?? [])
+    .filter((c) => c.kind === "pressure" && c.label !== "hidden" && c.domain in LIFE_AREA_TAGS)
+    .sort((a, b) => b.score - a.score)[0];
+  if (agreed) {
+    const v = verdicts.find((x) => x.lifeArea === agreed.domain);
+    return {
+      area: agreed.domain,
+      fact: agreed.title.en,
+      factHi: agreed.title.hi,
+      timing: firstNonEmpty(v?.mahaWindow),
+      actionIndex: safeDayEarly % PP_ACTION_POOL_SIZE,
+      tags: LIFE_AREA_TAGS[agreed.domain] ?? [],
+    };
+  }
 
   let best: BlendedVerdict | null = null;
   let bestWeight = 0;
@@ -83,7 +111,9 @@ export function pressureBasis(
   return {
     area: best.lifeArea,
     fact,
-    timing: firstNonEmpty(best.mahaWindow, best.timing),
+    // No dasha lord means the periods aren't knowable for this birth time;
+    // the verdict's explanation of that is not a timing to show on the card.
+    timing: firstNonEmpty(best.mahaWindow, best.mahaLord ? best.timing : null),
     actionIndex: safeDay % PP_ACTION_POOL_SIZE,
     tags: LIFE_AREA_TAGS[best.lifeArea] ?? [],
   };

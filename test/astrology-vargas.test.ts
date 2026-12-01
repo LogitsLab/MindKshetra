@@ -50,10 +50,10 @@ const DELHI: BirthInput = {
 describe("chart payload vargas and KP (swiss)", () => {
   it("exposes D3/D7/D12, nakshatra lords, and KP cusps", () => {
     expect(getEphemerisMode()).toBe("swiss");
-    expect(ENGINE_VERSION).toBe("2.2.0");
+    expect(ENGINE_VERSION).toBe("2.3.0");
 
     const chart = computeChart(DELHI);
-    expect(chart.engineVersion).toBe("2.2.0");
+    expect(chart.engineVersion).toBe("2.3.0");
     expect(chart.ephemerisMode).toBe("swiss");
     expect(chart.vargas.d3?.planets.length).toBeGreaterThanOrEqual(9);
     expect(chart.vargas.d7?.planets.length).toBeGreaterThanOrEqual(9);

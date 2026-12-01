@@ -206,10 +206,15 @@ export function refreshCurrentDasha(
   chart.overview.currentAntar = current.antar;
   chart.overview.currentPratyantar = current.pratyantar;
   if (chart.planets?.length) {
+    // Transit house numbers need an ascendant that holds across the birth
+    // window; a noon guess would number them as if it were known.
+    const lagnaFixed = chart.timeCertainty
+      ? chart.timeCertainty.facts.lagna?.status === "fixed"
+      : !chart.tobUnknown;
     chart.transits = computeTransits(
       asOfDate,
       chart.planets,
-      chart.ascendant?.signIndex ?? null
+      lagnaFixed ? (chart.ascendant?.signIndex ?? null) : null
     );
   }
   return chart;

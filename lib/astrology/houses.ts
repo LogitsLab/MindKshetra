@@ -169,7 +169,9 @@ export async function writeHouseReadings(
   chart: ChartPayload,
   language: "en" | "hi" = "en"
 ): Promise<NonNullable<ChartPayload["housesText"]>> {
-  // Houses need an exact birth time (ascendant); without it, don't fabricate.
+  // Houses need an ascendant. An unknown time is cast for noon and the chart
+  // carries `approximate`, so the readings stay rule-based (no generated
+  // prose that would overstate a noon ascendant).
   if (chart.tobUnknown || !chart.ascendant) {
     return {
       language,

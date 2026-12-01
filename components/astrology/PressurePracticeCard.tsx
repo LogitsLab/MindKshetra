@@ -9,6 +9,8 @@ import type { LifeArea } from "@/lib/astrology/types";
 type Card = {
   area: LifeArea;
   fact: string;
+  /** Present when the fact comes from a bilingual agreement. */
+  factHi?: string;
   timing: string | null;
   actionIndex: number;
   verse: { id: number; ref: string; english: string; hindi: string };
@@ -54,11 +56,9 @@ export default function PressurePracticeCard({ memberId }: { memberId: string })
 
   return (
     <section className="border border-[var(--line)] px-4 py-4">
-      <p className="text-[0.65rem] uppercase tracking-[0.18em] text-[var(--brass-soft)]">
-        {t("ppEyebrow")}
-      </p>
+      <p className="t-label text-[var(--brass-soft)]">{t("ppEyebrow")}</p>
       <p className="mt-2 text-sm leading-relaxed text-[var(--text)]">
-        {card.fact}
+        {lang === "hi" && card.factHi ? card.factHi : card.fact}
       </p>
       {card.timing ? (
         <p className="mt-1 text-sm text-[var(--text-muted)]">{card.timing}</p>
