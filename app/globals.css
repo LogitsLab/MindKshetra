@@ -2126,8 +2126,8 @@ body:has(#mobile-menu) .ask-madhav {
   pointer-events: none;
   background: linear-gradient(
     180deg,
-    rgb(var(--badge-veil) / 0) 50%,
-    rgb(var(--badge-veil) / 0.78) 72%,
+    rgb(var(--badge-veil) / 0) 60%,
+    rgb(var(--badge-veil) / 0.8) 78%,
     rgb(var(--badge-veil) / 0.94) 100%
   );
 }
