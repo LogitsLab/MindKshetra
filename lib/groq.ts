@@ -7,8 +7,23 @@ import { formatVerseRef } from "@/lib/sloka-utils";
 import type { Sloka } from "@/lib/types";
 import { hasCommentary } from "@/lib/verseDisplay";
 
+/**
+ * Model choice (reviewed 1 Dec 2026). Qwen 3.8 27B is the strongest reasoning
+ * model a standard GroqCloud account can call: Artificial Analysis puts it at
+ * 52 on its Intelligence Index against 24 for gpt-oss-120b (high), and it runs
+ * at ~450 tok/s on Groq. Meta's Muse Spark Open scores higher but is an
+ * Enterprise-only limited preview on Groq; set GROQ_MODEL to
+ * "meta-models/muse-spark-open" if the organisation gets access.
+ *
+ * Qwen 3.8 is a *preview* model, and Groq retired Qwen 3 32B and Qwen 3.6 27B
+ * within months, so every call falls back to GROQ_FALLBACK_MODEL (the
+ * production gpt-oss-120b) if the model is gone rather than failing.
+ */
 export const GROQ_MODEL =
   process.env.GROQ_MODEL?.trim() || "qwen/qwen3.8-27b";
+
+export const GROQ_FALLBACK_MODEL =
+  process.env.GROQ_FALLBACK_MODEL?.trim() || "openai/gpt-oss-120b";
 
 /**
  * Highest-reasoning model for one-shot astrology predictions (cached). Qwen3.8
@@ -28,12 +43,70 @@ export const GROQ_HOUSES_MODEL =
 
 export type GroqReasoningEffort = "low" | "medium" | "high";
 
+function effortFromEnv(
+  name: string,
+  fallback: GroqReasoningEffort
+): GroqReasoningEffort {
+  const v = process.env[name]?.trim();
+  return v === "low" || v === "medium" || v === "high" ? v : fallback;
+}
+
 export const GROQ_PREDICTIONS_REASONING_EFFORT: GroqReasoningEffort =
-  process.env.GROQ_PREDICTIONS_REASONING_EFFORT?.trim() === "low"
-    ? "low"
-    : process.env.GROQ_PREDICTIONS_REASONING_EFFORT?.trim() === "medium"
-      ? "medium"
-      : "high";
+  effortFromEnv("GROQ_PREDICTIONS_REASONING_EFFORT", "high");
+
+/**
+ * Madhav and "Ask about this chart" now reason before they answer (they used
+ * `reasoning_effort: "none"`). Medium is the default because these replies
+ * stream to someone waiting: reasoning is hidden, so nothing shows until it
+ * finishes. Set GROQ_CHAT_REASONING_EFFORT=high (or low) to change it.
+ */
+export const GROQ_CHAT_REASONING_EFFORT: GroqReasoningEffort =
+  effortFromEnv("GROQ_CHAT_REASONING_EFFORT", "medium");
+
+/** Extra completion budget for hidden reasoning tokens, by effort. */
+const REASONING_BUDGET: Record<GroqReasoningEffort, number> = {
+  low: 2_000,
+  medium: 5_000,
+  high: 10_000,
+};
+
+/** Qwen 3.8 27B caps completion at 16,384 tokens. */
+const QWEN_MAX_COMPLETION = 16_384;
+
+/**
+ * Request fields that turn reasoning on and keep it out of the reply, per
+ * model family. Qwen: `reasoning_format: "hidden"` (raw would put <think> in
+ * the content, and raw + JSON mode is a 400). gpt-oss: `include_reasoning:
+ * false`. Muse Spark Open always reasons and takes only the effort.
+ */
+export function reasoningParams(
+  model: string,
+  effort: GroqReasoningEffort | "none"
+): Record<string, unknown> {
+  if (isGptOssModel(model)) {
+    return effort === "none"
+      ? { reasoning_effort: "low", include_reasoning: false }
+      : { reasoning_effort: effort, include_reasoning: false };
+  }
+  if (isQwenModel(model)) {
+    return effort === "none"
+      ? { reasoning_effort: "none" }
+      : { reasoning_effort: effort, reasoning_format: "hidden" };
+  }
+  if (model.startsWith("meta-models/")) {
+    return { reasoning_effort: effort === "none" ? "low" : effort };
+  }
+  return {};
+}
+
+function completionBudget(
+  model: string,
+  answerTokens: number,
+  effort: GroqReasoningEffort | "none"
+): number {
+  const total = answerTokens + (effort === "none" ? 0 : REASONING_BUDGET[effort]);
+  return isQwenModel(model) ? Math.min(QWEN_MAX_COMPLETION, total) : total;
+}
 
 export const GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
 
@@ -176,10 +249,23 @@ function getApiKey(): string {
   return apiKey;
 }
 
+/**
+ * True when Groq says the model itself is unavailable (retired, renamed, or
+ * not enabled for this organisation) — as opposed to a bad request.
+ */
+export function isModelUnavailable(status: number, detail: string): boolean {
+  if (status === 404) return true;
+  return /model_not_found|model_decommissioned|decommissioned|does not exist|do not have access/i.test(
+    detail
+  );
+}
+
 async function groqRequest(
   body: Record<string, unknown>,
   attempt = 0,
-  model: string = GROQ_MODEL
+  model: string = GROQ_MODEL,
+  /** Rebuilds the body for the fallback model (its reasoning fields differ). */
+  forFallback?: (model: string) => Record<string, unknown>
 ): Promise<Response> {
   const res = await fetch(GROQ_CHAT_URL, {
     method: "POST",
@@ -196,16 +282,29 @@ async function groqRequest(
   if ((res.status === 429 || res.status >= 500) && attempt < 2) {
     const wait = 400 * Math.pow(2, attempt);
     await new Promise((r) => setTimeout(r, wait));
-    return groqRequest(body, attempt + 1);
+    // Retry the SAME model. (This used to drop the model argument, so a retried
+    // prediction silently ran on the chat model.)
+    return groqRequest(body, attempt + 1, model, forFallback);
   }
 
   if (!res.ok) {
     const errText = await res.text().catch(() => "");
     let detail = errText;
     try {
-      detail = JSON.parse(errText)?.error?.message || errText;
+      const parsed = JSON.parse(errText)?.error;
+      detail = [parsed?.code, parsed?.message].filter(Boolean).join(": ") || errText;
     } catch {
       /* keep raw */
+    }
+    if (
+      model !== GROQ_FALLBACK_MODEL &&
+      isModelUnavailable(res.status, detail)
+    ) {
+      console.warn(
+        `[groq] ${model} unavailable (${res.status}: ${detail.slice(0, 160)}); falling back to ${GROQ_FALLBACK_MODEL}`
+      );
+      const fallbackBody = forFallback ? forFallback(GROQ_FALLBACK_MODEL) : body;
+      return groqRequest(fallbackBody, 0, GROQ_FALLBACK_MODEL);
     }
     throw new Error(detail || `Groq error (${res.status})`);
   }
@@ -215,7 +314,10 @@ async function groqRequest(
 
 export type GroqChatOptions = {
   temperature?: number;
+  /** Answer budget; reasoning tokens get their own allowance on top. */
   max_tokens?: number;
+  /** Defaults to GROQ_CHAT_REASONING_EFFORT. */
+  reasoning_effort?: GroqReasoningEffort | "none";
 };
 
 function isGptOssModel(model: string): boolean {
@@ -231,8 +333,7 @@ export async function createGroqPredictionCompletion(
   messages: ChatTurn[],
   options: { temperature?: number; max_completion_tokens?: number } = {}
 ): Promise<string> {
-  const model = GROQ_PREDICTIONS_MODEL;
-  const body: Record<string, unknown> = {
+  const build = (model: string): Record<string, unknown> => ({
     temperature: options.temperature ?? 0.5,
     // Qwen3.8 27B caps completion at 16,384; predictions use ~7k, leaving room
     // for high-effort reasoning tokens.
@@ -240,17 +341,15 @@ export async function createGroqPredictionCompletion(
     response_format: { type: "json_object" },
     stream: false,
     messages,
-  };
+    ...reasoningParams(model, GROQ_PREDICTIONS_REASONING_EFFORT),
+  });
 
-  if (isGptOssModel(model)) {
-    body.reasoning_effort = GROQ_PREDICTIONS_REASONING_EFFORT;
-    body.include_reasoning = false;
-  } else if (isQwenModel(model)) {
-    body.reasoning_effort = GROQ_PREDICTIONS_REASONING_EFFORT;
-    body.reasoning_format = "hidden";
-  }
-
-  const res = await groqRequest(body, 0, model);
+  const res = await groqRequest(
+    build(GROQ_PREDICTIONS_MODEL),
+    0,
+    GROQ_PREDICTIONS_MODEL,
+    build
+  );
   const data = (await res.json()) as {
     choices?: Array<{ message?: { content?: string } }>;
   };
@@ -266,43 +365,50 @@ export async function createGroqHousesCompletion(
   messages: ChatTurn[],
   options: { temperature?: number; max_completion_tokens?: number } = {}
 ): Promise<string> {
-  const model = GROQ_HOUSES_MODEL;
-  const body: Record<string, unknown> = {
+  const build = (model: string): Record<string, unknown> => ({
     temperature: options.temperature ?? 0.4,
     // Qwen3.8 27B caps completion at 16384; high reasoning eats most of it.
     max_completion_tokens: options.max_completion_tokens ?? 15_000,
     response_format: { type: "json_object" },
     stream: false,
     messages,
-  };
+    ...reasoningParams(model, "high"),
+  });
 
-  if (isGptOssModel(model)) {
-    body.reasoning_effort = "high";
-    body.include_reasoning = false;
-  } else if (isQwenModel(model)) {
-    body.reasoning_effort = "high";
-    body.reasoning_format = "hidden";
-  }
-
-  const res = await groqRequest(body, 0, model);
+  const res = await groqRequest(build(GROQ_HOUSES_MODEL), 0, GROQ_HOUSES_MODEL, build);
   const data = (await res.json()) as {
     choices?: Array<{ message?: { content?: string } }>;
   };
   return stripThinkBlocks(data.choices?.[0]?.message?.content ?? "");
 }
 
+/**
+ * Madhav and chart-chat requests: reason first (hidden), then answer.
+ * `max_tokens` is the ANSWER budget; reasoning gets its own room on top, so a
+ * long think can't starve the reply into an empty message.
+ */
+function chatBody(
+  model: string,
+  messages: ChatTurn[],
+  options: GroqChatOptions,
+  stream: boolean
+): Record<string, unknown> {
+  const effort = options.reasoning_effort ?? GROQ_CHAT_REASONING_EFFORT;
+  return {
+    temperature: options.temperature ?? 0.7,
+    max_completion_tokens: completionBudget(model, options.max_tokens ?? 900, effort),
+    stream,
+    messages,
+    ...reasoningParams(model, effort),
+  };
+}
+
 export async function createGroqChatStream(
   messages: ChatTurn[],
   options: GroqChatOptions = {}
 ): Promise<Response> {
-  return groqRequest({
-    temperature: options.temperature ?? 0.7,
-    max_tokens: options.max_tokens ?? 900,
-    stream: true,
-    // Qwen3 otherwise spends the budget inside <think> and returns an empty reply
-    reasoning_effort: "none",
-    messages,
-  });
+  const build = (model: string) => chatBody(model, messages, options, true);
+  return groqRequest(build(GROQ_MODEL), 0, GROQ_MODEL, build);
 }
 
 /** Non-stream completion — used as a fallback when the stream yields no visible text. */
@@ -310,13 +416,8 @@ export async function createGroqCompletion(
   messages: ChatTurn[],
   options: GroqChatOptions = {}
 ): Promise<string> {
-  const res = await groqRequest({
-    temperature: options.temperature ?? 0.7,
-    max_tokens: options.max_tokens ?? 900,
-    stream: false,
-    reasoning_effort: "none",
-    messages,
-  });
+  const build = (model: string) => chatBody(model, messages, options, false);
+  const res = await groqRequest(build(GROQ_MODEL), 0, GROQ_MODEL, build);
   const data = (await res.json()) as {
     choices?: Array<{ message?: { content?: string } }>;
   };
@@ -466,18 +567,21 @@ export function looksDegenerate(text: string): boolean {
 async function completeStory(prompt: string, temperature: number): Promise<string> {
   let lastReason = "empty";
   for (let attempt = 0; attempt < 2; attempt++) {
-    const res = await groqRequest({
+    // Stories stay in instruct mode (no reasoning): they are prose, cached,
+    // and the reasoning budget bought nothing in testing.
+    const build = (model: string): Record<string, unknown> => ({
       temperature,
       // Deeper stories (220–320 words) plus Devanagari, which is token-heavy,
       // can overrun 900 and truncate mid-sentence; 1200 leaves headroom.
-      max_tokens: 1200,
+      max_completion_tokens: completionBudget(model, 1200, isQwenModel(model) ? "none" : "low"),
       stream: false,
-      reasoning_effort: "none",
+      ...reasoningParams(model, "none"),
       // Discourage the verbatim repetition loop qwen can fall into on the Hindi
       // pass; paired with the looksDegenerate guard + retry below.
       frequency_penalty: 0.4,
       messages: [{ role: "user", content: prompt }],
     });
+    const res = await groqRequest(build(GROQ_MODEL), 0, GROQ_MODEL, build);
 
     const data = (await res.json()) as {
       choices?: Array<{ message?: { content?: string } }>;
