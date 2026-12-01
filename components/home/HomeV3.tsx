@@ -7,6 +7,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { Icon } from "@/components/Icon";
 import { MoonPhase, SunArc } from "@/components/home/Sky";
+import JourneyTiles from "@/components/practice/JourneyTiles";
 import type { FeaturedVerse } from "@/components/HomePageClient";
 import { moods } from "@/lib/moods-data";
 import { cityQuery, rahuKaal, usePanchangCity, wallClock } from "@/lib/panchang-city";
@@ -15,8 +16,9 @@ import { cityQuery, rahuKaal, usePanchangCity, wallClock } from "@/lib/panchang-
  * "/" in design v3 (rows W1–W2).
  * Signed out: the Landing — Krishna in the glade beside the headline, today's
  * verse with today's sky, four ways in, dāna and the app.
- * Signed in: Today — the lotus at dawn with the greeting and the sky line,
- * one lamp card with the verse and practice, feelings, and the sky in a rail.
+ * Signed in: Today — today's verse first, then today's practice with your
+ * journeys and feelings; the day (greeting, sun, moon and sky, said once)
+ * heads the rail.
  */
 
 export type Day = {
@@ -94,50 +96,34 @@ function TodayView({ featured }: { featured: FeaturedVerse }) {
 
   const meta = ((user as { user_metadata?: Record<string, unknown> } | null)?.user_metadata ?? {}) as Record<string, unknown>;
   const first = String(meta.display_name || meta.full_name || "").trim().split(/\s+/)[0] || "";
-  const now = new Date();
-  const h = now.getHours();
-  const greeting = h < 12 ? tr("Good morning", "सुप्रभात") : h < 17 ? tr("Good afternoon", "नमस्ते") : tr("Good evening", "शुभ संध्या");
-  const dateLine = now.toLocaleDateString(hi ? "hi-IN" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
-  const skyLine = day ? (hi ? `${day.tithi} · चंद्र ${day.nakshatra} में` : `${day.tithi} · Moon in ${day.nakshatra}`) : tr("Today’s sky", "आज का आकाश");
 
   return (
     <div className="v3-page pb-[132px] pt-8 lg:pb-16">
-      {/* Hero: the lotus at dawn (4:1 desktop, 5:4 phone). */}
-      <section className="relative overflow-hidden rounded-[28px] bg-[var(--track)] text-[var(--on-media)]">
-        <picture>
-          <source media="(min-width: 1024px)" srcSet="/images/web/mood-4x1.jpg" />
-          <img src="/images/web/mood-5x4.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
-        </picture>
-        <span
-          className="absolute inset-0"
-          style={{ background: "linear-gradient(180deg, rgba(7,9,15,0.10) 0%, rgba(7,9,15,0.28) 40%, rgba(7,9,15,0.86) 100%)" }}
-        />
-        <div className="relative flex min-h-[300px] flex-col justify-end p-6 lg:p-9">
-          <p className="text-[15px] font-semibold leading-5 text-[var(--on-media-muted)]">{dateLine}</p>
-          <h1 className="mt-1.5 font-display text-[30px] font-semibold leading-9 lg:text-[44px] lg:leading-[52px]">
-            {first ? `${greeting}, ${first}` : greeting}
-          </h1>
-          <div className="mt-[18px] max-w-[350px]">
-            <SunArc
-              sunriseIso={day?.sunrise ?? null}
-              sunsetIso={day?.sunset ?? null}
-              riseLabel={wallClock(day?.sunrise)}
-              setLabel={wallClock(day?.sunset)}
-            />
-            <Link href="/panchang" className="flex min-h-11 items-center gap-2.5 text-[var(--on-media)] no-underline">
-              <MoonPhase tithiIndex={day?.tithiIndex} />
-              <span className="flex-1 text-[15px] leading-[22px]">{skyLine}</span>
-              <Icon name="chevronRight" size={18} color="var(--on-media-muted)" />
+      {/* Desktop: the verse leads on the left; the day (greeting and sky,
+          once) heads the rail. Phone: the day first, then the verse. */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-16 lg:gap-y-6">
+        <div className="lg:col-start-2 lg:row-start-1">
+          <DayCard day={day} cityName={hi ? city.nameHi ?? city.name : city.name} first={first} />
+        </div>
+
+        <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <h1 className="sr-only">{tr("Today", "आज")}</h1>
+          <VerseCard featured={featured} />
+
+          <div className="mb-3.5 mt-10 flex items-baseline justify-between gap-4">
+            <h2 className="t-section">{tr("Today’s practice", "आज का अभ्यास")}</h2>
+            <Link href="/paths" className="link-brass text-[15px]">
+              {tr("All journeys", "सभी यात्राएँ")}
             </Link>
           </div>
-        </div>
-      </section>
+          <JourneyTiles done={done} />
+          <p className="t-caption mt-3">
+            {streak > 1
+              ? tr(`${streak} days in a row. Any practice counts.`, `लगातार ${streak} दिन। कोई भी अभ्यास गिना जाता है।`)
+              : tr("Any practice counts. No pressure.", "कोई भी अभ्यास गिना जाता है। कोई दबाव नहीं।")}
+          </p>
 
-      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-16">
-        <div>
-          <LampCard featured={featured} done={done} streak={streak} />
-
-          <h2 className="t-section mb-3.5 mt-8">{tr("How is your mind?", "मन कैसा है?")}</h2>
+          <h2 className="t-section mb-3.5 mt-10">{tr("How is your mind?", "मन कैसा है?")}</h2>
           <div className="flex flex-wrap gap-x-2 gap-y-0.5" role="group" aria-label={tr("Feelings", "भावनाएँ")}>
             {FEELINGS.map((f) => {
               const m = moods.find((x) => x.id === f.id);
@@ -159,19 +145,9 @@ function TodayView({ featured }: { featured: FeaturedVerse }) {
             </Link>
           </div>
         </div>
-        <aside className="flex flex-col gap-6">
-          <SkyCard day={day} cityName={hi ? city.nameHi ?? city.name : city.name} />
+
+        <div className="self-start lg:col-start-2 lg:row-start-2">
           <div className="list-group">
-            <Link href="/paths" className="row">
-              <span className="thumb">
-                <Image src="/images/web/paths-1x1.jpg" alt="" fill sizes="44px" className="object-cover" />
-              </span>
-              <span className="flex-1">
-                <span className="t-body block">{tr("Journeys", "यात्राएँ")}</span>
-                <span className="t-caption block">{tr("Seven days with one feeling", "एक भाव के साथ सात दिन")}</span>
-              </span>
-              <Icon name="chevronRight" size={18} color="var(--text-muted)" />
-            </Link>
             <Link href="/meditation" className="row">
               <span className="thumb">
                 <Image src="/images/web/meditation-1x1.jpg" alt="" fill sizes="44px" className="object-cover" />
@@ -193,18 +169,86 @@ function TodayView({ featured }: { featured: FeaturedVerse }) {
               <Icon name="chevronRight" size={18} color="var(--text-muted)" />
             </Link>
           </div>
-        </aside>
+        </div>
       </div>
     </div>
   );
 }
 
-function LampCard({ featured, done, streak }: { featured: FeaturedVerse; done: boolean; streak: number }) {
+/**
+ * The day, said once: the lotus at dawn with the date, the greeting, the sun's
+ * arc and the moon; below it only what the painting doesn't already show.
+ */
+function DayCard({ day, cityName, first }: { day: Day | null; cityName: string; first: string }) {
+  const { lang } = useLanguage();
+  const hi = lang === "hi";
+  const tr = (en: string, h: string) => (hi ? h : en);
+  const vaarIndex = useMemo(() => (day?.date ? new Date(`${day.date}T12:00:00Z`).getUTCDay() : new Date().getDay()), [day?.date]);
+  const now = new Date();
+  const hour = now.getHours();
+  const greeting = hour < 12 ? tr("Good morning", "सुप्रभात") : hour < 17 ? tr("Good afternoon", "नमस्ते") : tr("Good evening", "शुभ संध्या");
+  const dateLine = now.toLocaleDateString(hi ? "hi-IN" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const skyLine = day ? (hi ? `${day.tithi} · चंद्र ${day.nakshatra} में` : `${day.tithi} · Moon in ${day.nakshatra}`) : tr("Today’s sky", "आज का आकाश");
+  const rows: [string, string | null][] = [
+    [
+      tr("Nakshatra", "नक्षत्र"),
+      day ? (day.nakshatraEndsAt ? `${day.nakshatra}, ${tr("until", "तक")} ${wallClock(day.nakshatraEndsAt)}` : day.nakshatra) : null,
+    ],
+    [tr("Rahu kaal", "राहु काल"), day ? rahuKaal(day.sunrise, day.sunset, vaarIndex) : null],
+  ];
+  return (
+    <section className="card overflow-hidden" aria-label={tr("Today", "आज")}>
+      <div className="relative bg-[var(--track)] text-[var(--on-media)]">
+        <Image src="/images/web/mood-5x4.jpg" alt="" fill sizes="(min-width: 1024px) 400px, 100vw" className="object-cover" priority />
+        <span
+          className="absolute inset-0"
+          style={{ background: "linear-gradient(180deg, rgba(7,9,15,0.12) 0%, rgba(7,9,15,0.36) 40%, rgba(7,9,15,0.88) 100%)" }}
+        />
+        <div className="relative flex min-h-[260px] flex-col justify-end p-[22px]">
+          <p className="text-[14px] font-semibold leading-5 text-[var(--on-media-muted)]">
+            {dateLine} · {cityName}
+          </p>
+          <p className="mt-1 font-display text-[28px] font-semibold leading-[34px]">
+            {first ? `${greeting}, ${first}` : greeting}
+          </p>
+          <div className="mt-3">
+            <SunArc
+              sunriseIso={day?.sunrise ?? null}
+              sunsetIso={day?.sunset ?? null}
+              riseLabel={wallClock(day?.sunrise)}
+              setLabel={wallClock(day?.sunset)}
+            />
+            <Link href="/panchang" className="flex min-h-11 items-center gap-2.5 text-[var(--on-media)] no-underline">
+              <MoonPhase tithiIndex={day?.tithiIndex} />
+              <span className="flex-1 text-[15px] leading-[22px]">{skyLine}</span>
+              <Icon name="chevronRight" size={18} color="var(--on-media-muted)" />
+            </Link>
+          </div>
+        </div>
+      </div>
+      <div className="px-[22px] pb-3 pt-1.5">
+        {rows.map(([k, v], i) => (
+          <div key={k} className={`flex gap-3 py-2.5 ${i ? "shadow-[inset_0_1px_0_var(--hairline)]" : ""}`}>
+            <span className="t-caption flex-1 !text-[var(--text-soft)]">{k}</span>
+            <span className="text-right text-[15px] font-semibold leading-[22px] text-[var(--text)]">{v ?? "—"}</span>
+          </div>
+        ))}
+        <Link href="/panchang" className="link-brass inline-flex min-h-11 items-center gap-1.5 text-[14px] no-underline">
+          {tr("Open Panchang", "पंचांग खोलें")}
+          <Icon name="chevronRight" size={16} />
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+/** Today's verse on its own: Sanskrit, the meaning, and why this one today. */
+function VerseCard({ featured }: { featured: FeaturedVerse }) {
   const { lang } = useLanguage();
   const hi = lang === "hi";
   const tr = (en: string, h: string) => (hi ? h : en);
   return (
-    <div className="card-lamp p-[22px] pt-3">
+    <section className="card-lamp p-[22px] pt-3" aria-label={tr("Today’s verse", "आज का श्लोक")}>
       <div className="flex items-center gap-1">
         <h2 className="t-label flex-1 !font-body !text-[13px] text-[var(--brass-soft)]">{tr("Today’s verse", "आज का श्लोक")}</h2>
         <Link
@@ -238,39 +282,7 @@ function LampCard({ featured, done, streak }: { featured: FeaturedVerse; done: b
         {tr("Gita", "गीता")} {featured.ref} · {tr("why this verse today", "आज यही श्लोक क्यों")}
         <Icon name="chevronRight" size={14} />
       </Link>
-      <div className="-mx-[22px] my-[18px] h-px bg-[var(--hairline)]" />
-      <div className="flex items-baseline">
-        <h2 className="t-head flex-1 !font-body">{tr("Today’s practice", "आज का अभ्यास")}</h2>
-        <span className="t-caption">{tr("8 min", "8 मिनट")}</span>
-      </div>
-      <p className="t-body2 mt-1">
-        {done
-          ? tr("Done for today. One small next step, if you like.", "आज का अभ्यास हो गया। चाहें तो एक छोटा अगला कदम।")
-          : tr("Check in, this verse, a five-minute sit.", "मन जाँचें, यह श्लोक, पाँच मिनट बैठना।")}
-      </p>
-      <div className="mt-2.5 flex gap-4 text-[var(--teal-glow)]">
-        {(
-          [
-            ["heart", tr("Check in", "मन जाँचें")],
-            ["book", tr("Verse", "श्लोक")],
-            ["sit", tr("Sit", "बैठें")],
-          ] as const
-        ).map(([icon, label]) => (
-          <span key={label} className="inline-flex items-center gap-1.5">
-            <Icon name={done ? "check" : icon} size={16} />
-            <span className="t-caption">{label}</span>
-          </span>
-        ))}
-      </div>
-      <Link href={done ? "/meditation" : "/sadhana"} className="btn btn-primary mt-4 w-full">
-        {done ? tr("Sit a little longer", "थोड़ा और बैठें") : tr("Begin today’s practice", "आज का अभ्यास शुरू करें")}
-      </Link>
-      <p className="t-caption mt-3 text-center">
-        {streak > 1
-          ? tr(`${streak} days in a row. Any practice counts.`, `लगातार ${streak} दिन। कोई भी अभ्यास गिना जाता है।`)
-          : tr("Any practice counts. No pressure.", "कोई भी अभ्यास गिना जाता है। कोई दबाव नहीं।")}
-      </p>
-    </div>
+    </section>
   );
 }
 
