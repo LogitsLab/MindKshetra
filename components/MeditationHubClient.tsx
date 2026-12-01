@@ -14,6 +14,7 @@ import {
   weekPracticeMarks,
 } from "@/lib/meditation-stats";
 import { Icon } from "@/components/Icon";
+import JourneyTiles from "@/components/practice/JourneyTiles";
 import { sleepTracks } from "@/lib/meditation-audio";
 import {
   SITTING_COURSE_ID,
@@ -390,21 +391,7 @@ export default function MeditationHubClient({
             <h2 className="t-section">{tr("Your journeys", "आपकी यात्राएँ")}</h2>
             <Link href="/paths" className="link-brass text-[15px]">{tr("All", "सभी")}</Link>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {[
-              { href: "/sadhana", img: "/images/web/sadhana-2x1.jpg", kEn: "Today · 8 min", kHi: "आज · 8 मिनट", en: "Today’s practice", hi: "आज का अभ्यास" },
-              { href: "/paths/anxiety-7", img: "/images/web/mood-2x1.jpg", kEn: "Seven days", kHi: "सात दिन", en: "Seven days with anxiety", hi: "चिंता के साथ सात दिन" },
-            ].map((j) => (
-              <Link key={j.href} href={j.href} className="relative flex h-[172px] items-end overflow-hidden rounded-[20px] bg-[#0c1418] text-[#f6f3ec]">
-                <Image src={j.img} alt="" fill sizes="(min-width: 640px) 380px, 100vw" className="object-cover" />
-                <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent via-[rgba(7,9,15,0.25)] to-[rgba(7,9,15,0.85)]" />
-                <span className="relative p-4">
-                  <span className="block text-[13px] font-semibold leading-[18px] text-[#e9cd6a]">{tr(j.kEn, j.kHi)}</span>
-                  <span className="mt-0.5 block font-display text-[18px] font-semibold leading-6">{tr(j.en, j.hi)}</span>
-                </span>
-              </Link>
-            ))}
-          </div>
+          <JourneyTiles />
 
           <div className="mb-3.5 mt-10 flex items-baseline justify-between">
             <h2 className="t-section">{lang === "hi" ? dailies.title_hi : dailies.title_en}</h2>
