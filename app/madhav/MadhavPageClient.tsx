@@ -3,9 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import ChatWindow from "@/components/ChatWindow";
 import { useLanguage } from "@/components/LanguageProvider";
+import { askAboutVersePrompt, formatVerseRef } from "@/lib/sloka-utils";
+import type { Sloka } from "@/lib/types";
 
 /**
  * Reads `?prompt=` (verse and mood pages deep-link here). It is the only part
@@ -17,11 +19,60 @@ import { useLanguage } from "@/components/LanguageProvider";
 function ChatWithPrompt() {
   const searchParams = useSearchParams();
   // ?sloka=<id>: the Ask Madhav badge held on a verse page.
-  const slokaId = searchParams.get("sloka");
+  const slokaParam = searchParams.get("sloka");
+  const slokaId = slokaParam && /^\d+$/.test(slokaParam) ? slokaParam : null;
+  const prompt = searchParams.get("prompt")?.trim() || undefined;
+  const startNew = searchParams.get("new") === "1" || Boolean(slokaParam);
+  // A different verse, or none, is a different conversation: the key starts
+  // the lookup and the chat over instead of reusing either.
+  return (
+    <VerseChat key={slokaId ?? "none"} slokaId={slokaId} prompt={prompt} startNew={startNew} />
+  );
+}
+
+/**
+ * The verse id is the database row, which means nothing to Madhav or to
+ * retrieval, so look the verse up and ask about it by chapter and verse.
+ */
+function VerseChat({
+  slokaId,
+  prompt,
+  startNew,
+}: {
+  slokaId: string | null;
+  prompt?: string;
+  startNew: boolean;
+}) {
+  const { lang } = useLanguage();
+  // undefined while the lookup runs; null when there is no verse to ask about.
+  const [verseRef, setVerseRef] = useState<string | null | undefined>(
+    slokaId ? undefined : null
+  );
+  useEffect(() => {
+    if (!slokaId) return;
+    let cancelled = false;
+    fetch(`/api/slokas/${slokaId}`)
+      .then((res) => (res.ok ? (res.json() as Promise<Sloka>) : null))
+      .then((sloka) => {
+        if (!cancelled) setVerseRef(sloka?.chapter ? formatVerseRef(sloka) : null);
+      })
+      // No verse found: the chat still opens fresh, just without a question.
+      .catch(() => {
+        if (!cancelled) setVerseRef(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [slokaId]);
+  // Mount the chat only once the question is known, so it can't show
+  // starters, take a typed message, or restore a thread in the meantime.
+  if (verseRef === undefined) {
+    return <div className="flex-1" aria-busy="true" />;
+  }
+  // Built at render, so it uses the language the provider has hydrated by
+  // the time the lookup returns, not the English it starts with.
   const initialPrompt =
-    searchParams.get("prompt")?.trim() ||
-    (slokaId && /^\d+$/.test(slokaId) ? `Please reflect on verse id ${slokaId} from the Gita.` : undefined);
-  const startNew = searchParams.get("new") === "1" || Boolean(slokaId);
+    prompt || (verseRef ? askAboutVersePrompt(verseRef, lang === "hi" ? "hi" : "en") : undefined);
   return <ChatWindow initialPrompt={initialPrompt} fullScreen startNew={startNew} />;
 }
 
