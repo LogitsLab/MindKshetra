@@ -18,14 +18,34 @@ import type { Sloka } from "@/lib/types";
  */
 function ChatWithPrompt() {
   const searchParams = useSearchParams();
-  const { lang } = useLanguage();
-  // ?sloka=<id>: the Ask Madhav badge held on a verse page. The id is the
-  // database row, which means nothing to Madhav or to retrieval, so look the
-  // verse up and ask about it by chapter and verse.
+  // ?sloka=<id>: the Ask Madhav badge held on a verse page.
   const slokaParam = searchParams.get("sloka");
   const slokaId = slokaParam && /^\d+$/.test(slokaParam) ? slokaParam : null;
+  const prompt = searchParams.get("prompt")?.trim() || undefined;
+  const startNew = searchParams.get("new") === "1" || Boolean(slokaParam);
+  // A different verse, or none, is a different conversation: the key starts
+  // the lookup and the chat over instead of reusing either.
+  return (
+    <VerseChat key={slokaId ?? "none"} slokaId={slokaId} prompt={prompt} startNew={startNew} />
+  );
+}
+
+/**
+ * The verse id is the database row, which means nothing to Madhav or to
+ * retrieval, so look the verse up and ask about it by chapter and verse.
+ */
+function VerseChat({
+  slokaId,
+  prompt,
+  startNew,
+}: {
+  slokaId: string | null;
+  prompt?: string;
+  startNew: boolean;
+}) {
+  const { lang } = useLanguage();
   // undefined while the lookup runs; null when there is no verse to ask about.
-  const [versePrompt, setVersePrompt] = useState<string | null | undefined>(
+  const [verseRef, setVerseRef] = useState<string | null | undefined>(
     slokaId ? undefined : null
   );
   useEffect(() => {
@@ -34,30 +54,25 @@ function ChatWithPrompt() {
     fetch(`/api/slokas/${slokaId}`)
       .then((res) => (res.ok ? (res.json() as Promise<Sloka>) : null))
       .then((sloka) => {
-        if (cancelled) return;
-        setVersePrompt(
-          sloka?.chapter
-            ? askAboutVersePrompt(formatVerseRef(sloka), lang === "hi" ? "hi" : "en")
-            : null
-        );
+        if (!cancelled) setVerseRef(sloka?.chapter ? formatVerseRef(sloka) : null);
       })
       // No verse found: the chat still opens fresh, just without a question.
       .catch(() => {
-        if (!cancelled) setVersePrompt(null);
+        if (!cancelled) setVerseRef(null);
       });
     return () => {
       cancelled = true;
     };
-    // The question is asked once, in the language of the moment it resolves.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slokaId]);
   // Mount the chat only once the question is known, so it can't show
   // starters, take a typed message, or restore a thread in the meantime.
-  if (versePrompt === undefined) {
+  if (verseRef === undefined) {
     return <div className="flex-1" aria-busy="true" />;
   }
-  const initialPrompt = searchParams.get("prompt")?.trim() || versePrompt || undefined;
-  const startNew = searchParams.get("new") === "1" || Boolean(slokaParam);
+  // Built at render, so it uses the language the provider has hydrated by
+  // the time the lookup returns, not the English it starts with.
+  const initialPrompt =
+    prompt || (verseRef ? askAboutVersePrompt(verseRef, lang === "hi" ? "hi" : "en") : undefined);
   return <ChatWindow initialPrompt={initialPrompt} fullScreen startNew={startNew} />;
 }
 
