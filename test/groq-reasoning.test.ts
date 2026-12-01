@@ -53,7 +53,8 @@ describe("Groq reasoning for Madhav and chart chat", () => {
     const calls = mockFetch([OK]);
     await groq.createGroqCompletion([{ role: "user", content: "hi" }], { max_tokens: 900 });
     expect(calls[0].model).toBe("qwen/qwen3.8-27b");
-    expect(calls[0].body.reasoning_effort).toBe("medium");
+    // Groq's Qwen 3.8 takes only none | default; default is thinking mode.
+    expect(calls[0].body.reasoning_effort).toBe("default");
     expect(calls[0].body.reasoning_format).toBe("hidden");
     expect(calls[0].body.max_completion_tokens).toBe(900 + 5000);
     expect(calls[0].body.max_tokens).toBeUndefined();
@@ -67,7 +68,7 @@ describe("Groq reasoning for Madhav and chart chat", () => {
       max_tokens: 9000,
       reasoning_effort: "high",
     });
-    expect(calls[0].body.reasoning_effort).toBe("high");
+    expect(calls[0].body.reasoning_effort).toBe("default");
     expect(calls[0].body.max_completion_tokens).toBe(16_384);
   });
 
@@ -76,7 +77,7 @@ describe("Groq reasoning for Madhav and chart chat", () => {
     const calls = mockFetch([{ status: 429, body: { error: { message: "slow down" } } }, OK]);
     await groq.createGroqPredictionCompletion([{ role: "user", content: "x" }]);
     expect(calls.map((c) => c.model)).toEqual(["qwen/qwen3.8-27b", "qwen/qwen3.8-27b"]);
-    expect(calls[1].body.reasoning_effort).toBe("high");
+    expect(calls[1].body.reasoning_effort).toBe("default");
   });
 
   it("falls back to gpt-oss-120b when the preview model is retired", async () => {
@@ -91,6 +92,18 @@ describe("Groq reasoning for Madhav and chart chat", () => {
     expect(calls[1].body.include_reasoning).toBe(false);
     expect(calls[1].body.reasoning_format).toBeUndefined();
     expect(calls[1].body.reasoning_effort).toBe("high");
+  });
+
+  it("never sends Qwen an effort level it rejects", async () => {
+    const groq = await loadGroq();
+    for (const effort of ["low", "medium", "high"] as const) {
+      expect(groq.reasoningParams("qwen/qwen3.8-27b", effort).reasoning_effort).toBe("default");
+    }
+    expect(groq.reasoningParams("qwen/qwen3.8-27b", "none")).toEqual({ reasoning_effort: "none" });
+    expect(groq.reasoningParams("openai/gpt-oss-120b", "high")).toEqual({
+      reasoning_effort: "high",
+      include_reasoning: false,
+    });
   });
 
   it("does not fall back on an ordinary bad request", async () => {

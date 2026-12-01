@@ -43,12 +43,15 @@ export const GROQ_HOUSES_MODEL =
 
 export type GroqReasoningEffort = "low" | "medium" | "high";
 
-function effortFromEnv(
+function effortFromEnv<T extends GroqReasoningEffort | "none">(
   name: string,
-  fallback: GroqReasoningEffort
-): GroqReasoningEffort {
+  fallback: T,
+  allowNone = false
+): GroqReasoningEffort | T {
   const v = process.env[name]?.trim();
-  return v === "low" || v === "medium" || v === "high" ? v : fallback;
+  if (v === "low" || v === "medium" || v === "high") return v;
+  if (allowNone && v === "none") return "none" as T;
+  return fallback;
 }
 
 export const GROQ_PREDICTIONS_REASONING_EFFORT: GroqReasoningEffort =
@@ -60,8 +63,8 @@ export const GROQ_PREDICTIONS_REASONING_EFFORT: GroqReasoningEffort =
  * stream to someone waiting: reasoning is hidden, so nothing shows until it
  * finishes. Set GROQ_CHAT_REASONING_EFFORT=high (or low) to change it.
  */
-export const GROQ_CHAT_REASONING_EFFORT: GroqReasoningEffort =
-  effortFromEnv("GROQ_CHAT_REASONING_EFFORT", "medium");
+export const GROQ_CHAT_REASONING_EFFORT: GroqReasoningEffort | "none" =
+  effortFromEnv("GROQ_CHAT_REASONING_EFFORT", "medium", true);
 
 /** Extra completion budget for hidden reasoning tokens, by effort. */
 const REASONING_BUDGET: Record<GroqReasoningEffort, number> = {
@@ -75,9 +78,13 @@ const QWEN_MAX_COMPLETION = 16_384;
 
 /**
  * Request fields that turn reasoning on and keep it out of the reply, per
- * model family. Qwen: `reasoning_format: "hidden"` (raw would put <think> in
- * the content, and raw + JSON mode is a 400). gpt-oss: `include_reasoning:
- * false`. Muse Spark Open always reasons and takes only the effort.
+ * model family.
+ *  - Qwen 3.8 on Groq accepts only `none` | `default` (the live API rejects
+ *    low/medium/high with a 400 — the effort is the model's own). `default`
+ *    is thinking mode; `reasoning_format: "hidden"` keeps <think> out of the
+ *    content (raw + JSON mode is a 400).
+ *  - gpt-oss: low/medium/high with `include_reasoning: false`.
+ *  - Muse Spark Open always reasons and takes only the effort.
  */
 export function reasoningParams(
   model: string,
@@ -91,7 +98,7 @@ export function reasoningParams(
   if (isQwenModel(model)) {
     return effort === "none"
       ? { reasoning_effort: "none" }
-      : { reasoning_effort: effort, reasoning_format: "hidden" };
+      : { reasoning_effort: "default", reasoning_format: "hidden" };
   }
   if (model.startsWith("meta-models/")) {
     return { reasoning_effort: effort === "none" ? "low" : effort };
