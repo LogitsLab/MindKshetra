@@ -63,12 +63,8 @@
   --session: #07090f;
   --brass-gradient: linear-gradient(180deg, #d8b33c 0%, #c9a227 52%, #bf981f 100%);
   --brass-shadow: 0 8px 22px rgba(201, 162, 39, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  /* Ask Madhav badge: Madhav's portrait fills the disc; the words sit on a
-     veil inverted against the theme (morning paper at night, night on
-     morning paper). --badge-veil is an "r g b" triplet for rgb(... / a). */
-  --badge-disc: #f5f0e6;
-  --badge-veil: 245 240 230;
-  --badge-text: #6b4c08;
+  /* Ask Madhav launcher (D3): the card it opens and the shadow under both. */
+  --ask-card: #16222a;
   --badge-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
   /* Vertical rhythm: a quiet band for alternate sections, a deeper footer. */
   --band: #0c1418;
@@ -130,10 +126,8 @@
   --session: #ebe3d3;
   --brass-gradient: linear-gradient(180deg, #d8b33c 0%, #c9a227 52%, #bf981f 100%);
   --brass-shadow: 0 6px 16px rgba(138, 100, 16, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  --badge-disc: #0f181e;
-  --badge-veil: 10 16 21;
-  --badge-text: #ecd06a;
-  --badge-shadow: 0 10px 26px rgba(25, 33, 43, 0.3);
+  --ask-card: #fffcf7;
+  --badge-shadow: 0 10px 26px rgba(74, 56, 24, 0.2);
   --band: #eee5d4;
   --footer-bg: #e6dbc4;
   --journey-bg: rgba(255, 252, 247, 0.6);
@@ -2099,68 +2093,59 @@ html[lang="hi"] .t-label { line-height: 22px; }
   }
 }
 
-/* ---------------- Ask Madhav badge --------------------------------------- */
+/* ---------------- Ask Madhav launcher (design D3) ------------------------ */
 .ask-madhav {
   position: fixed;
   right: 32px;
   bottom: 32px;
   z-index: 45;
-  display: block;
-  width: 76px;
-  height: 76px;
-  border-radius: 38px;
-  background: var(--badge-disc);
-  /* No outer ring: the disc's own contrast against the page is the edge. */
-  box-shadow: var(--badge-shadow);
-  text-decoration: none;
+  width: 60px;
+  height: 60px;
 }
-/* The phone menu is a sheet of its own; the badge steps aside under it. */
+/* The phone menu is a sheet of its own; the launcher steps aside under it. */
 body:has(#mobile-menu) .ask-madhav {
   display: none;
 }
-.ask-madhav:focus-visible {
+/* The circle: Madhav's portrait in a brass ring with a gap of page colour. */
+.ask-madhav__circle {
+  position: relative;
+  display: block;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--void), 0 0 0 4.5px var(--brass), var(--badge-shadow);
+  text-decoration: none;
+}
+.ask-madhav__circle:focus-visible {
   outline: 2px solid var(--brass-soft);
-  outline-offset: 4px;
+  outline-offset: 7px;
 }
 .ask-madhav__portrait {
-  position: absolute;
-  inset: 0;
-  width: 76px;
-  height: 76px;
+  display: block;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
   object-fit: cover;
 }
-/* Fades in under the words only, so the face stays clear. */
-.ask-madhav__veil {
+/* A small brass chat mark: this is a button, not an avatar. */
+.ask-madhav__badge {
   position: absolute;
-  inset: 0;
+  left: -5px;
+  top: -5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgb(var(--badge-veil) / 0) 60%,
-    rgb(var(--badge-veil) / 0.8) 78%,
-    rgb(var(--badge-veil) / 0.94) 100%
-  );
+  background: var(--brass);
+  color: var(--on-brass);
+  box-shadow: 0 0 0 2px var(--void);
 }
-.ask-madhav__arc {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-  pointer-events: none;
-}
-/* A thin halo in the veil colour keeps the arc's ends legible where the
-   veil has not yet faded in. */
-.ask-madhav__arc text {
-  paint-order: stroke;
-  stroke: rgb(var(--badge-veil) / 0.9);
-  stroke-width: 3px;
-  stroke-linejoin: round;
-}
-.ask-madhav[data-replying="true"]::before {
+.ask-madhav__circle[data-replying="true"]::before {
   content: "";
   position: absolute;
-  inset: -7px;
+  inset: -10px;
   border-radius: 50%;
   background: var(--brass-tint);
   z-index: -1;
@@ -2175,14 +2160,170 @@ body:has(#mobile-menu) .ask-madhav {
     transform: scale(1.08);
   }
 }
+
+/* The card: a greeting, two starters and a question box, pointing at the
+   circle. */
+.ask-madhav__card {
+  position: absolute;
+  right: -4px;
+  bottom: 76px;
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 12px 12px 12px 16px;
+  border-radius: 18px;
+  background: var(--ask-card);
+  border: 1px solid var(--line);
+  box-shadow: var(--badge-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: ask-card-in 180ms ease-out;
+}
+@keyframes ask-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.ask-madhav__tail {
+  position: absolute;
+  right: 29px;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  background: var(--ask-card);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  transform: rotate(45deg);
+}
+.ask-madhav__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.ask-madhav__greet {
+  flex: 1;
+  min-width: 0;
+}
+.ask-madhav__hello {
+  margin: 0;
+  font: 600 15px/22px var(--font-body), var(--font-devanagari), sans-serif;
+  color: var(--text);
+}
+.ask-madhav__sub {
+  margin: 0;
+  font: 400 14px/20px var(--font-body), var(--font-devanagari), sans-serif;
+  color: var(--text-muted);
+}
+.ask-madhav__close {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.ask-madhav__close:hover {
+  color: var(--text);
+  background: var(--hairline);
+}
+.ask-madhav__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ask-madhav__chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 19px;
+  background: var(--brass-tint);
+  color: var(--brass-soft);
+  font: 600 14px/18px var(--font-body), var(--font-devanagari), sans-serif;
+  text-decoration: none;
+}
+.ask-madhav__chip:hover {
+  box-shadow: inset 0 0 0 1px var(--brass-outline);
+}
+/* 44px tap areas on the small controls. */
+.ask-madhav__chip::after,
+.ask-madhav__close::after {
+  content: "";
+  position: absolute;
+  inset: -4px -2px;
+}
+.ask-madhav__field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 46px;
+  box-sizing: border-box;
+  padding: 3px 3px 3px 14px;
+  border-radius: 23px;
+  background: var(--void);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.ask-madhav__field:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--brass-soft);
+}
+.ask-madhav__field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: 400 15px/20px var(--font-body), var(--font-devanagari), sans-serif;
+  color: var(--text);
+}
+.ask-madhav__field input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+.ask-madhav__field button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--brass);
+  color: var(--on-brass);
+  cursor: pointer;
+}
+.ask-madhav__field button:disabled {
+  background: var(--brass-tint);
+  color: var(--brass-soft);
+  cursor: default;
+}
+.ask-madhav__close:focus-visible,
+.ask-madhav__chip:focus-visible,
+.ask-madhav__field button:focus-visible {
+  outline: 2px solid var(--brass-soft);
+  outline-offset: 2px;
+}
 @media (max-width: 1023px) {
   .ask-madhav {
     right: 16px;
-    bottom: calc(76px + 14px + env(safe-area-inset-bottom));
+    bottom: calc(62px + 18px + env(safe-area-inset-bottom));
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ask-madhav[data-replying="true"]::before {
+  .ask-madhav__circle[data-replying="true"]::before,
+  .ask-madhav__card {
     animation: none;
   }
 }
