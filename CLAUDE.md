@@ -52,6 +52,24 @@ back to Moshier, which produces **different numbers**.
   either mode. Worse, the sun longitude it checks is *identical* under both
   engines for the fixture date. Use the moon or an outer planet as the canary.
 
+## Birth time
+
+A birth is `exact`, `approx` (a window) or `unknown`. How it works is in
+[ARCHITECTURE.md §8](ARCHITECTURE.md#8-astrology-pipeline); the traps:
+
+- **Approx members are stored without a migration.** `tob_unknown` is `true`
+  and the window's half-width sits in the *seconds* of `tob`, in 5-minute
+  units (`10:00:24` = 10:00 ±120 min). Only `encodeBirthTimeForDb` /
+  `decodeBirthTimeFromDb` may read or write that; a bare `tob_unknown` check
+  reads every approx member as unknown.
+- **Read chart facts through `lib/astrology/facts.ts` or `factFixed()`.** A
+  fact that isn't `fixed` across the window (ascendant, Moon sign, dasha
+  lords, D9/D10 signs…) must not reach a reading, the chat context or a
+  prompt. `verifyChartClaims` is the backstop, not the gate.
+- **Two versions.** Bump `ENGINE_VERSION` when computed values change (it
+  invalidates every cached chart). Rule and claim edits bump `FUSION_VERSION`
+  only: claims are rebuilt on every read by `refreshDerived`.
+
 ## Caching
 
 `lib/astrology/memory-cache.ts` is **not** a working Redis substitute across

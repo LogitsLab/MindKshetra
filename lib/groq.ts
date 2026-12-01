@@ -26,17 +26,19 @@ export const GROQ_FALLBACK_MODEL =
   process.env.GROQ_FALLBACK_MODEL?.trim() || "openai/gpt-oss-120b";
 
 /**
- * Highest-reasoning model for one-shot astrology predictions (cached). Qwen3.8
- * 27B at high reasoning gave the most accurate, grounded readings in testing;
- * the predictions output (~7k tokens) fits well under its 16,384 completion cap.
+ * Model for one-shot astrology predictions (cached). Qwen3.8 27B with thinking
+ * on gave the most accurate, grounded readings in testing; the predictions
+ * output (~7k tokens) fits well under its 16,384 completion cap. Groq takes
+ * only "none" or "default" for Qwen's reasoning_effort, so the effort level
+ * below sets the token budget (and the level sent to the gpt-oss fallback).
  */
 export const GROQ_PREDICTIONS_MODEL =
   process.env.GROQ_PREDICTIONS_MODEL?.trim() || "qwen/qwen3.8-27b";
 
 /**
- * Highest-reasoning model for the cached house-by-house reading. Qwen3.8 27B at
- * `reasoning_effort: high` gave the most accurate, grounded house verdicts in
- * testing (see lib/astrology/houses.ts).
+ * Model for the cached house-by-house reading. Qwen3.8 27B with thinking on
+ * gave the most accurate, grounded house verdicts in testing (see
+ * lib/astrology/houses.ts).
  */
 export const GROQ_HOUSES_MODEL =
   process.env.GROQ_HOUSES_MODEL?.trim() || "qwen/qwen3.8-27b";
