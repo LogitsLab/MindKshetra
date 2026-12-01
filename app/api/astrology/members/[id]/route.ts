@@ -3,7 +3,7 @@ import { mapMemberRow } from "@/lib/astrology/members";
 import {
   decodeBirthTimeFromDb,
   encodeBirthTimeForDb,
-  normalizeBirthTime,
+  mergeBirthTimePatch,
 } from "@/lib/astrology/birth-time";
 import { resolveBirthInstant } from "@/lib/astrology/geo";
 import { ENGINE_VERSION } from "@/lib/astrology/types";
@@ -76,22 +76,12 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
       ? String(body.relationship)
       : existing.relationship;
   const dob = body.dob != null ? String(body.dob) : existing.dob;
-  // Any birth-time field in the body replaces the stored time as a whole;
-  // otherwise keep what is stored (approx windows included).
-  const timeTouched =
-    body.tob !== undefined ||
-    body.tobUnknown !== undefined ||
-    body.tobPrecision !== undefined ||
-    body.tobWindowMinutes !== undefined;
-  const stored = decodeBirthTimeFromDb(existing.tob, existing.tob_unknown);
-  const time = timeTouched
-    ? normalizeBirthTime({
-        tob: body.tob !== undefined ? body.tob : stored.tob,
-        tobUnknown: body.tobUnknown !== undefined ? body.tobUnknown : stored.tobUnknown,
-        tobPrecision: body.tobPrecision,
-        tobWindowMinutes: body.tobWindowMinutes,
-      })
-    : stored;
+  // Birth-time fields left out of the body keep their stored values,
+  // approx precision and window included.
+  const time = mergeBirthTimePatch(
+    decodeBirthTimeFromDb(existing.tob, existing.tob_unknown),
+    body
+  );
   const lat = body.lat != null ? Number(body.lat) : existing.lat;
   const lng = body.lng != null ? Number(body.lng) : existing.lng;
   const placeLabel =

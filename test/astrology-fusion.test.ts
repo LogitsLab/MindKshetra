@@ -7,6 +7,7 @@ import {
 import {
   decodeBirthTimeFromDb,
   encodeBirthTimeForDb,
+  mergeBirthTimePatch,
   normalizeBirthTime,
 } from "@/lib/astrology/birth-time";
 import { computeChart } from "@/lib/astrology/engine";
@@ -95,6 +96,41 @@ describe("birth-time precision", () => {
     }
     // Older clients see an approx row as "time unknown", never as a wrong exact time.
     expect(encodeBirthTimeForDb(normalizeBirthTime({ tob: "10:00", tobPrecision: "approx" })).tob_unknown).toBe(true);
+  });
+});
+
+describe("editing a member's birth time", () => {
+  const approx = decodeBirthTimeFromDb("10:00:24", true); // ±120 min
+  const exact = decodeBirthTimeFromDb("06:40:00", false);
+
+  it("keeps the approx window when only the time moves", () => {
+    const t = mergeBirthTimePatch(approx, { tob: "09:00" });
+    expect(t).toMatchObject({ tobPrecision: "approx", tob: "09:00", tobWindowMinutes: 120 });
+  });
+
+  it("keeps the time when only the window changes", () => {
+    const t = mergeBirthTimePatch(approx, { tobWindowMinutes: 30 });
+    expect(t).toMatchObject({ tobPrecision: "approx", tob: "10:00", tobWindowMinutes: 30 });
+  });
+
+  it("leaves the stored time alone when no time field is sent", () => {
+    expect(mergeBirthTimePatch(approx, {})).toEqual(approx);
+  });
+
+  it("reads a client that only knows tobUnknown the legacy way", () => {
+    expect(mergeBirthTimePatch(approx, { tobUnknown: true, tob: null }).tobPrecision).toBe("unknown");
+    expect(mergeBirthTimePatch(approx, { tobUnknown: false, tob: "08:15" })).toMatchObject({
+      tobPrecision: "exact",
+      tob: "08:15",
+    });
+  });
+
+  it("moves an exact time without turning it into a window", () => {
+    expect(mergeBirthTimePatch(exact, { tob: "06:45" })).toMatchObject({
+      tobPrecision: "exact",
+      tob: "06:45",
+      tobWindowMinutes: null,
+    });
   });
 });
 
