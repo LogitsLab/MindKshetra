@@ -8,6 +8,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { Icon } from "@/components/Icon";
 import {
   THEME_STORAGE_KEY,
   resolveTheme,
@@ -121,17 +122,38 @@ export function AppearanceControl({ lang }: { lang: "en" | "hi" }) {
   );
 }
 
-/** Kept for older call sites: flips between light and dark. */
-export function ThemeToggle() {
+/**
+ * The header's light/dark switch (52×32, handoff §3 toggles). Flips between an
+ * explicit light and dark; "System" stays available in Settings › Appearance
+ * and in the phone menu. The knob carries a moon at night and a sun by day.
+ */
+export function ThemeSwitch({ lang, className }: { lang: "en" | "hi"; className?: string }) {
   const { theme, toggleTheme } = useTheme();
+  const light = theme === "light";
+  const hi = lang === "hi";
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={light}
+      aria-label={hi ? "हल्का रूप-रंग" : "Light theme"}
+      title={
+        light
+          ? hi
+            ? "गहरा रूप-रंग चुनें"
+            : "Switch to dark theme"
+          : hi
+            ? "हल्का रूप-रंग चुनें"
+            : "Switch to light theme"
+      }
       onClick={toggleTheme}
-      className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-soft)] hover:text-[var(--text)]"
-      aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+      className={className ? `theme-switch ${className}` : "theme-switch"}
     >
-      {theme === "dark" ? "☀" : "☾"}
+      <span className="theme-switch__track" aria-hidden="true">
+        <span className="theme-switch__knob">
+          <Icon name={light ? "sun" : "moon"} size={16} />
+        </span>
+      </span>
     </button>
   );
 }

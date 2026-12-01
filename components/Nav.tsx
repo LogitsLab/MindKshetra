@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { Icon, type IconName } from "@/components/Icon";
+import { AppearanceControl, ThemeSwitch } from "@/components/ThemeProvider";
 
 /**
  * Design v3 site header.
@@ -17,6 +18,8 @@ import { Icon, type IconName } from "@/components/Icon";
  * the five-tab bar at the bottom, like the app.
  *
  * The language link keeps you on the same page in the other language.
+ * The light/dark switch sits beside it; on the narrowest phones it moves into
+ * the menu (System · Light · Dark) so the header never overflows.
  */
 
 type Section = {
@@ -158,6 +161,8 @@ export default function Nav() {
             {otherLang}
           </button>
 
+          <ThemeSwitch lang={lang} />
+
           <span className="v3-header__you">
             {initial ? (
               <Link href="/account" aria-label={hi ? "आप" : "You"} className="avatar">
@@ -189,6 +194,10 @@ export default function Nav() {
                 <Icon name="search" size={18} />
                 <span className="text-[var(--text-muted)]">{hi ? "गीता में खोजें" : "Search the Gita"}</span>
               </Link>
+              <div className="mb-5 space-y-2">
+                <p className="t-label">{hi ? "रूप-रंग" : "Appearance"}</p>
+                <AppearanceControl lang={lang} />
+              </div>
               <div className="list-group">
                 <MenuRow href="/account" icon="user" label={initial ? (hi ? "आप" : "You") : hi ? "साइन इन" : "Sign in"} />
                 <MenuRow href="/favorites" icon="bookmark" label={hi ? "सहेजे श्लोक" : "Saved verses"} />
