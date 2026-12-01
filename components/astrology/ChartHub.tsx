@@ -786,6 +786,11 @@ export default function ChartHub({
                     <p className="mt-2 text-xs text-[var(--text-muted)]">
                       {t("astroTcLockDasha")}
                     </p>
+                  ) : dashaRangeMonths != null ? (
+                    // The lords hold but their dates still move: no false range.
+                    <p className="mt-2 text-xs text-[var(--text-muted)]">
+                      {t("astroDashaRangeNote").replace("{months}", String(dashaRangeMonths))}
+                    </p>
                   ) : chart.overview.currentMaha ? (
                     <p className="mt-2 text-xs text-[var(--text-muted)]">
                       {chart.overview.currentMaha.start} →{" "}
@@ -1043,7 +1048,9 @@ export default function ChartHub({
         <section className="space-y-4">
           <div className="banner !items-start">
             <Icon name="lock" size={18} />
-            <p className="text-[14px] leading-5">{t("astroDashaLocked")}</p>
+            <p className="text-[14px] leading-5">
+              {t(tcFacts ? "astroDashaLocked" : "astroDashaLockedNoTime")}
+            </p>
           </div>
           {onEditBirth ? (
             <button type="button" className="btn btn-primary" onClick={onEditBirth}>

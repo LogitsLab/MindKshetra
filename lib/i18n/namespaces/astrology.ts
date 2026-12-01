@@ -391,6 +391,7 @@ export const en = {
   astroYogasLocked: "House-based yogas need the birth time, so only yogas between planets are shown.",
   astroNavamsaLocked: "The navamsa ascendant changes every few minutes, so its houses need an exact birth time. Planet signs in the navamsa still read.",
   astroDashaLocked: "The Moon changed nakshatra during the possible birth window, so the dasha periods aren’t known yet. Add a birth time, even a rough one, to read them.",
+  astroDashaLockedNoTime: "The dasha periods start from the Moon’s exact position at birth, which needs the birth time. Add a birth time, even a rough one, to read them.",
   astroDashaRangeNote: "These dates can move by up to {months} months either way until an exact time is added.",
 } as const;
 
@@ -780,5 +781,6 @@ export const hi: Record<keyof typeof en, string> = {
   astroYogasLocked: "भाव पर आधारित योगों के लिए जन्म समय चाहिए, इसलिए केवल ग्रहों के आपसी योग दिखाए गए हैं।",
   astroNavamsaLocked: "नवांश लग्न हर कुछ मिनट में बदलता है, इसलिए उसके भावों के लिए सटीक जन्म समय चाहिए। नवांश में ग्रहों की राशियाँ फिर भी पढ़ी जा सकती हैं।",
   astroDashaLocked: "संभावित जन्म समय के दौरान चंद्र ने नक्षत्र बदला, इसलिए दशाएँ अभी ज्ञात नहीं हैं। उन्हें पढ़ने के लिए जन्म समय जोड़ें, मोटा अनुमान भी चलेगा।",
+  astroDashaLockedNoTime: "दशाएँ जन्म के समय चंद्र की ठीक स्थिति से शुरू होती हैं, जिसके लिए जन्म समय चाहिए। उन्हें पढ़ने के लिए जन्म समय जोड़ें, मोटा अनुमान भी चलेगा।",
   astroDashaRangeNote: "सटीक समय जोड़ने तक ये तिथियाँ {months} महीने तक आगे-पीछे हो सकती हैं।",
 };
