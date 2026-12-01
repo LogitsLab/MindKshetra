@@ -74,6 +74,8 @@ function fastSnapshot(jd: number, lat: number, lng: number, withKp: boolean): Sn
     "moon.sign": signName(moon),
     "moon.nakshatra": longitudeToNakshatra(moon).nakshatra,
     "moon.d9": longitudeToNavamsa(moon).sign,
+    // A dashamsa part is 3°: the Moon crosses one every ~5½ hours.
+    "moon.d10": longitudeToDashamsa(moon).sign,
     "dasha.lords": longitudeToNakshatra(moon).lord,
   };
   if (withKp) {
@@ -91,10 +93,12 @@ function slowSnapshot(jd: number): Snapshot {
     const lon = calcPlanetLongitude(jd, p, "lahiri").longitude;
     snap[`planet.sign.${p}`] = signName(lon);
     snap[`planet.d9.${p}`] = longitudeToNavamsa(lon).sign;
+    snap[`planet.d10.${p}`] = longitudeToDashamsa(lon).sign;
     if (p === "rahu") {
       const ketu = (lon + 180) % 360;
       snap["planet.sign.ketu"] = signName(ketu);
       snap["planet.d9.ketu"] = longitudeToNavamsa(ketu).sign;
+      snap["planet.d10.ketu"] = longitudeToDashamsa(ketu).sign;
     }
   }
   return snap;
@@ -303,8 +307,12 @@ export function legacyTimeCertainty(tobUnknown: boolean): TimeCertainty {
     facts[`planet.sign.${p}`] = fixed();
   }
   if (!tobUnknown) {
-    for (const k of ["lagna", "d9.lagna", "d10.lagna", "moon.sign", "moon.nakshatra", "moon.d9", "dasha.lords", "dasha.dates"]) {
+    for (const k of ["lagna", "d9.lagna", "d10.lagna", "moon.sign", "moon.nakshatra", "moon.d9", "moon.d10", "dasha.lords", "dasha.dates"]) {
       facts[k] = fixed();
+    }
+    for (const p of [...SLOW_PLANETS, "ketu"]) {
+      facts[`planet.d9.${p}`] = fixed();
+      facts[`planet.d10.${p}`] = fixed();
     }
     for (let i = 1; i <= 12; i++) facts[`kp.cusp.${i}`] = fixed();
     return {
@@ -314,7 +322,9 @@ export function legacyTimeCertainty(tobUnknown: boolean): TimeCertainty {
       missing: [],
     };
   }
-  for (const k of ["lagna", "d9.lagna", "d10.lagna", "moon.sign", "moon.nakshatra", "moon.d9", "dasha.lords", "dasha.dates"]) {
+  // Planet D9/D10 signs are left out: a fast planet can cross a 3° part in
+  // a day, and a missing fact reads as not known.
+  for (const k of ["lagna", "d9.lagna", "d10.lagna", "moon.sign", "moon.nakshatra", "moon.d9", "moon.d10", "dasha.lords", "dasha.dates"]) {
     facts[k] = varies;
   }
   return {

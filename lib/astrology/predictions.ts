@@ -133,6 +133,11 @@ export function buildPredictionFacts(
     }
   }
 
+  // Divisional signs move faster than natal ones (a D10 part is 3°), so each
+  // planet's own D9/D10 fact decides, not its natal sign.
+  const vargaSignOk = (varga: "d9" | "d10", id: string) =>
+    factFixed(chart, id === "moon" ? `moon.${varga}` : `planet.${varga}.${id}`);
+
   const d9Planets =
     chart.vargas?.d9?.planets
       ?.filter((p) =>
@@ -140,7 +145,7 @@ export function buildPredictionFacts(
       )
       .map((p) => ({
         id: p.id,
-        sign: p.id === "moon" && !factFixed(chart, "moon.d9") ? null : p.sign,
+        sign: vargaSignOk("d9", p.id) ? p.sign : null,
         house: d9Ok ? (p.house ?? null) : null,
       })) ?? [];
 
@@ -151,7 +156,7 @@ export function buildPredictionFacts(
       )
       .map((p) => ({
         id: p.id,
-        sign: p.id === "moon" && !moonSignOk ? null : p.sign,
+        sign: vargaSignOk("d10", p.id) ? p.sign : null,
         house: d10Ok ? (p.house ?? null) : null,
       })) ?? [];
 

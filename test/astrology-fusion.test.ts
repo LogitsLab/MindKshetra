@@ -188,6 +188,19 @@ describe("no noon guess in readings", () => {
     expect(facts.aspects.some((a) => a.from === "moon" || a.to === "moon")).toBe(false);
   });
 
+  it("a divisional sign is judged on its own fact, not the natal sign", () => {
+    // Morning window: the Moon keeps its sign but crosses a 3° dashamsa part.
+    const m = computeChart(MORNING);
+    const f = m.timeCertainty!.facts;
+    expect(f["moon.sign"].status).toBe("fixed");
+    expect(f["moon.d10"].status).toBe("varies");
+    const facts = buildPredictionFacts(m);
+    expect(facts.vargas.d10Planets.find((p) => p.id === "moon")?.sign).toBeNull();
+    // Slow planets hold their dashamsa across the window and stay readable.
+    expect(f["planet.d10.saturn"].status).toBe("fixed");
+    expect(facts.vargas.d10Planets.find((p) => p.id === "saturn")?.sign).toBeTruthy();
+  });
+
   it("the verifier drops house, ascendant and dasha claims", () => {
     const saturnHouse = c.planets.find((p) => p.id === "saturn")!.house!;
     const text = `Saturn sits in your house ${saturnHouse}. Your ${c.overview.ascendantSign} ascendant shapes you. Venus is in ${c.planets.find((p) => p.id === "venus")!.sign}.`;

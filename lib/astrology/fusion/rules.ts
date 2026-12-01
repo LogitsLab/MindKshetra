@@ -55,7 +55,8 @@ export function needsExactTime(key: string): boolean {
     key.startsWith("kp.") ||
     key === "d9.lagna" ||
     key === "d10.lagna" ||
-    key === "moon.d9"
+    key === "moon.d9" ||
+    key === "moon.d10"
   );
 }
 
