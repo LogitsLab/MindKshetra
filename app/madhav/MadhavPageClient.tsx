@@ -3,9 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import ChatWindow from "@/components/ChatWindow";
 import { useLanguage } from "@/components/LanguageProvider";
+import { askAboutVersePrompt, formatVerseRef } from "@/lib/sloka-utils";
+import type { Sloka } from "@/lib/types";
 
 /**
  * Reads `?prompt=` (verse and mood pages deep-link here). It is the only part
@@ -16,12 +18,30 @@ import { useLanguage } from "@/components/LanguageProvider";
  */
 function ChatWithPrompt() {
   const searchParams = useSearchParams();
-  // ?sloka=<id>: the Ask Madhav badge held on a verse page.
-  const slokaId = searchParams.get("sloka");
-  const initialPrompt =
-    searchParams.get("prompt")?.trim() ||
-    (slokaId && /^\d+$/.test(slokaId) ? `Please reflect on verse id ${slokaId} from the Gita.` : undefined);
-  const startNew = searchParams.get("new") === "1" || Boolean(slokaId);
+  const { lang } = useLanguage();
+  // ?sloka=<id>: the Ask Madhav badge held on a verse page. The id is the
+  // database row, which means nothing to Madhav or to retrieval, so look the
+  // verse up and ask about it by chapter and verse.
+  const slokaParam = searchParams.get("sloka");
+  const slokaId = slokaParam && /^\d+$/.test(slokaParam) ? slokaParam : null;
+  const [versePrompt, setVersePrompt] = useState<string | undefined>();
+  useEffect(() => {
+    if (!slokaId) return;
+    let cancelled = false;
+    fetch(`/api/slokas/${slokaId}`)
+      .then((res) => (res.ok ? (res.json() as Promise<Sloka>) : null))
+      .then((sloka) => {
+        if (cancelled || !sloka?.chapter) return;
+        setVersePrompt(askAboutVersePrompt(formatVerseRef(sloka), lang === "hi" ? "hi" : "en"));
+      })
+      // No verse found: the chat still opens fresh, just without a question.
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [slokaId, lang]);
+  const initialPrompt = searchParams.get("prompt")?.trim() || versePrompt;
+  const startNew = searchParams.get("new") === "1" || Boolean(slokaParam);
   return <ChatWindow initialPrompt={initialPrompt} fullScreen startNew={startNew} />;
 }
 

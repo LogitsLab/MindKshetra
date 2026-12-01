@@ -183,6 +183,10 @@ export default function ChatWindow({
   const wantListenRef = useRef(false);
   const historyCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const incognitoRef = useRef(false);
+  // startNew clears the stored pointer once. The restore effect re-runs when
+  // the welcome text changes (name, greeting, language); clearing again then
+  // would drop the conversation this new chat has since started.
+  const startNewHandled = useRef(false);
 
   const restoreSession = useCallback(
     async (id: string, isCancelled: () => boolean = () => false) => {
@@ -228,11 +232,13 @@ export default function ChatWindow({
         if (!cancelled) setRestoring(false);
         return;
       }
-      if (startNew) {
+      const freshStart = startNew && !startNewHandled.current;
+      startNewHandled.current = true;
+      if (freshStart) {
         // A new conversation: forget the pointer, keep the old one in history.
         localStorage.removeItem(CHAT_SESSION_KEY);
       }
-      const stored = startNew ? null : localStorage.getItem(CHAT_SESSION_KEY);
+      const stored = freshStart ? null : localStorage.getItem(CHAT_SESSION_KEY);
       if (stored) {
         const ok = await restoreSession(stored, () => cancelled);
         if (!cancelled && !ok) {

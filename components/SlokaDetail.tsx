@@ -18,7 +18,7 @@ import { bhashyaCompareFor } from "@/lib/bhashya-compare";
 import { plainWordsFor } from "@/lib/plain-words";
 import type { VerseCredits } from "@/lib/commentary-sources";
 import type { Sloka } from "@/lib/types";
-import { formatVerseRef, truncatePreview } from "@/lib/sloka-utils";
+import { askAboutVersePrompt, formatVerseRef, truncatePreview } from "@/lib/sloka-utils";
 import type {
   MoodLink,
   RelatedVersePreview,
@@ -275,9 +275,7 @@ export default function SlokaDetail({
           // otherwise be 701 crawlable copies of the same chat shell.
           rel="nofollow"
           href={`/madhav?prompt=${encodeURIComponent(
-            lang === "hi"
-              ? `श्लोक ${formatVerseRef(sloka)} के बारे में मुझे समझाइए — आज मेरे जीवन में इसका क्या अर्थ हो सकता है?`
-              : `Help me understand verse ${formatVerseRef(sloka)} — what might it mean for my life right now?`
+            askAboutVersePrompt(formatVerseRef(sloka), lang === "hi" ? "hi" : "en")
           )}`}
           className="btn btn-secondary flex-1 xl:hidden"
         >

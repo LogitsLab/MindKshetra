@@ -4,6 +4,13 @@ export function formatVerseRef(sloka: Sloka): string {
   return `${sloka.chapter}.${sloka.verse_number}`;
 }
 
+/** The opening question when someone asks Madhav about one verse. */
+export function askAboutVersePrompt(ref: string, lang: "en" | "hi"): string {
+  return lang === "hi"
+    ? `श्लोक ${ref} के बारे में मुझे समझाइए — आज मेरे जीवन में इसका क्या अर्थ हो सकता है?`
+    : `Help me understand verse ${ref} — what might it mean for my life right now?`;
+}
+
 /**
  * Trim prose to a meta-description length, cutting at a word boundary.
  *
