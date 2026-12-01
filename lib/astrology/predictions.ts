@@ -104,7 +104,12 @@ export function buildPredictionFacts(
   const moon = chart.planets.find((p) => p.id === "moon");
   const sun = chart.planets.find((p) => p.id === "sun");
 
+  // Sign aspects need both signs: a Moon that changes sign in the window
+  // aspects different planets depending on the minute.
+  const signKnown = (id: string) =>
+    id === "moon" ? moonSignOk : !chart.timeCertainty || factFixed(chart, `planet.sign.${id}`);
   const aspects = (chart.aspects ?? [])
+    .filter((a) => signKnown(a.from) && signKnown(a.to))
     .slice()
     .sort((a, b) => {
       if (a.kind !== b.kind) return a.kind === "full" ? -1 : 1;
@@ -240,14 +245,18 @@ export function buildPredictionFacts(
         id: p.id,
         sign: p.id === "moon" && !moonSignOk ? null : p.sign,
         house: lagnaOk ? (p.house ?? null) : null,
+        // A Moon that changes sign in the window has no knowable degree or
+        // dignity either (the model read "own sign" as "Cancer").
         degreeInSign:
-          typeof p.degreeInSign === "number"
+          typeof p.degreeInSign === "number" && (p.id !== "moon" || moonSignOk)
             ? Math.round(p.degreeInSign * 10) / 10
             : null,
         nakshatra: p.id === "moon" && !moonNakOk ? null : p.nakshatra,
         dignity:
-          chart.dignities?.find((d) => d.planet === p.id && d.kind !== "neutral")
-            ?.kind ?? null,
+          p.id === "moon" && !moonSignOk
+            ? null
+            : (chart.dignities?.find((d) => d.planet === p.id && d.kind !== "neutral")
+                ?.kind ?? null),
         retrograde: Boolean(p.retrograde),
       })),
     aspects,

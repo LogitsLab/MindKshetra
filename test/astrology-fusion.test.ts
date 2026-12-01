@@ -173,6 +173,21 @@ describe("no noon guess in readings", () => {
     }
   });
 
+  it("a Moon that changes sign keeps no dignity, degree or aspects", () => {
+    // Find a nearby day on which the Moon crosses a sign boundary.
+    let chart = c;
+    for (let d = 14; d < 20 && chart.timeCertainty!.facts["moon.sign"].status === "fixed"; d++) {
+      chart = computeChart({ ...UNKNOWN, dob: `1996-08-${d}` });
+    }
+    expect(chart.timeCertainty!.facts["moon.sign"].status).not.toBe("fixed");
+    const facts = buildPredictionFacts(chart);
+    const moon = facts.keyPlanets.find((p) => p.id === "moon")!;
+    expect(moon.sign).toBeNull();
+    expect(moon.dignity).toBeNull();
+    expect(moon.degreeInSign).toBeNull();
+    expect(facts.aspects.some((a) => a.from === "moon" || a.to === "moon")).toBe(false);
+  });
+
   it("the verifier drops house, ascendant and dasha claims", () => {
     const saturnHouse = c.planets.find((p) => p.id === "saturn")!.house!;
     const text = `Saturn sits in your house ${saturnHouse}. Your ${c.overview.ascendantSign} ascendant shapes you. Venus is in ${c.planets.find((p) => p.id === "venus")!.sign}.`;

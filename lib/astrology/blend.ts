@@ -291,10 +291,13 @@ export function buildVedicVerdicts(
       }
     }
 
-    if (chart.aspects?.length) {
+    // "Pressure on this area's planets" reads a house: it needs the ascendant,
+    // and a Moon target needs its sign to hold across the window.
+    if (chart.aspects?.length && ascIdx != null) {
       const tense = chart.aspects.filter(
         (a) =>
           (a.from === "saturn" || a.from === "mars") &&
+          (a.to !== "moon" || factFixed(chart, "moon.sign")) &&
           houses.some((h) => {
             const target = chart.planets.find((p) => p.id === a.to);
             return target?.house === h;
