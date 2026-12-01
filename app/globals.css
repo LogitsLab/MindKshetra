@@ -2037,8 +2037,15 @@ html[lang="hi"] .t-label { line-height: 22px; }
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   transition: transform 200ms ease;
 }
-.theme-switch[aria-checked="true"] .theme-switch__knob {
+[data-theme="light"] .theme-switch__knob {
   transform: translateX(20px);
+}
+.theme-switch__sun,
+[data-theme="light"] .theme-switch__moon {
+  display: none;
+}
+[data-theme="light"] .theme-switch__sun {
+  display: block;
 }
 .theme-switch:hover .theme-switch__track {
   box-shadow: inset 0 0 0 1px var(--brass-outline);
@@ -2077,6 +2084,10 @@ html[lang="hi"] .t-label { line-height: 22px; }
   /* No outer ring: the disc's own contrast against the page is the edge. */
   box-shadow: var(--badge-shadow);
   text-decoration: none;
+}
+/* The phone menu is a sheet of its own; the badge steps aside under it. */
+body:has(#mobile-menu) .ask-madhav {
+  display: none;
 }
 .ask-madhav:focus-visible {
   outline: 2px solid var(--brass-soft);
