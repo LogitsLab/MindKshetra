@@ -9,7 +9,7 @@ import { useLanguage } from "@/components/LanguageProvider";
  *
  * A 76px disc filled edge to edge by Madhav's portrait, with no outer ring.
  * "Ask Madhav" / "माधव से पूछें" runs along the lower half with an SVG
- * textPath (radius 29.5), over a veil that is inverted against the theme
+ * textPath (radius 33.5, near the rim), over a veil that is inverted against the theme
  * (morning paper at night, night on morning paper).
  * Desktop: fixed 32px from the bottom-right corner. Phone web: 16 from the
  * right, above the five-tab bar.
@@ -107,7 +107,9 @@ export default function AskMadhavBadge() {
       <span className="ask-madhav__veil" aria-hidden="true" />
       <svg className="ask-madhav__arc" width="76" height="76" viewBox="0 0 76 76" aria-hidden="true">
         <defs>
-          <path id="ask-madhav-arc" d="M 8.5 38.0 A 29.5 29.5 0 0 0 67.5 38.0" />
+          {/* Radius 33.5: the words sit close to the rim so the portrait shows.
+              The arc runs 20° past each side so longer labels still fit. */}
+          <path id="ask-madhav-arc" d="M 6.52 26.54 A 33.5 33.5 0 1 0 69.48 26.54" />
         </defs>
         <text
           textAnchor="middle"
