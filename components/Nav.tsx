@@ -8,6 +8,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { Icon, type IconName } from "@/components/Icon";
 import { AppearanceControl, ThemeSwitch } from "@/components/ThemeProvider";
+import FluteSwitch from "@/components/flute/FluteSwitch";
 
 /**
  * Design v3 site header.
@@ -17,6 +18,7 @@ import { AppearanceControl, ThemeSwitch } from "@/components/ThemeProvider";
  * Phone and tablet: a 56-high header (wordmark, language switch, menu) plus
  * the five-tab bar at the bottom, like the app.
  *
+ * The background flute's switch sits after search (design: Sound › A).
  * The language link keeps you on the same page in the other language.
  * The light/dark switch sits beside it; on the narrowest phones it moves into
  * the menu (System · Light · Dark) so the header never overflows.
@@ -119,7 +121,7 @@ export default function Nav() {
           <Link
             href="/"
             aria-label="MindKshetra"
-            className="inline-flex shrink-0 items-center gap-2.5 text-[var(--text)] no-underline"
+            className="v3-wordmark inline-flex shrink-0 items-center gap-2.5 text-[var(--text)] no-underline"
           >
             <Image src="/brand/mark.png" alt="" width={30} height={22} priority className="h-[22px] w-[30px]" />
             <span className="font-display text-[22px] font-semibold leading-none">MindKshetra</span>
@@ -149,6 +151,8 @@ export default function Nav() {
             <Icon name="search" size={18} />
             {hi ? "गीता में खोजें" : "Search the Gita"}
           </Link>
+
+          <FluteSwitch />
 
           <button
             type="button"
