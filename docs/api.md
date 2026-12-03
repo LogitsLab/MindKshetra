@@ -185,7 +185,7 @@ Unlisted routes (including every GET not in the table, e.g.
 Ephemeris health. 200 only when the Swiss ephemeris is active:
 
 ```json
-{ "ok": true, "sweph": true, "ephemeris": { "mode": "swiss", "...": "reason, path, files, downgrade count" }, "...": "sun-longitude probe fields" }
+{ "ok": true, "sweph": true, "engine": "2.3.0", "ephemeris": { "mode": "swiss", "...": "reason, path, files, downgrade count" }, "...": "sun-longitude probe fields" }
 ```
 
 Returns **503** with the same shape (`ok: false`) when the engine has silently
@@ -284,6 +284,10 @@ Last user message max 2000 chars (400 above that). Response is a
 `session`, `citations`, `token`, `replace`, `done`, `error`.
 
 - Crisis phrases return a fixed helpline reply without calling the LLM.
+- The model thinks before answering and the thinking is never streamed, so
+  the first `token` event comes a few seconds after `session`.
+- Chart-linked replies only use facts that hold across the possible birth
+  window; for a rough or unknown time Madhav says what it can't tell.
 - When `memberId` / `chartSessionId` / `birth` is present the reply is
   astrology-only (no Gita verses); if the chart can't be loaded → 404
   `{ "error": "Chart not found" }`.
@@ -471,11 +475,42 @@ Body is one of:
   `{ "chartSessionId", "sessionId", "chart", "persisted": false }` or the
   recoverable 404 above
 - a raw birth payload
-  `{ "dob": "YYYY-MM-DD", "tob": "HH:MM"|null, "tobUnknown"?, "lat", "lng", "placeLabel", "ianaTz"? }`
+  `{ "dob": "YYYY-MM-DD", "tob": "HH:MM"|null, "tobUnknown"?, "tobPrecision"?, "tobWindowMinutes"?, "lat", "lng", "placeLabel", "ianaTz"? }`
   → mints a new `chartSessionId` and returns the incognito shape
 
 401 for `memberId` while signed out; 404 unknown member; 400 invalid
 payload/session id.
+
+**Birth-time fields** (`lib/astrology/birth-time.ts`):
+
+| `tobPrecision` | Meaning | `tob` | `tobWindowMinutes` |
+|---|---|---|---|
+| `"exact"` | the time is known | required | ignored |
+| `"approx"` | somewhere in a window | the window's middle | minutes each side, 5–295; default 120 (part of the day), 30 for "around a time" |
+| `"unknown"` | no idea | ignored | ignored |
+
+Without `tobPrecision` the body is read the old way: `tobUnknown: true` →
+`unknown`, `tobUnknown: false` with a valid `tob` → `exact`. An `approx`
+body without a valid `tob` falls back to `unknown`.
+
+**What the chart adds** (engine 2.3.0):
+
+- `chart.timeCertainty`:
+  `{ "precision", "window": { "startLocal", "endLocal", "castLocal", "crossesDate"? }, "facts": { "<key>": { "status": "fixed"|"varies", "values"?, "borderline"?, "transitions"?: [{ "atLocal", "from", "to" }] } }, "dashaDateSpreadDays"?, "missing": [{ "key", "reason": "needs_time"|"needs_exact_time"|"varies_today" }] }`.
+  Fact keys: `lagna`, `d9.lagna`, `d10.lagna`, `moon.sign`,
+  `moon.nakshatra`, `moon.d9`, `moon.d10`, `dasha.lords`, `dasha.dates`,
+  `kp.cusp.<1–12>` (exact only), `planet.sign.<id>`, `planet.d9.<id>`,
+  `planet.d10.<id>`. Clients should show a value only when its fact is
+  `fixed`.
+- `chart.claims` + `chart.fusionVersion`: method agreements. Each claim:
+  `{ "claimId", "domain", "kind": "support"|"pressure", "title": { "en", "hi" }, "score", "label": "one"|"two"|"several"|"hidden", "families", "supports", "opposes", "locked", "keyPlanets", "activeNow" }`.
+  Show `label` and `title`, never `score`; drop `hidden`. Evidence items are
+  `{ "ruleId", "family", "method": { "en", "hi" }, "explain": { "en", "hi" }, "sensitive"? }`.
+  Omitted when `ASTRO_FUSION` is off.
+- `chart.approximate` is `true` for any tier but `exact`, and `chart.kp` is
+  `null` unless the time is exact.
+- `chart.verdicts`, the current dasha and `claims` are rebuilt for the
+  request date on every read, cached charts included.
 
 ### `POST /api/astrology/predictions` — public / signed-in for members · 10/min
 
@@ -520,14 +555,22 @@ Resolve a birth instant without casting a chart. Body: the raw birth payload
 
 ### `POST /api/astrology/members` — signed-in · 20/min
 
-Body `{ "name", "relationship"?, "dob", "tob"?, "tobUnknown"?, "gender"?, "lat", "lng", "placeLabel", "ianaTz"? }`
-→ **201** `{ "member" }`. 400 missing fields / invalid coordinates / invalid
-birth instant.
+Body `{ "name", "relationship"?, "dob", "tob"?, "tobUnknown"?, "tobPrecision"?, "tobWindowMinutes"?, "gender"?, "lat", "lng", "placeLabel", "ianaTz"? }`
+(birth-time fields as in compute) → **201** `{ "member" }`; members carry
+`tobPrecision` and `tobWindowMinutes`. 400 missing fields / invalid
+coordinates / invalid birth instant.
+
+Stored without a migration: an approx member has `tob_unknown = true`, the
+window's middle in `tob`, and the half-width in the seconds field in
+5-minute units (`10:00:24` = 10:00 ±120 min).
 
 ### `PATCH /api/astrology/members/[id]` — signed-in
 
 Partial update (any subset of the POST fields) →
 `{ "member", "warning": "Birth data updated — previous chart cache cleared." }`.
+Birth-time fields left out keep their stored values, approx window included
+(sending only `tob` moves an approx window). A body with `tobUnknown` but no
+`tobPrecision` is read the old way.
 Editing birth data invalidates the chart cache for the current engine
 version. 404 not yours / not found.
 
@@ -546,8 +589,11 @@ members.
 Pressure → Practice card for a saved member. Body `{ "memberId" }` →
 
 ```json
-{ "area", "fact", "timing", "actionIndex", "verse": { "id", "ref", "english", "hindi" } }
+{ "area", "fact", "factHi"?, "timing", "actionIndex", "verse": { "id", "ref", "english", "hindi" } }
 ```
+
+The pressure comes from a visible `pressure` claim when there is one, and
+`timing` is only given when the dasha lords are known.
 
 Fail-soft contract (same as `/api/moods/order`): on **any** error — including
 the quiet 404s "No pressure to read" / "No verse available" — the client
