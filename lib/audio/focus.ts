@@ -11,6 +11,9 @@
 
 type Listener = (busy: boolean) => void;
 
+/** How long the quiet must last before the flute comes back. */
+export const SETTLE_MS = 1500;
+
 const playing = new Set<HTMLMediaElement>();
 const listeners = new Set<Listener>();
 let speaking = false;
@@ -25,9 +28,33 @@ function busy(): boolean {
   return playing.size > 0 || speaking;
 }
 
+let settle: ReturnType<typeof setTimeout> | null = null;
+let last = false;
+
+/**
+ * Busy is reported at once; "quiet again" only after a short settle, so a
+ * chapter playing verse after verse does not let the flute in between them.
+ */
 function emit() {
   const b = busy();
-  listeners.forEach((l) => l(b));
+  if (settle) {
+    clearTimeout(settle);
+    settle = null;
+  }
+  if (b) {
+    if (!last) {
+      last = true;
+      listeners.forEach((l) => l(true));
+    }
+    return;
+  }
+  if (!last) return;
+  settle = setTimeout(() => {
+    settle = null;
+    if (busy()) return;
+    last = false;
+    listeners.forEach((l) => l(false));
+  }, SETTLE_MS);
 }
 
 function track(el: HTMLMediaElement) {
@@ -96,7 +123,7 @@ export function setOwnMedia(el: HTMLMediaElement | null) {
 export function onOtherAudio(cb: Listener): () => void {
   install();
   listeners.add(cb);
-  cb(busy());
+  cb(last);
   return () => {
     listeners.delete(cb);
   };

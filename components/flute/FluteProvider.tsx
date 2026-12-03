@@ -61,13 +61,20 @@ export function useFlute(): FluteApi {
   return v;
 }
 
-const GESTURES = ["pointerdown", "keydown", "touchstart"] as const;
+/**
+ * Events that count as a tap for autoplay rules. Phones grant sound on the
+ * end of a touch (pointerup, touchend, click), desktops on pointerdown.
+ */
+const GESTURES = ["pointerdown", "pointerup", "touchend", "click", "keydown"] as const;
+
+type Graph = { ctx: AudioContext; gain: GainNode };
 
 export default function FluteProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "/";
   const { lang } = useLanguage();
   const audio = useRef<HTMLAudioElement | null>(null);
-  const fade = useRef<ReturnType<typeof setInterval> | null>(null);
+  const graph = useRef<Graph | null>(null);
+  const fade = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [prefs, setPrefs] = useState<FlutePrefs>(FLUTE_DEFAULTS);
   const [ready, setReady] = useState(false);
   const [started, setStarted] = useState(false);
@@ -84,7 +91,6 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
     const a = new Audio(FLUTE_SRC);
     a.loop = true;
     a.preload = "auto";
-    a.volume = 0;
     setOwnMedia(a);
     a.addEventListener("play", () => setPlaying(true));
     a.addEventListener("pause", () => setPlaying(false));
@@ -92,34 +98,89 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
     return a;
   }, []);
 
+  /**
+   * The flute plays through Web Audio so its volume and fades work in every
+   * browser: iOS Safari ignores an <audio> element's volume. Created on the
+   * first tap (an AudioContext made earlier starts suspended).
+   */
+  const ensureGraph = useCallback((): Graph | null => {
+    if (graph.current) {
+      void graph.current.ctx.resume().catch(() => undefined);
+      return graph.current;
+    }
+    const w = window as typeof window & { webkitAudioContext?: typeof AudioContext };
+    const AC = w.AudioContext ?? w.webkitAudioContext;
+    if (!AC) return null;
+    try {
+      const ctx = new AC();
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      ctx.createMediaElementSource(element()).connect(gain).connect(ctx.destination);
+      graph.current = { ctx, gain };
+      void ctx.resume().catch(() => undefined);
+      return graph.current;
+    } catch {
+      return null;
+    }
+  }, [element]);
+
+  /** Without Web Audio, fall back to the element's own volume. */
+  const setVolumeNow = useCallback((v: number) => {
+    const g = graph.current;
+    if (g) {
+      const now = g.ctx.currentTime;
+      g.gain.gain.cancelScheduledValues(now);
+      g.gain.gain.setValueAtTime(v, now);
+      if (audio.current) audio.current.volume = 1;
+    } else if (audio.current) {
+      audio.current.volume = v;
+    }
+  }, []);
+
   const fadeTo = useCallback((target: number, ms: number, done?: () => void) => {
+    if (fade.current) clearTimeout(fade.current);
+    const g = graph.current;
     const a = audio.current;
+    if (g) {
+      const now = g.ctx.currentTime;
+      const param = g.gain.gain;
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(param.value, now);
+      param.linearRampToValueAtTime(target, now + ms / 1000);
+      fade.current = setTimeout(() => {
+        fade.current = null;
+        done?.();
+      }, ms);
+      return;
+    }
     if (!a) return;
-    if (fade.current) clearInterval(fade.current);
     const steps = Math.max(1, Math.round(ms / 50));
     const from = a.volume;
     let i = 0;
-    fade.current = setInterval(() => {
+    const step = () => {
       i += 1;
       a.volume = Math.max(0, Math.min(1, from + (target - from) * (i / steps)));
       if (i >= steps) {
-        if (fade.current) clearInterval(fade.current);
         fade.current = null;
         done?.();
+      } else {
+        fade.current = setTimeout(step, 50);
       }
-    }, 50);
+    };
+    fade.current = setTimeout(step, 50);
   }, []);
 
   /** Start playback now; inside a tap this satisfies every browser. */
   const playNow = useCallback(() => {
     const a = element();
+    ensureGraph();
     if (!a.paused) return;
-    a.volume = 0;
+    setVolumeNow(0);
     void a.play().catch(() => {
-      // Refused (no tap yet in this browser's eyes): wait for the next one.
+      // Refused (not a tap in this browser's eyes): wait for the next one.
       setStarted(false);
     });
-  }, [element]);
+  }, [element, ensureGraph, setVolumeNow]);
 
   // Settings and this visit's pause.
   useEffect(() => {
@@ -132,19 +193,36 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
     setReady(true);
   }, []);
 
-  // "Play when I open": the first tap or key starts it.
+  // "Play when I open": the first tap or key the browser accepts starts it.
+  // On a quiet page that tap only unlocks sound for later.
   useEffect(() => {
     if (!ready || started || !prefs.autoplay || userPaused) return;
-    const go = () => {
+    let done = false;
+    const remove = () => {
       for (const g of GESTURES) window.removeEventListener(g, go, true);
-      setStarted(true);
-      if (!fluteQuietOn(window.location.pathname)) playNow();
     };
+    function go() {
+      if (done) return;
+      const a = element();
+      ensureGraph();
+      const quietHere = fluteQuietOn(window.location.pathname);
+      if (a.paused) setVolumeNow(0);
+      a.play()
+        .then(() => {
+          if (done) return;
+          done = true;
+          remove();
+          if (quietHere) a.pause();
+          setStarted(true);
+        })
+        .catch(() => undefined);
+    }
     for (const g of GESTURES) window.addEventListener(g, go, true);
     return () => {
-      for (const g of GESTURES) window.removeEventListener(g, go, true);
+      done = true;
+      remove();
     };
-  }, [ready, started, prefs.autoplay, userPaused, playNow]);
+  }, [ready, started, prefs.autoplay, userPaused, element, ensureGraph, setVolumeNow]);
 
   useEffect(() => onOtherAudio(setOther), []);
 
@@ -158,22 +236,30 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
   // Fade in when it should play; fade out and pause when it shouldn't.
   useEffect(() => {
     const target = FLUTE_VOLUME[prefs.level];
+    const a = audio.current;
     if (shouldPlay) {
-      const a = element();
-      if (a.paused) {
-        a.volume = 0;
-        void a.play().catch(() => setStarted(false));
+      const el = element();
+      ensureGraph();
+      if (el.paused) {
+        setVolumeNow(0);
+        void el.play().catch(() => setStarted(false));
       }
       fadeTo(target, 2500);
-    } else if (audio.current && !audio.current.paused) {
-      const a = audio.current;
-      fadeTo(0, 600, () => a.pause());
+    } else if (a && !a.paused) {
+      if (hidden) {
+        // Timers crawl in a hidden tab: stop at once.
+        if (fade.current) clearTimeout(fade.current);
+        setVolumeNow(0);
+        a.pause();
+      } else {
+        fadeTo(0, 600, () => a.pause());
+      }
     }
-  }, [shouldPlay, prefs.level, element, fadeTo]);
+  }, [shouldPlay, hidden, prefs.level, element, ensureGraph, setVolumeNow, fadeTo]);
 
   // The first time it plays on this browser: a note with Pause.
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !shouldPlay) return;
     try {
       if (localStorage.getItem(FLUTE_NOTED_KEY)) return;
       localStorage.setItem(FLUTE_NOTED_KEY, "1");
@@ -183,12 +269,13 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
     setNote(true);
     const t = setTimeout(() => setNote(false), 9000);
     return () => clearTimeout(t);
-  }, [playing]);
+  }, [playing, shouldPlay]);
 
   useEffect(
     () => () => {
-      if (fade.current) clearInterval(fade.current);
+      if (fade.current) clearTimeout(fade.current);
       audio.current?.pause();
+      void graph.current?.ctx.close().catch(() => undefined);
     },
     []
   );
