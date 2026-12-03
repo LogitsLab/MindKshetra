@@ -149,7 +149,7 @@ export default function Nav() {
 
           <Link href="/explore?focus=search" className="v3-search">
             <Icon name="search" size={18} />
-            {hi ? "गीता में खोजें" : "Search the Gita"}
+            <span className="v3-search__label">{hi ? "गीता में खोजें" : "Search the Gita"}</span>
           </Link>
 
           <FluteSwitch />
