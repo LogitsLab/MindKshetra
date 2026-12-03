@@ -201,8 +201,10 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
     const remove = () => {
       for (const g of GESTURES) window.removeEventListener(g, go, true);
     };
-    function go() {
+    function go(e: Event) {
       if (done) return;
+      // The flute's own controls decide for themselves.
+      if ((e.target as Element | null)?.closest?.("[data-flute-control]")) return;
       const a = element();
       ensureGraph();
       const quietHere = fluteQuietOn(window.location.pathname);
@@ -267,9 +269,18 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
       return;
     }
     setNote(true);
+  }, [playing, shouldPlay]);
+
+  // The note goes after 9 s, or as soon as the flute stops.
+  useEffect(() => {
+    if (!note) return;
     const t = setTimeout(() => setNote(false), 9000);
     return () => clearTimeout(t);
-  }, [playing, shouldPlay]);
+  }, [note]);
+
+  useEffect(() => {
+    if (!playing) setNote(false);
+  }, [playing]);
 
   useEffect(
     () => () => {
@@ -364,7 +375,7 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
     <FluteContext.Provider value={api}>
       {children}
       {note ? (
-        <div className="flute-note" role="status">
+        <div className="flute-note" role="status" data-flute-control>
           <FluteBars playing />
           <p>{c.note}</p>
           <button type="button" onClick={toggle}>

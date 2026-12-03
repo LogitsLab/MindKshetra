@@ -21,11 +21,13 @@ let speechPoll: ReturnType<typeof setInterval> | null = null;
 let installed = false;
 let own: HTMLMediaElement | null = null;
 
+const holds = new Set<symbol>();
+
 function busy(): boolean {
   playing.forEach((el) => {
     if (el.paused || el.ended || el.muted || el.volume === 0) playing.delete(el);
   });
-  return playing.size > 0 || speaking;
+  return playing.size > 0 || speaking || holds.size > 0;
 }
 
 let settle: ReturnType<typeof setTimeout> | null = null;
@@ -111,6 +113,19 @@ function install() {
       speak(u);
     };
   }
+}
+
+/**
+ * For a player that plays several clips with gaps (a chapter): hold the
+ * flute aside for the whole listen. Call the returned release when done.
+ */
+export function holdOtherAudio(): () => void {
+  const id = Symbol("hold");
+  holds.add(id);
+  emit();
+  return () => {
+    if (holds.delete(id)) emit();
+  };
 }
 
 /** Mark the flute's own element so it never counts as "something else". */

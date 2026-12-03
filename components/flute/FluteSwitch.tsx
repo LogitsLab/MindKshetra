@@ -99,7 +99,7 @@ export default function FluteSwitch() {
   }, [open]);
 
   return (
-    <span ref={wrap} className="flute-switch">
+    <span ref={wrap} className="flute-switch" data-flute-control>
       {wide ? (
         <button
           ref={btn}
@@ -174,7 +174,7 @@ export function FluteSettings() {
   const c = FLUTE_COPY[lang === "hi" ? "hi" : "en"];
   const { playing } = useFlute();
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" data-flute-control>
       <h3 className="t-label">{c.sound}</h3>
       <div className="flute-setting">
         <span className="flute-panel__icon" aria-hidden="true">
