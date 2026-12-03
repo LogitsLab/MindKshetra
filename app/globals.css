@@ -66,6 +66,9 @@
   /* Ask Madhav launcher (D3): the card it opens and the shadow under both. */
   --ask-card: #16222a;
   --badge-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+  /* The flute's panel and first-play note (design: Sound › A). */
+  --flute-panel: #121c23;
+  --flute-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
   /* Vertical rhythm: a quiet band for alternate sections, a deeper footer. */
   --band: #0c1418;
   --footer-bg: #0f1a20;
@@ -128,6 +131,8 @@
   --brass-shadow: 0 6px 16px rgba(138, 100, 16, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.28);
   --ask-card: #fffcf7;
   --badge-shadow: 0 10px 26px rgba(74, 56, 24, 0.2);
+  --flute-panel: #fffcf7;
+  --flute-shadow: 0 18px 48px rgba(74, 56, 24, 0.18);
   --band: #eee5d4;
   --footer-bg: #e6dbc4;
   --journey-bg: rgba(255, 252, 247, 0.6);
@@ -1921,7 +1926,7 @@ html[lang="hi"] .t-label { line-height: 22px; }
   margin: 0 auto;
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 20px;
 }
 .v3-nav a {
   display: inline-flex;
@@ -2090,6 +2095,262 @@ html[lang="hi"] .t-label { line-height: 22px; }
 @media (max-width: 479px) {
   .v3-header .theme-switch {
     display: none;
+  }
+}
+
+/* ---------------- Background flute (design: Sound › A) ------------------- */
+.flute-switch {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.flute-switch__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.flute-switch__btn[data-on="true"] {
+  box-shadow: inset 0 0 0 1px var(--brass-outline);
+  color: var(--brass-soft);
+}
+.flute-switch__btn:hover {
+  box-shadow: inset 0 0 0 1px var(--brass-outline);
+}
+.flute-switch__btn:focus-visible {
+  outline: 2px solid var(--brass-soft);
+  outline-offset: 2px;
+}
+.flute-bars rect {
+  fill: currentColor;
+}
+.flute-bars--on rect {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flute-eq 1.8s ease-in-out infinite;
+}
+.flute-bars--on rect:nth-child(2) {
+  animation-delay: -0.6s;
+}
+.flute-bars--on rect:nth-child(3) {
+  animation-delay: -1.2s;
+}
+@keyframes flute-eq {
+  0%,
+  100% {
+    transform: scaleY(0.42);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.flute-panel {
+  position: absolute;
+  top: 58px;
+  right: -14px;
+  z-index: 45;
+  width: 340px;
+  padding: 18px 18px 16px;
+  border-radius: 22px;
+  background: var(--flute-panel);
+  box-shadow: 0 0 0 1px var(--line), var(--flute-shadow);
+  text-align: left;
+}
+.flute-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.flute-panel__icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background: var(--brass-tint);
+  color: var(--brass-soft);
+}
+.flute-panel__title {
+  flex: 1;
+  min-width: 0;
+}
+.flute-panel__name {
+  margin: 0;
+  font: 600 16px/22px var(--font-body), var(--font-devanagari), sans-serif;
+  color: var(--text);
+}
+.flute-panel__status {
+  margin: 2px 0 0;
+  font: 400 13px/18px var(--font-body), var(--font-devanagari), sans-serif;
+  color: var(--text-muted);
+}
+.flute-panel__play {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--segment-on);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--text);
+  font: 600 14px/20px var(--font-body), var(--font-devanagari), sans-serif;
+  cursor: pointer;
+}
+.flute-panel__play:focus-visible,
+.flute-toggle:focus-visible,
+.flute-note button:focus-visible {
+  outline: 2px solid var(--brass-soft);
+  outline-offset: 2px;
+}
+.flute-panel__label {
+  margin: 16px 0 8px;
+  font: 600 13px/18px var(--font-body), var(--font-devanagari), sans-serif;
+  color: var(--text-soft);
+}
+.flute-panel__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 8px;
+}
+.flute-panel__row p {
+  flex: 1;
+  margin: 0;
+  font: 400 15px/22px var(--font-body), var(--font-devanagari), sans-serif;
+  color: var(--text-soft);
+}
+.flute-panel__rule {
+  margin: 10px 0 0;
+  font: 400 13px/18px var(--font-body), var(--font-devanagari), sans-serif;
+  color: var(--text-muted);
+}
+
+/* "Play when I open MindKshetra": a 52 × 32 switch. */
+.flute-toggle {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 32px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--track);
+  box-shadow: inset 0 0 0 1px var(--line);
+  cursor: pointer;
+}
+.flute-toggle > span {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--text-muted);
+  transition: transform 200ms ease;
+}
+.flute-toggle[aria-checked="true"] {
+  background: var(--brass);
+  box-shadow: none;
+}
+.flute-toggle[aria-checked="true"] > span {
+  background: var(--void);
+  transform: translateX(20px);
+}
+[data-theme="light"] .flute-toggle[aria-checked="true"] > span {
+  background: var(--on-brass);
+}
+
+/* Settings › Sound */
+.flute-setting {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* The first time it plays: a note under the header, with Pause. */
+.flute-note {
+  position: fixed;
+  top: 88px;
+  right: max(24px, calc((100vw - 1200px) / 2));
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 340px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 22px;
+  background: var(--nav-bg);
+  box-shadow: 0 0 0 1px var(--line), var(--flute-shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--brass-soft);
+}
+.flute-note p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: 600 14px/20px var(--font-body), var(--font-devanagari), sans-serif;
+  color: var(--text);
+}
+.flute-note button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  color: var(--brass-soft);
+  font: 600 14px/20px var(--font-body), var(--font-devanagari), sans-serif;
+  cursor: pointer;
+}
+@media (max-width: 1023px) {
+  .flute-note {
+    top: 64px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}
+/* Phone header (design: Sound › A, phone web): wordmark 17, gap 6, so the
+   flute switch, the language and the menu all fit. */
+@media (max-width: 479px) {
+  .v3-header__inner {
+    gap: 6px;
+    width: 100%;
+    padding: 0 8px 0 16px;
+  }
+  .v3-wordmark img {
+    width: 23px !important;
+    height: 17px !important;
+  }
+  .v3-wordmark span {
+    font-size: 17px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flute-bars--on rect {
+    animation: none;
+  }
+  .flute-toggle > span {
+    transition: none;
   }
 }
 

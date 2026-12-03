@@ -11,6 +11,7 @@ import {
   stopNarrationIfOwner,
 } from "@/lib/audio/narration";
 import { useLanguage } from "@/components/LanguageProvider";
+import { holdOtherAudio } from "@/lib/audio/focus";
 
 type Track = { verse: number; url: string };
 
@@ -77,6 +78,12 @@ export default function ChapterListenPlayer({
       gapTimerRef.current = null;
     }
   };
+
+  // The background flute stays aside for the whole listen, gaps included.
+  useEffect(() => {
+    if (status !== "playing") return;
+    return holdOtherAudio();
+  }, [status]);
 
   const stop = useCallback(() => {
     genRef.current += 1;

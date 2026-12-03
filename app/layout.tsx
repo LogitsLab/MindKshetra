@@ -9,7 +9,7 @@ import MainShell from "@/components/MainShell";
 import SkipLink from "@/components/SkipLink";
 import SiteFooter from "@/components/SiteFooter";
 import AskMadhavBadge from "@/components/AskMadhavBadge";
-import EntrySound from "@/components/EntrySound";
+import FluteProvider from "@/components/flute/FluteProvider";
 import NavigationProgress from "@/components/NavigationProgress";
 import WelcomeGate from "@/components/WelcomeGate";
 import MetaPixel from "@/components/MetaPixel";
@@ -113,6 +113,7 @@ export default function RootLayout({
               {/* First focusable element in the document, by design. */}
               <SkipLink />
               <ProgressProvider>
+               <FluteProvider>
                 <div className="site-atmosphere" aria-hidden />
                 <NavigationProgress />
                 <Nav />
@@ -120,7 +121,7 @@ export default function RootLayout({
                 <MainShell>{children}</MainShell>
                 <SiteFooter />
                 <AskMadhavBadge />
-                <EntrySound />
+               </FluteProvider>
               </ProgressProvider>
             </LanguageProvider>
           </AuthProvider>
