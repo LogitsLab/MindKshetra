@@ -158,7 +158,7 @@ export default function Nav() {
             type="button"
             lang={hi ? "en" : "hi"}
             onClick={() => setLang(hi ? "en" : "hi")}
-            className="inline-flex min-h-11 items-center gap-1.5 px-1.5 text-[14px] font-semibold text-[var(--text-soft)] hover:text-[var(--text)]"
+            className="v3-header__lang inline-flex min-h-11 shrink-0 items-center gap-1.5 px-1.5 text-[14px] font-semibold text-[var(--text-soft)] hover:text-[var(--text)]"
             aria-label={hi ? "Read this page in English" : "यह पेज हिंदी में पढ़ें"}
           >
             <Icon name="globe" size={18} />
@@ -182,7 +182,7 @@ export default function Nav() {
           <button
             type="button"
             onClick={() => setMenuOpen((o) => !o)}
-            className="v3-header__menu inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text)]"
+            className="v3-header__menu inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--text)]"
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             aria-label={menuOpen ? (hi ? "मेनू बंद करें" : "Close menu") : hi ? "मेनू खोलें" : "Open menu"}

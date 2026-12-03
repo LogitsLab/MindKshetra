@@ -2330,8 +2330,10 @@ html[lang="hi"] .t-label { line-height: 22px; }
   }
 }
 /* Phone header (design: Sound › A, phone web): wordmark 17, gap 6, so the
-   flute switch, the language and the menu all fit. */
-@media (max-width: 479px) {
+   flute switch, the language and the menu all fit, in both languages (Hindi
+   pages carry the wider "English" link). Up to 559px: the light/dark switch
+   joins them from 480. Checked at every width from 320 to 1023. */
+@media (max-width: 559px) {
   .v3-header__inner {
     gap: 6px;
     width: 100%;
@@ -2343,6 +2345,23 @@ html[lang="hi"] .t-label { line-height: 22px; }
   }
   .v3-wordmark span {
     font-size: 17px !important;
+  }
+}
+@media (max-width: 399px) {
+  .v3-header .v3-header__lang {
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+}
+@media (max-width: 379px) {
+  .v3-header .v3-header__lang svg {
+    display: none;
+  }
+}
+/* The narrowest phones show the lotus alone (the link keeps its name). */
+@media (max-width: 359px) {
+  .v3-wordmark span {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
