@@ -1965,6 +1965,43 @@ html[lang="hi"] .t-label { line-height: 22px; }
 .v3-search:hover {
   color: var(--text-soft);
 }
+/* The sections never give up width; only search narrows, and its words end
+   in an ellipsis rather than a hard cut if it ever runs short. */
+.v3-nav {
+  flex: none;
+}
+.v3-search__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Desktop up to 1279px: the five sections, the flute switch, language,
+   light/dark and You only fit when search folds to its icon (its name stays
+   for screen readers) and the parts sit a little closer. Checked at every
+   width from 1024 to 1440, in both languages. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .v3-header__inner {
+    gap: 14px;
+  }
+  .v3-nav a {
+    padding: 0 10px;
+  }
+  .v3-search {
+    flex: none;
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .v3-search__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 .v3-tabbar {
   display: none;
 }
