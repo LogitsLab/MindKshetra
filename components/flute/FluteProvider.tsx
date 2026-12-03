@@ -31,8 +31,11 @@ import {
  * The background flute (website canvas › Sound › A). One looping <audio> for
  * the whole site, so it carries on across pages.
  *
- * - "Play when I open MindKshetra" (on by default): browsers allow sound only
- *   after a first tap or key, so it starts then, fading in over 2.5 s.
+ * - "Play when I open MindKshetra" (on by default): it starts as the site
+ *   opens wherever the browser allows sound without a tap (Chrome once the
+ *   visitor has listened here before, or a site allowed in the browser's
+ *   settings). Everywhere else it starts on the first tap or key. Either way
+ *   it fades in over 2.5 s.
  * - Pausing it from the switch keeps it off for the rest of the visit.
  * - It steps aside, and comes back after, while anything else plays (a verse,
  *   a session, a video), while the tab is hidden, and on quiet pages; it never
@@ -67,6 +70,32 @@ export function useFlute(): FluteApi {
  */
 const GESTURES = ["pointerdown", "pointerup", "touchend", "click", "keydown"] as const;
 
+/**
+ * False on iPhones and iPads, which ignore an <audio> element's volume: there
+ * the flute needs Web Audio, which only a tap can start, so it never tries to
+ * start before one.
+ */
+function elementVolumeWorks(): boolean {
+  try {
+    const a = document.createElement("audio");
+    a.volume = 0.5;
+    return Math.abs(a.volume - 0.5) < 0.01;
+  } catch {
+    return false;
+  }
+}
+
+/** True where the browser says outright that sound needs a tap first. */
+function autoplayRefused(): boolean {
+  const nav = navigator as Navigator & { getAutoplayPolicy?: (type: "mediaelement") => string };
+  try {
+    const policy = nav.getAutoplayPolicy?.("mediaelement");
+    return policy !== undefined && policy !== "allowed";
+  } catch {
+    return false;
+  }
+}
+
 type Graph = { ctx: AudioContext; gain: GainNode };
 
 export default function FluteProvider({ children }: { children: ReactNode }) {
@@ -88,9 +117,12 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
 
   const element = useCallback(() => {
     if (audio.current) return audio.current;
-    const a = new Audio(FLUTE_SRC);
+    // Nothing downloads until it is asked to play, so a browser that refuses
+    // to start it as the site opens costs the visitor no data.
+    const a = new Audio();
+    a.preload = "none";
     a.loop = true;
-    a.preload = "auto";
+    a.src = FLUTE_SRC;
     setOwnMedia(a);
     a.addEventListener("play", () => setPlaying(true));
     a.addEventListener("pause", () => setPlaying(false));
@@ -108,6 +140,9 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
       void graph.current.ctx.resume().catch(() => undefined);
       return graph.current;
     }
+    // It started as the site opened, before any tap: carry on with the
+    // element's own volume rather than re-routing it mid-play.
+    if (audio.current && !audio.current.paused) return null;
     const w = window as typeof window & { webkitAudioContext?: typeof AudioContext };
     const AC = w.AudioContext ?? w.webkitAudioContext;
     if (!AC) return null;
@@ -193,6 +228,31 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
     setReady(true);
   }, []);
 
+  // "Play when I open": try as soon as the site opens. The browser decides:
+  // where it refuses, nothing has downloaded and the first tap starts it
+  // (next effect). Tried once per visit, on the first page it may play on.
+  const triedOnOpen = useRef(false);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (triedOnOpen.current || !ready || started || !prefs.autoplay || userPaused) return;
+    if (quiet || other || hidden || document.visibilityState !== "visible") return;
+    triedOnOpen.current = true;
+    if (!elementVolumeWorks() || autoplayRefused()) return;
+    const a = element();
+    setVolumeNow(0);
+    a.play()
+      .then(() => {
+        if (mounted.current) setStarted(true);
+      })
+      .catch(() => undefined);
+  }, [ready, started, prefs.autoplay, userPaused, quiet, other, hidden, element, setVolumeNow]);
+
   // "Play when I open": the first tap or key the browser accepts starts it.
   // On a quiet page that tap only unlocks sound for later.
   useEffect(() => {
@@ -241,7 +301,9 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
     const a = audio.current;
     if (shouldPlay) {
       const el = element();
-      ensureGraph();
+      // Web Audio is set up inside a tap; here only wake it (iOS can suspend
+      // it), so a flute that started as the site opened keeps its own volume.
+      if (graph.current) void graph.current.ctx.resume().catch(() => undefined);
       if (el.paused) {
         setVolumeNow(0);
         void el.play().catch(() => setStarted(false));
@@ -309,8 +371,10 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
       /* ignore */
     }
     setStarted(true);
+    // Inside the tap: ready Web Audio now, even where it can't play yet.
+    ensureGraph();
     if (!quiet && !other) playNow();
-  }, [playing, started, userPaused, quiet, other, playNow]);
+  }, [playing, started, userPaused, quiet, other, playNow, ensureGraph]);
 
   const setLevel = useCallback((level: FluteLevel) => {
     setPrefs((p) => {
@@ -349,9 +413,10 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
       }
       setStarted(true);
       // Inside the tap, so the browser allows it.
+      ensureGraph();
       if (!quiet && !other) playNow();
     },
-    [setAutoplay, quiet, other, playNow]
+    [setAutoplay, quiet, other, playNow, ensureGraph]
   );
 
   const status: FluteStatus = playing

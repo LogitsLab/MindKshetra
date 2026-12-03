@@ -1,8 +1,9 @@
 /**
  * The background flute (design: website canvas › Sound › option A).
  *
- * A soft flute loop that starts with a visitor's first tap when "Play when I
- * open MindKshetra" is on, steps aside while anything else plays (a verse, a
+ * A soft flute loop that starts as the site opens when "Play when I open
+ * MindKshetra" is on (or with the visitor's first tap, where the browser asks
+ * for one), steps aside while anything else plays (a verse, a
  * session, a video), and never plays on Care. This module holds its settings,
  * rules and words; components/flute/ holds the player and the switch.
  */
