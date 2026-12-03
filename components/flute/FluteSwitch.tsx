@@ -28,9 +28,12 @@ export function FluteVolume({ labelId }: { labelId: string }) {
   );
 }
 
-/** "Play when I open MindKshetra" as a 52×32 switch. */
-export function FluteAutoplaySwitch({ label }: { label: string }) {
-  const { prefs, setAutoplay } = useFlute();
+/**
+ * A 52×32 switch bound to "Play when I open MindKshetra". In the panel it
+ * changes only that; in Settings (`now`) it also plays or pauses now.
+ */
+export function FluteAutoplaySwitch({ label, now = false }: { label: string; now?: boolean }) {
+  const { prefs, setAutoplay, setEnabled } = useFlute();
   return (
     <button
       type="button"
@@ -38,7 +41,7 @@ export function FluteAutoplaySwitch({ label }: { label: string }) {
       aria-checked={prefs.autoplay}
       aria-label={label}
       className="flute-toggle"
-      onClick={() => setAutoplay(!prefs.autoplay)}
+      onClick={() => (now ? setEnabled : setAutoplay)(!prefs.autoplay)}
     >
       <span aria-hidden="true" />
     </button>
@@ -181,7 +184,7 @@ export function FluteSettings() {
           <span className="text-[16px] leading-[22px] text-[var(--text)]">{c.name}</span>
           <span className="t-caption">{c.onOpenShort}</span>
         </span>
-        <FluteAutoplaySwitch label={c.name} />
+        <FluteAutoplaySwitch label={c.name} now />
       </div>
       <p id="flute-settings-volume" className="t-caption !text-[var(--text-soft)]">
         {c.volume}

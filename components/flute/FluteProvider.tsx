@@ -49,6 +49,8 @@ type FluteApi = {
   toggle: () => void;
   setLevel: (l: FluteLevel) => void;
   setAutoplay: (on: boolean) => void;
+  /** Settings › Sound: on also plays now; off also pauses now. */
+  setEnabled: (on: boolean) => void;
 };
 
 const FluteContext = createContext<FluteApi | null>(null);
@@ -228,6 +230,32 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const setEnabled = useCallback(
+    (on: boolean) => {
+      setAutoplay(on);
+      setNote(false);
+      if (!on) {
+        setUserPaused(true);
+        try {
+          sessionStorage.setItem(FLUTE_PAUSED_KEY, "1");
+        } catch {
+          /* ignore */
+        }
+        return;
+      }
+      setUserPaused(false);
+      try {
+        sessionStorage.removeItem(FLUTE_PAUSED_KEY);
+      } catch {
+        /* ignore */
+      }
+      setStarted(true);
+      // Inside the tap, so the browser allows it.
+      if (!quiet && !other) playNow();
+    },
+    [setAutoplay, quiet, other, playNow]
+  );
+
   const status: FluteStatus = playing
     ? "playing"
     : userPaused
@@ -239,8 +267,8 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
           : "idle";
 
   const api = useMemo<FluteApi>(
-    () => ({ status, playing, prefs, toggle, setLevel, setAutoplay }),
-    [status, playing, prefs, toggle, setLevel, setAutoplay]
+    () => ({ status, playing, prefs, toggle, setLevel, setAutoplay, setEnabled }),
+    [status, playing, prefs, toggle, setLevel, setAutoplay, setEnabled]
   );
 
   const c = FLUTE_COPY[lang === "hi" ? "hi" : "en"];
