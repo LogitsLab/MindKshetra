@@ -5,10 +5,13 @@ import {
   FLUTE_COPY,
   FLUTE_DEFAULTS,
   FLUTE_LEVELS,
+  FLUTE_NOTED_KEY,
   FLUTE_PREFS_KEY,
   FLUTE_SRC,
   FLUTE_VOLUME,
+  fluteFirstVisit,
   fluteQuietOn,
+  markFluteAsked,
   readFlutePrefs,
   writeFlutePrefs,
 } from "@/lib/audio/flute";
@@ -67,6 +70,25 @@ describe("background flute", () => {
     expect(readFlutePrefs()).toEqual(FLUTE_DEFAULTS);
     localStorage.setItem(FLUTE_PREFS_KEY, "{not json");
     expect(readFlutePrefs()).toEqual(FLUTE_DEFAULTS);
+  });
+
+  it("asks only a browser that is new to the flute", () => {
+    const s = fakeStorage();
+    (globalThis as { localStorage?: unknown }).localStorage = s;
+    expect(fluteFirstVisit()).toBe(true);
+    markFluteAsked();
+    expect(fluteFirstVisit()).toBe(false);
+    s.clear();
+    s.setItem(FLUTE_NOTED_KEY, "1"); // it has played here before
+    expect(fluteFirstVisit()).toBe(false);
+    s.clear();
+    writeFlutePrefs({ autoplay: true, level: "low" }); // its settings were changed
+    expect(fluteFirstVisit()).toBe(false);
+  });
+
+  it("never asks where storage is unavailable", () => {
+    expect(fluteFirstVisit()).toBe(false);
+    expect(() => markFluteAsked()).not.toThrow();
   });
 
   it("stays soft at every level", () => {

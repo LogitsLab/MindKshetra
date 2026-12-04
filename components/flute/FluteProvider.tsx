@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
+import { FluteAsk, type FluteAnswer } from "@/components/flute/FluteAsk";
 import { onOtherAudio, setOwnMedia } from "@/lib/audio/focus";
 import {
   FLUTE_COPY,
@@ -20,7 +21,9 @@ import {
   FLUTE_PAUSED_KEY,
   FLUTE_SRC,
   FLUTE_VOLUME,
+  fluteFirstVisit,
   fluteQuietOn,
+  markFluteAsked,
   readFlutePrefs,
   writeFlutePrefs,
   type FluteLevel,
@@ -34,8 +37,9 @@ import {
  * - "Play when I open MindKshetra" (on by default): it starts as the site
  *   opens wherever the browser allows sound without a tap (Chrome once the
  *   visitor has listened here before, or a site allowed in the browser's
- *   settings). Everywhere else it starts on the first tap or key. Either way
- *   it fades in over 2.5 s.
+ *   settings). Everywhere else it starts on the first tap or key, and on a
+ *   first visit it asks "Begin with the flute?" (design: Sound › C), whose
+ *   answer is that tap. Either way it fades in over 2.5 s.
  * - Pausing it from the switch keeps it off for the rest of the visit.
  * - It steps aside, and comes back after, while anything else plays (a verse,
  *   a session, a video), while the tab is hidden, and on quiet pages; it never
@@ -112,6 +116,7 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
   const [hidden, setHidden] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [note, setNote] = useState(false);
+  const [ask, setAsk] = useState(false);
   const quiet = fluteQuietOn(pathname);
   const shouldPlay = started && !userPaused && !other && !quiet && !hidden;
 
@@ -243,14 +248,21 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
     if (triedOnOpen.current || !ready || started || !prefs.autoplay || userPaused) return;
     if (quiet || other || hidden || document.visibilityState !== "visible") return;
     triedOnOpen.current = true;
-    if (!elementVolumeWorks() || autoplayRefused()) return;
+    // Refused: someone new is asked (Sound › C); anyone else's first tap starts it.
+    const askIfNew = () => {
+      if (mounted.current && fluteFirstVisit()) setAsk(true);
+    };
+    if (!elementVolumeWorks() || autoplayRefused()) {
+      askIfNew();
+      return;
+    }
     const a = element();
     setVolumeNow(0);
     a.play()
       .then(() => {
         if (mounted.current) setStarted(true);
       })
-      .catch(() => undefined);
+      .catch(askIfNew);
   }, [ready, started, prefs.autoplay, userPaused, quiet, other, hidden, element, setVolumeNow]);
 
   // "Play when I open": the first tap or key the browser accepts starts it.
@@ -285,6 +297,10 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
       remove();
     };
   }, [ready, started, prefs.autoplay, userPaused, element, ensureGraph, setVolumeNow]);
+
+  useEffect(() => {
+    if (started || quiet) setAsk(false);
+  }, [started, quiet]);
 
   useEffect(() => onOtherAudio(setOther), []);
 
@@ -419,6 +435,36 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
     [setAutoplay, quiet, other, playNow, ensureGraph]
   );
 
+  /**
+   * The first visit's answer. "Begin with the flute" plays now (the tap is the
+   * permission) and skips the note it would repeat; "Begin in silence" turns
+   * "Play when I open" off; Escape or a tap outside keeps it quiet this visit.
+   */
+  const answerAsk = useCallback(
+    (a: FluteAnswer) => {
+      markFluteAsked();
+      setAsk(false);
+      if (a === "yes") {
+        try {
+          localStorage.setItem(FLUTE_NOTED_KEY, "1");
+        } catch {
+          /* ignore */
+        }
+        setEnabled(true);
+      } else if (a === "no") {
+        setEnabled(false);
+      } else {
+        setUserPaused(true);
+        try {
+          sessionStorage.setItem(FLUTE_PAUSED_KEY, "1");
+        } catch {
+          /* ignore */
+        }
+      }
+    },
+    [setEnabled]
+  );
+
   const status: FluteStatus = playing
     ? "playing"
     : userPaused
@@ -439,6 +485,7 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
   return (
     <FluteContext.Provider value={api}>
       {children}
+      {ask ? <FluteAsk c={c} onAnswer={answerAsk} /> : null}
       {note ? (
         <div className="flute-note" role="status" data-flute-control>
           <FluteBars playing />
