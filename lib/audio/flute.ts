@@ -34,6 +34,30 @@ export const FLUTE_PREFS_KEY = "mindkshetra-flute";
 export const FLUTE_PAUSED_KEY = "mindkshetra-flute-paused";
 /** localStorage: "1" once the first-visit note has been shown. */
 export const FLUTE_NOTED_KEY = "mindkshetra-flute-noted";
+/** localStorage: "1" once a first-time visitor has answered "Begin with the flute?". */
+export const FLUTE_ASKED_KEY = "mindkshetra-flute-asked";
+
+/**
+ * Design: Sound › C. Browsers block sound until the visitor taps, so where the
+ * flute can't start as the site opens, a first visit asks "Begin with the
+ * flute?" and the answer is that tap. Only for a browser that has never heard
+ * the flute here, saved its settings or answered the question.
+ */
+export function fluteFirstVisit(): boolean {
+  try {
+    return [FLUTE_ASKED_KEY, FLUTE_NOTED_KEY, FLUTE_PREFS_KEY].every((k) => localStorage.getItem(k) === null);
+  } catch {
+    return false;
+  }
+}
+
+export function markFluteAsked(): void {
+  try {
+    localStorage.setItem(FLUTE_ASKED_KEY, "1");
+  } catch {
+    /* private mode: it may ask again next visit */
+  }
+}
 
 export function readFlutePrefs(): FlutePrefs {
   try {
@@ -100,6 +124,12 @@ export const FLUTE_COPY = {
     sound: "Sound",
     creditBy: "Flute:",
     artist: "Kiran Baral",
+    askTitle: "Begin with the flute?",
+    askBody:
+      "A soft bansuri plays while you read. It pauses for verses and sessions, and the switch at the top turns it off anytime.",
+    askYes: "Begin with the flute",
+    askNo: "Begin in silence",
+    close: "Close",
   },
   hi: {
     name: "पृष्ठभूमि बाँसुरी",
@@ -121,5 +151,11 @@ export const FLUTE_COPY = {
     sound: "ध्वनि",
     creditBy: "बाँसुरी वादन:",
     artist: "किरण बराल",
+    askTitle: "बाँसुरी के साथ शुरू करें?",
+    askBody:
+      "पढ़ते समय धीमी बाँसुरी बजती है। श्लोक और सत्र के समय यह अपने-आप रुक जाती है, और ऊपर के बटन से आप इसे कभी भी बंद कर सकते हैं।",
+    askYes: "बाँसुरी के साथ शुरू करें",
+    askNo: "बिना आवाज़ के शुरू करें",
+    close: "बंद करें",
   },
 } as const;

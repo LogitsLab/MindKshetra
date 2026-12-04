@@ -51,6 +51,7 @@
   --media-scrim-soft: rgba(7, 9, 15, 0.2);
   /* Extra v3 values (handoff §1). */
   --raised: #16222a;
+  --sheet: #121c23;
   --brass-tint: rgba(201, 162, 39, 0.14);
   --brass-outline: rgba(201, 162, 39, 0.4);
   --teal-tint: rgba(86, 160, 142, 0.16);
@@ -116,6 +117,7 @@
   --media-scrim-mid: rgba(7, 9, 15, 0.45);
   --media-scrim-soft: rgba(7, 9, 15, 0.2);
   --raised: #efe7d7;
+  --sheet: #fffcf7;
   --brass-tint: rgba(201, 162, 39, 0.17);
   --brass-outline: rgba(138, 100, 16, 0.42);
   --teal-tint: rgba(44, 107, 95, 0.1);
@@ -2322,6 +2324,116 @@ html[lang="hi"] .t-label { line-height: 22px; }
 }
 
 /* The first time it plays: a note under the header, with Pause. */
+/* Flute · a first visit's question (design: Sound › C): a centred card from
+   560 up, a sheet below. Above the header (40) and the note and badge (45). */
+.flute-ask {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.flute-ask__scrim {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: var(--scrim);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  cursor: default;
+}
+.flute-ask__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 460px;
+  padding: 36px 36px 22px;
+  border-radius: 28px;
+  background: var(--sheet);
+  box-shadow: 0 0 0 1px var(--line), var(--flute-shadow);
+  text-align: center;
+  animation: flute-ask-in 0.3s ease both;
+}
+.flute-ask__card:focus {
+  outline: none;
+}
+.flute-ask__handle {
+  display: none;
+}
+.flute-ask__title {
+  margin: 18px 0 0;
+  font: 600 28px/36px var(--font-display), var(--font-devanagari), Georgia, serif;
+  letter-spacing: -0.2px;
+  color: var(--text);
+}
+html[lang="hi"] .flute-ask__title {
+  line-height: 42px;
+  letter-spacing: 0;
+}
+.flute-ask__body {
+  max-width: 360px;
+  margin: 10px 0 0;
+  font: 400 16px/24px var(--font-body), var(--font-devanagari), sans-serif;
+  color: var(--text-soft);
+}
+html[lang="hi"] .flute-ask__body {
+  line-height: 28px;
+}
+.flute-ask__yes {
+  align-self: stretch;
+  margin-top: 24px;
+}
+.flute-ask__no {
+  margin-top: 6px;
+  padding: 0 12px;
+}
+.flute-ask__yes:focus-visible,
+.flute-ask__no:focus-visible {
+  outline: 2px solid var(--brass-soft);
+  outline-offset: 3px;
+}
+@keyframes flute-ask-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 559px) {
+  .flute-ask {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .flute-ask__card {
+    max-width: none;
+    padding: 10px 20px calc(28px + env(safe-area-inset-bottom));
+    border-radius: 28px 28px 0 0;
+    box-shadow: 0 -1px 0 var(--line), var(--flute-shadow);
+  }
+  .flute-ask__handle {
+    display: block;
+    width: 40px;
+    height: 5px;
+    margin: 0 auto 18px;
+    border-radius: 3px;
+    background: var(--line);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flute-ask__card {
+    animation: none;
+  }
+}
+
 .flute-note {
   position: fixed;
   top: 88px;
