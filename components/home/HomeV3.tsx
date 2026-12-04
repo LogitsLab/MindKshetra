@@ -41,6 +41,18 @@ const FEELINGS: { id: string; dot: string }[] = [
   { id: "lonely", dot: "#6b8fc9" },
 ];
 
+/**
+ * The time, once the page is in the browser: null while it is rendered on
+ * the server and hydrated. "/" and /today are static pages rendered in UTC,
+ * so a date or greeting written there disagrees with the reader's clock
+ * (India is 5½ hours ahead) and React throws away the page to re-render it.
+ */
+function useClientNow(): Date | null {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => setNow(new Date()), []);
+  return now;
+}
+
 export function useDay() {
   const { city } = usePanchangCity();
   const [day, setDay] = useState<Day | null>(null);
@@ -183,10 +195,10 @@ function DayCard({ day, cityName, first }: { day: Day | null; cityName: string; 
   const hi = lang === "hi";
   const tr = (en: string, h: string) => (hi ? h : en);
   const vaarIndex = useMemo(() => (day?.date ? new Date(`${day.date}T12:00:00Z`).getUTCDay() : new Date().getDay()), [day?.date]);
-  const now = new Date();
-  const hour = now.getHours();
+  const now = useClientNow();
+  const hour = now?.getHours() ?? 0;
   const greeting = hour < 12 ? tr("Good morning", "सुप्रभात") : hour < 17 ? tr("Good afternoon", "नमस्ते") : tr("Good evening", "शुभ संध्या");
-  const dateLine = now.toLocaleDateString(hi ? "hi-IN" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const dateLine = now?.toLocaleDateString(hi ? "hi-IN" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
   const skyLine = day ? (hi ? `${day.tithi} · चंद्र ${day.nakshatra} में` : `${day.tithi} · Moon in ${day.nakshatra}`) : tr("Today’s sky", "आज का आकाश");
   const rows: [string, string | null][] = [
     [
@@ -205,10 +217,10 @@ function DayCard({ day, cityName, first }: { day: Day | null; cityName: string; 
         />
         <div className="relative flex min-h-[260px] flex-col justify-end p-[22px]">
           <p className="text-[14px] font-semibold leading-5 text-[var(--on-media-muted)]">
-            {dateLine} · {cityName}
+            {dateLine ? `${dateLine} · ${cityName}` : "\u00a0"}
           </p>
           <p className="mt-1 font-display text-[28px] font-semibold leading-[34px]">
-            {first ? `${greeting}, ${first}` : greeting}
+            {now ? (first ? `${greeting}, ${first}` : greeting) : "\u00a0"}
           </p>
           <div className="mt-3">
             <SunArc
@@ -299,13 +311,11 @@ export function SkyCard({ day, cityName }: { day: Day | null; cityName: string }
     [tr("Sunrise · sunset", "सूर्योदय · सूर्यास्त"), day ? `${wallClock(day.sunrise) ?? "—"} · ${wallClock(day.sunset) ?? "—"}` : null],
     [tr("Rahu kaal", "राहु काल"), day ? rahuKaal(day.sunrise, day.sunset, vaarIndex) : null],
   ];
-  const dateLabel = new Date().toLocaleDateString(hi ? "hi-IN" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const dateLabel = useClientNow()?.toLocaleDateString(hi ? "hi-IN" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
   return (
     <section className="card p-[22px]">
       <h2 className="t-section mb-3">{tr("Today’s sky", "आज का आकाश")}</h2>
-      <p className="t-caption mb-1.5">
-        {dateLabel} · {cityName}
-      </p>
+      <p className="t-caption mb-1.5">{dateLabel ? `${dateLabel} · ${cityName}` : "\u00a0"}</p>
       {rows.map(([k, v], i) => (
         <div key={k} className={`flex gap-3 py-2.5 ${i ? "shadow-[inset_0_1px_0_var(--hairline)]" : ""}`}>
           <span className="t-caption flex-1 !text-[var(--text-soft)]">{k}</span>
@@ -331,6 +341,7 @@ function LandingView({ featured }: { featured: FeaturedVerse }) {
   const tr = (en: string, h: string) => (hi ? h : en);
   const signedIn = Boolean(user && !(user as { is_anonymous?: boolean }).is_anonymous);
   const { day, city } = useDay();
+  const today = useClientNow()?.toLocaleDateString(hi ? "hi-IN" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
   const ways = [
     { href: "/explore", img: "/images/web/explore-1x1.jpg", title: tr("The Gita", "गीता"), body: tr("701 verses in Sanskrit, Hindi and English, with words, meaning and commentary.", "संस्कृत, हिंदी और अंग्रेज़ी में 701 श्लोक, शब्दार्थ, अर्थ और टीका के साथ।") },
     { href: "/madhav", img: "/images/web/madhav-1x1.jpg", title: tr("Madhav", "माधव"), body: tr("Ask anything. Every answer names the verses it draws on.", "कुछ भी पूछें। हर उत्तर उन श्लोकों का नाम बताता है जिनसे वह आता है।") },
@@ -383,8 +394,8 @@ function LandingView({ featured }: { featured: FeaturedVerse }) {
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-16">
             <div className="card-lamp p-7">
               <p className="t-label !text-[var(--brass-soft)]">
-                {tr("Today’s verse", "आज का श्लोक")} ·{" "}
-                {new Date().toLocaleDateString(hi ? "hi-IN" : "en-GB", { weekday: "long", day: "numeric", month: "long" })}
+                {tr("Today’s verse", "आज का श्लोक")}
+                {today ? ` · ${today}` : null}
               </p>
               <Link href={`/sloka/${featured.id}`} className="mt-3.5 block no-underline">
                 <p lang="sa" className="t-sanskrit text-[var(--text)] lg:t-sanskrit-hero">
