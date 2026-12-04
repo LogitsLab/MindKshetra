@@ -9,12 +9,17 @@
  */
 
 /**
- * The loop: an original bansuri-style alaap in Raag Bhupali over a tanpura,
- * made for MindKshetra (scripts/audio/make-flute.py, 1:59, 1.4 MB). To use a
- * recording instead, put a file MindKshetra holds the rights to under
- * public/audio/flute/ and point this at it.
+ * The loop: Kiran Baral's flute cover "Krish Theme · Krishna Theme · Shri
+ * Krishna Govinda Hare Murari", the clip MindKshetra chose, used with his
+ * permission (2:02, 2.0 MB). Its loudness matches the earlier alaap, so the
+ * volume steps below sound as they did. It is not covered by the AGPL: see
+ * data/meditation/AUDIO-CREDITS.md. The original alaap in Raag Bhupali
+ * (scripts/audio/make-flute.py) stays in public/audio/flute/ as a spare.
  */
-export const FLUTE_SRC = "/audio/flute/bhupali-alaap.m4a";
+export const FLUTE_SRC = "/audio/flute/kiran-baral-krishna-theme.m4a";
+
+/** Where the credit in Settings › Sound and on the credits page links. */
+export const FLUTE_CREDIT_URL = "https://www.instagram.com/kiranbaralofficial/";
 
 export type FluteLevel = "low" | "medium" | "high";
 export const FLUTE_LEVELS: FluteLevel[] = ["low", "medium", "high"];
@@ -93,6 +98,8 @@ export const FLUTE_COPY = {
     rule: "Pauses by itself while a verse, a session or a video plays, and never plays on Care.",
     note: "The flute is playing",
     sound: "Sound",
+    creditBy: "Flute:",
+    artist: "Kiran Baral",
   },
   hi: {
     name: "पृष्ठभूमि बाँसुरी",
@@ -112,5 +119,7 @@ export const FLUTE_COPY = {
     rule: "श्लोक, सत्र या वीडियो चलने पर अपने-आप रुक जाती है, और देखभाल वाले पेज पर कभी नहीं बजती।",
     note: "बाँसुरी बज रही है",
     sound: "ध्वनि",
+    creditBy: "बाँसुरी वादन:",
+    artist: "किरण बराल",
   },
 } as const;

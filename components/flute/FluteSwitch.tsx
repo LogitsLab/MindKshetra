@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { FluteBars, useFlute, type FluteStatus } from "@/components/flute/FluteProvider";
-import { FLUTE_COPY, FLUTE_LEVELS } from "@/lib/audio/flute";
+import { FLUTE_COPY, FLUTE_CREDIT_URL, FLUTE_LEVELS } from "@/lib/audio/flute";
 
 type Copy = (typeof FLUTE_COPY)["en"] | (typeof FLUTE_COPY)["hi"];
 
@@ -191,6 +191,17 @@ export function FluteSettings() {
       </p>
       <FluteVolume labelId="flute-settings-volume" />
       <p className="t-caption">{c.rule}</p>
+      <p className="t-caption">
+        {c.creditBy}{" "}
+        <a
+          href={FLUTE_CREDIT_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[var(--brass-soft)] underline-offset-2 hover:underline"
+        >
+          {c.artist}
+        </a>
+      </p>
     </div>
   );
 }

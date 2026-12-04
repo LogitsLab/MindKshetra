@@ -17,12 +17,22 @@ and Longgame are not shipped.
 
 ## Background flute
 
-`public/audio/flute/bhupali-alaap.m4a` is the site-wide background flute
-(design: Sound › A). It is an original two-minute alaap in Raag Bhupali over a
-tanpura drone, synthesised for MindKshetra by `scripts/audio/make-flute.py` and
-shared under the project's AGPL-3.0 licence. No third-party recording is used.
+`public/audio/flute/kiran-baral-krishna-theme.m4a` is the site-wide background
+flute (design: Sound › A). It is Kiran Baral's flute cover "Krish Theme ·
+Krishna Theme · Shri Krishna Govinda Hare Murari", the 2:02 clip MindKshetra
+chose, used with his permission (confirmed by the MindKshetra team on
+4 Dec 2026). Kiran Baral: https://www.instagram.com/kiranbaralofficial/
 
-The flute cover linked in the design brief (Kiran Baral, YouTube) is not
-shipped: it is a copyrighted recording and its channel does not permit reuse.
-To use a licensed recording instead, add the file under `public/audio/flute/`,
-point `FLUTE_SRC` in `lib/audio/flute.ts` at it, and credit it here.
+**This recording is not covered by the project's AGPL-3.0 licence.** It is
+used here with the artist's permission; forks and other projects need their
+own permission to use it.
+
+The file is the clip as supplied, encoded to AAC (128 kbps). Its loudness is
+set to match the earlier alaap (−13.4 LUFS), so the Low, Medium and High steps
+sound as they did, and 10 ms and 50 ms fades at its two edges keep the loop
+from clicking. The app plays the same file.
+
+`public/audio/flute/bhupali-alaap.m4a`, the original alaap in Raag Bhupali
+synthesised for MindKshetra by `scripts/audio/make-flute.py` (AGPL-3.0), is
+kept as a spare. To go back to it, point `FLUTE_SRC` in `lib/audio/flute.ts`
+at it.
