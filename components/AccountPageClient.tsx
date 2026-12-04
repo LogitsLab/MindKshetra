@@ -10,8 +10,8 @@ import ImmersiveHero from "@/components/ImmersiveHero";
 import { useLanguage } from "@/components/LanguageProvider";
 import { PracticeMarks } from "@/components/MilestoneMarks";
 import { useProgress } from "@/components/ProgressProvider";
-
-const RETURN_TO_KEY = "mindkshetra-return-to";
+import { markTodaySignInAsked } from "@/components/home/TodaySignInAsk";
+import { AUTH_LANDING_PATH, takeReturnTo } from "@/lib/auth/redirects";
 
 const fieldClass =
   "w-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5 text-sm text-[var(--text)] outline-none transition placeholder:text-[var(--text-muted)]/55 focus:border-[var(--brass)]/55";
@@ -113,19 +113,12 @@ export default function AccountPageClient() {
   }, [t]);
 
   // A flow that sent the user here to sign in (e.g. saving an incognito
-  // chart) leaves an internal path in sessionStorage; bounce back once the
-  // sign-in completes.
+  // chart) remembers its page for this tab. Sign-in itself lands on Today,
+  // which goes back to it; this covers arriving here already signed in.
   useEffect(() => {
     if (!user || user.is_anonymous) return;
-    try {
-      const returnTo = sessionStorage.getItem(RETURN_TO_KEY);
-      if (returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//")) {
-        sessionStorage.removeItem(RETURN_TO_KEY);
-        router.replace(returnTo);
-      }
-    } catch {
-      // sessionStorage unavailable — stay on the account page.
-    }
+    const returnTo = takeReturnTo();
+    if (returnTo) router.replace(returnTo);
   }, [user, router]);
 
   useEffect(() => {
@@ -238,8 +231,16 @@ export default function AccountPageClient() {
     setError(null);
     setBusy("guest");
     const result = await signInAnonymously();
-    if (result.error) setError(result.error);
     setBusy(null);
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    // A guest starts where everyone lands after signing in: Today, or the
+    // page that sent them here. They chose not to sign in, so Today doesn't
+    // ask them again this visit.
+    markTodaySignInAsked();
+    router.push(takeReturnTo() ?? AUTH_LANDING_PATH);
   }
 
   async function onGoogle() {
@@ -1170,14 +1171,6 @@ export default function AccountPageClient() {
               ? t("upgradeAccountBlurb")
               : t("accountSignInBlurb")}
           </p>
-          {continueSlokaId ? (
-            <Link
-              href={`/sloka/${continueSlokaId}`}
-              className="inline-flex min-h-11 items-center bg-[var(--brass)] px-4 py-2.5 text-sm font-medium text-[var(--on-brass)] transition hover:bg-[var(--brass-hover)]"
-            >
-              {t("continueReading")}
-            </Link>
-          ) : null}
         </header>
 
         <div className="relative mt-8 space-y-5">

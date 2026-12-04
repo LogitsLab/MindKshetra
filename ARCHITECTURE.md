@@ -154,6 +154,12 @@ sequenceDiagram
 - **`getSignedInUserId()`** — non-anonymous only (saved members, etc.)  
 - Guests: local progress + anonymous chat; merge endpoints attach data after upgrade  
 - Astrology guests: opaque `chartSessionId` (incognito cache), separate from chat `sessionId`
+- **Where sign-in lands (web):** `/today`. Sign-in links leave `next` off the
+  callback URL so Supabase's redirect allow-list matches `…/auth/callback`
+  exactly; `/auth/callback` then defaults to `/today` (`lib/auth/redirects.ts`).
+  A flow that sends someone to sign in remembers its page for the tab
+  (`rememberReturnTo`), and Today sends them back to it once. `/` is the
+  landing for everyone, signed in or not.
 
 ---
 

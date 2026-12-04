@@ -14,6 +14,7 @@ import {
 import { useLanguage } from "@/components/LanguageProvider";
 import { FluteAsk, type FluteAnswer } from "@/components/flute/FluteAsk";
 import { onOtherAudio, setOwnMedia } from "@/lib/audio/focus";
+import { useModalSlot } from "@/lib/dialog";
 import {
   FLUTE_COPY,
   FLUTE_DEFAULTS,
@@ -117,6 +118,9 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
   const [playing, setPlaying] = useState(false);
   const [note, setNote] = useState(false);
   const [ask, setAsk] = useState(false);
+  // The question waits while another dialog holds the screen (lib/dialog).
+  const askShown = useModalSlot("flute", ask);
+  const askPending = useRef(false);
   const quiet = fluteQuietOn(pathname);
   const shouldPlay = started && !userPaused && !other && !quiet && !hidden;
 
@@ -275,8 +279,10 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
     };
     function go(e: Event) {
       if (done) return;
-      // The flute's own controls decide for themselves.
+      // The flute's own controls decide for themselves, and so does its
+      // question: a tap on another dialog while it waits is not a yes.
       if ((e.target as Element | null)?.closest?.("[data-flute-control]")) return;
+      if (askPending.current) return;
       const a = element();
       ensureGraph();
       const quietHere = fluteQuietOn(window.location.pathname);
@@ -301,6 +307,10 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (started || quiet) setAsk(false);
   }, [started, quiet]);
+
+  useEffect(() => {
+    askPending.current = ask;
+  }, [ask]);
 
   useEffect(() => onOtherAudio(setOther), []);
 
@@ -485,7 +495,7 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
   return (
     <FluteContext.Provider value={api}>
       {children}
-      {ask ? <FluteAsk c={c} onAnswer={answerAsk} /> : null}
+      {askShown ? <FluteAsk c={c} onAnswer={answerAsk} /> : null}
       {note ? (
         <div className="flute-note" role="status" data-flute-control>
           <FluteBars playing />

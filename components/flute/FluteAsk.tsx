@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useId, useRef } from "react";
+import { useId, useRef } from "react";
 import type { FLUTE_COPY } from "@/lib/audio/flute";
+import { useDialogFocus } from "@/lib/dialog";
 
 type Copy = (typeof FLUTE_COPY)["en"] | (typeof FLUTE_COPY)["hi"];
 export type FluteAnswer = "yes" | "no" | "later";
@@ -12,7 +13,8 @@ export type FluteAnswer = "yes" | "no" | "later";
  * visitor taps, so where the flute can't start as the site opens, this asks
  * once: "Begin with the flute" is the tap that starts it, "Begin in silence"
  * turns "Play when I open MindKshetra" off. Escape or a tap outside the card
- * keeps it quiet for this visit only. A centred card from 560 up, a sheet below.
+ * keeps it quiet for this visit only. A centred card from 560 up, a sheet below
+ * (the shared .ask-sheet; it waits for the modal slot, lib/dialog).
  */
 export function FluteAsk({ c, onAnswer }: { c: Copy; onAnswer: (a: FluteAnswer) => void }) {
   const id = useId();
@@ -21,72 +23,37 @@ export function FluteAsk({ c, onAnswer }: { c: Copy; onAnswer: (a: FluteAnswer) 
   const answer = useRef(onAnswer);
   answer.current = onAnswer;
 
-  useEffect(() => {
-    const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const root = document.documentElement;
-    const overflow = root.style.overflow;
-    root.style.overflow = "hidden";
-    yes.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        answer.current("later");
-        return;
-      }
-      if (e.key !== "Tab" || !card.current) return;
-      // Keep the keyboard inside the question while it is open.
-      const buttons = Array.from(card.current.querySelectorAll<HTMLButtonElement>("button"));
-      const first = buttons[0];
-      const last = buttons[buttons.length - 1];
-      if (!first || !last) return;
-      if (!card.current.contains(document.activeElement)) {
-        e.preventDefault();
-        first.focus();
-      } else if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      root.style.overflow = overflow;
-      before?.focus();
-    };
-  }, []);
+  useDialogFocus(card, yes, () => answer.current("later"));
 
   return (
-    <div className="flute-ask" data-flute-control>
+    <div className="ask-sheet" data-flute-control>
       <button
         type="button"
-        className="flute-ask__scrim"
+        className="ask-sheet__scrim"
         aria-label={c.close}
         tabIndex={-1}
         onClick={() => answer.current("later")}
       />
       <div
         ref={card}
-        className="flute-ask__card"
+        className="ask-sheet__card"
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-body`}
       >
-        <span className="flute-ask__handle" aria-hidden="true" />
+        <span className="ask-sheet__handle" aria-hidden="true" />
         <Image src="/brand/mark.png" alt="" width={64} height={47} className="h-[47px] w-16" />
-        <h2 id={`${id}-title`} className="flute-ask__title">
+        <h2 id={`${id}-title`} className="ask-sheet__title">
           {c.askTitle}
         </h2>
-        <p id={`${id}-body`} className="flute-ask__body">
+        <p id={`${id}-body`} className="ask-sheet__body">
           {c.askBody}
         </p>
-        <button ref={yes} type="button" className="btn btn-primary flute-ask__yes" onClick={() => answer.current("yes")}>
+        <button ref={yes} type="button" className="btn btn-primary ask-sheet__yes" onClick={() => answer.current("yes")}>
           {c.askYes}
         </button>
-        <button type="button" className="btn btn-text flute-ask__no" onClick={() => answer.current("no")}>
+        <button type="button" className="btn btn-text ask-sheet__no" onClick={() => answer.current("no")}>
           {c.askNo}
         </button>
       </div>

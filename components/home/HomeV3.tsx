@@ -13,12 +13,13 @@ import { moods } from "@/lib/moods-data";
 import { cityQuery, rahuKaal, usePanchangCity, wallClock } from "@/lib/panchang-city";
 
 /**
- * "/" in design v3 (rows W1–W2).
- * Signed out: the Landing — Krishna in the glade beside the headline, today's
- * verse with today's sky, four ways in, dāna and the app.
- * Signed in: Today — today's verse first, then today's practice with your
- * journeys and feelings; the day (greeting, sun, moon and sky, said once)
- * heads the rail.
+ * Design v3, rows W1–W2.
+ * "/" — the Landing, for everyone, signed in or not: Krishna in the glade
+ * beside the headline, today's verse with today's sky, four ways in, dāna
+ * and the app. The wordmark in the header is its tab.
+ * "/today" — Today (TodayView, app/today): today's verse first, then today's
+ * practice with your journeys and feelings; the day (greeting, sun, moon and
+ * sky, said once) heads the rail. Sign-in lands there.
  */
 
 export type Day = {
@@ -60,14 +61,12 @@ export function useDay() {
 }
 
 export default function HomeV3({ featured }: { featured: FeaturedVerse }) {
-  const { user } = useAuth();
-  const signedIn = Boolean(user && !(user as { is_anonymous?: boolean }).is_anonymous);
-  return signedIn ? <TodayView featured={featured} /> : <LandingView featured={featured} />;
+  return <LandingView featured={featured} />;
 }
 
 /* ------------------------------------------------------------------ Today */
 
-function TodayView({ featured }: { featured: FeaturedVerse }) {
+export function TodayView({ featured }: { featured: FeaturedVerse }) {
   const { lang } = useLanguage();
   const { user } = useAuth();
   const hi = lang === "hi";
@@ -327,8 +326,10 @@ export function SkyCard({ day, cityName }: { day: Day | null; cityName: string }
 
 function LandingView({ featured }: { featured: FeaturedVerse }) {
   const { lang } = useLanguage();
+  const { user, loading } = useAuth();
   const hi = lang === "hi";
   const tr = (en: string, h: string) => (hi ? h : en);
+  const signedIn = Boolean(user && !(user as { is_anonymous?: boolean }).is_anonymous);
   const { day, city } = useDay();
   const ways = [
     { href: "/explore", img: "/images/web/explore-1x1.jpg", title: tr("The Gita", "गीता"), body: tr("701 verses in Sanskrit, Hindi and English, with words, meaning and commentary.", "संस्कृत, हिंदी और अंग्रेज़ी में 701 श्लोक, शब्दार्थ, अर्थ और टीका के साथ।") },
@@ -362,8 +363,13 @@ function LandingView({ featured }: { featured: FeaturedVerse }) {
               <Link href="/verse-of-the-day" className="btn btn-primary">
                 {tr("Read today’s verse", "आज का श्लोक पढ़ें")}
               </Link>
-              <Link href="/account" className="inline-flex min-h-11 items-center gap-1.5 text-[14px] font-semibold text-[var(--on-painting-brass)] no-underline">
-                {tr("Sign in or create an account", "साइन इन करें या खाता बनाएँ")}
+              {/* Signed in, the way on is your Today; otherwise, signing in.
+                  Hidden until the session is known, so neither flashes. */}
+              <Link
+                href={signedIn ? "/today" : "/account"}
+                className={`inline-flex min-h-11 items-center gap-1.5 text-[14px] font-semibold text-[var(--on-painting-brass)] no-underline${loading ? " invisible" : ""}`}
+              >
+                {signedIn ? tr("Go to Today", "आज के पेज पर जाएँ") : tr("Sign in or create an account", "साइन इन करें या खाता बनाएँ")}
                 <Icon name="chevronRight" size={16} />
               </Link>
             </div>

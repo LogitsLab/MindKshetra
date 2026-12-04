@@ -15,6 +15,8 @@ import FluteSwitch from "@/components/flute/FluteSwitch";
  *
  * Desktop (≥1024): 76 high — lotus wordmark, the five sections (the active one
  * underlined in brass), search, the language link, and You (avatar) or Sign in.
+ * The wordmark is the home tab: "/" is the landing for everyone, underlined
+ * like a section while you're on it. Today is its own page, /today.
  * Phone and tablet: a 56-high header (wordmark, language switch, menu) plus
  * the five-tab bar at the bottom, like the app.
  *
@@ -35,7 +37,7 @@ type Section = {
 };
 
 export const SECTIONS: Section[] = [
-  { key: "today", href: "/", en: "Today", hi: "आज", icon: "sunrise", match: ["/", "/welcome"] },
+  { key: "today", href: "/today", en: "Today", hi: "आज", icon: "sunrise", match: ["/today"] },
   {
     key: "gita",
     href: "/explore",
@@ -65,11 +67,14 @@ export const SECTIONS: Section[] = [
 
 export function activeSection(pathname: string): Section["key"] | null {
   for (const s of SECTIONS) {
-    if (s.href === "/" ? pathname === "/" || pathname.startsWith("/welcome") : s.match.some((m) => pathname === m || pathname.startsWith(`${m}/`))) {
-      return s.key;
-    }
+    if (s.match.some((m) => pathname === m || pathname.startsWith(`${m}/`))) return s.key;
   }
   return null;
+}
+
+/** "/" and its first-visit invite belong to the wordmark, the home tab. */
+export function isHomePath(pathname: string): boolean {
+  return pathname === "/" || pathname === "/welcome" || pathname.startsWith("/welcome/");
 }
 
 function useInitial(): { initial: string | null } {
@@ -120,7 +125,8 @@ export default function Nav() {
         <div className="v3-header__inner">
           <Link
             href="/"
-            aria-label="MindKshetra"
+            aria-label={hi ? "MindKshetra मुखपृष्ठ" : "MindKshetra home"}
+            aria-current={isHomePath(pathname) ? "page" : undefined}
             className="v3-wordmark inline-flex shrink-0 items-center gap-2.5 text-[var(--text)] no-underline"
           >
             <Image src="/brand/mark.png" alt="" width={30} height={22} priority className="h-[22px] w-[30px]" />
