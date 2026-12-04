@@ -70,8 +70,8 @@ export async function PUT(request: NextRequest) {
   const supabase = await createClient();
 
   // A request that omits isPublic must keep the stored value — defaulting to
-  // true here would silently re-publicize a hidden profile. True only when
-  // no row exists yet.
+  // true here would silently re-publicize a hidden profile. A new profile
+  // starts hidden: being shown on the field is opt-in.
   const { data: existing, error: existingError } = await supabase
     .from("public_profiles")
     .select("is_public")
@@ -86,7 +86,7 @@ export async function PUT(request: NextRequest) {
   const isPublic =
     typeof body.isPublic === "boolean"
       ? body.isPublic
-      : existing?.is_public ?? true;
+      : existing?.is_public ?? false;
 
   const { data, error } = await supabase
     .from("public_profiles")

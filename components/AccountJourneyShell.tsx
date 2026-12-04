@@ -18,8 +18,8 @@ export default function AccountJourneyShell({
   const pathname = usePathname();
 
   return (
-    <div className="grid min-h-[calc(100dvh-8rem)] overflow-hidden border border-[var(--line)] bg-[rgba(7,9,15,.52)] md:grid-cols-[15.5rem_minmax(0,1fr)]">
-      <aside className="border-b border-[var(--hairline)] bg-[rgba(14,20,32,.84)] p-4 md:border-b-0 md:border-r md:border-[var(--hairline)] md:p-6">
+    <div className="grid min-h-[calc(100dvh-8rem)] overflow-hidden border border-[var(--line)] bg-[var(--journey-bg)] md:grid-cols-[15.5rem_minmax(0,1fr)]">
+      <aside className="border-b border-[var(--hairline)] bg-[var(--journey-side)] p-4 md:border-b-0 md:border-r md:border-[var(--hairline)] md:p-6">
         <div className="border-b border-[var(--hairline)] pb-6">
           <p className="font-display text-xl text-[var(--brass-soft)]">
             Your Journey
@@ -39,8 +39,8 @@ export default function AccountJourneyShell({
                 href={link.href}
                 className={`flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm transition ${
                   active
-                    ? "border border-[var(--line)] bg-[rgba(201,162,39,.1)] text-[var(--brass-soft)]"
-                    : "border border-transparent text-[var(--text-muted)] hover:bg-white/[.04] hover:text-[var(--text)]"
+                    ? "border border-[var(--line)] bg-[var(--brass-tint)] text-[var(--brass-soft)]"
+                    : "border border-transparent text-[var(--text-muted)] hover:bg-[var(--hairline)] hover:text-[var(--text)]"
                 }`}
               >
                 <span aria-hidden>{link.icon}</span>

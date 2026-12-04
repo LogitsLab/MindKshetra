@@ -6,11 +6,12 @@ import { CHAT_SESSION_KEY } from "@/components/AuthProvider";
 import { Icon } from "@/components/Icon";
 import { useLanguage } from "@/components/LanguageProvider";
 import { AppearanceControl } from "@/components/ThemeProvider";
+import { FluteSettings } from "@/components/flute/FluteSwitch";
 import { usePanchangCity } from "@/lib/panchang-city";
 
 /**
- * Settings groups (design v3, You · Settings): Language, Appearance, Panchang
- * city and, when signed in, Delete all conversations. Authored in English and
+ * Settings groups (design v3, You · Settings): Language, Appearance, Sound
+ * (the background flute), Panchang city and, when signed in, Delete all conversations. Authored in English and
  * Hindi together.
  */
 export default function AccountSettings({ signedIn }: { signedIn: boolean }) {
@@ -69,6 +70,8 @@ export default function AccountSettings({ signedIn }: { signedIn: boolean }) {
           {tr("System follows your device: night after dark, morning paper by day.", "सिस्टम आपके डिवाइस के साथ चलता है: अँधेरे में रात, दिन में सुबह का कागज़।")}
         </p>
       </div>
+
+      <FluteSettings />
 
       <div className="space-y-3">
         <h3 className="t-label">{tr("Practice", "अभ्यास")}</h3>

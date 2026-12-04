@@ -51,6 +51,7 @@
   --media-scrim-soft: rgba(7, 9, 15, 0.2);
   /* Extra v3 values (handoff §1). */
   --raised: #16222a;
+  --sheet: #121c23;
   --brass-tint: rgba(201, 162, 39, 0.14);
   --brass-outline: rgba(201, 162, 39, 0.4);
   --teal-tint: rgba(86, 160, 142, 0.16);
@@ -63,8 +64,18 @@
   --session: #07090f;
   --brass-gradient: linear-gradient(180deg, #d8b33c 0%, #c9a227 52%, #bf981f 100%);
   --brass-shadow: 0 8px 22px rgba(201, 162, 39, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  --badge-disc: rgba(18, 28, 35, 0.97);
-  --badge-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  /* Ask Madhav launcher (D3): the card it opens and the shadow under both. */
+  --ask-card: #16222a;
+  --badge-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+  /* The flute's panel and first-play note (design: Sound › A). */
+  --flute-panel: #121c23;
+  --flute-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  /* Vertical rhythm: a quiet band for alternate sections, a deeper footer. */
+  --band: #0c1418;
+  --footer-bg: #0f1a20;
+  /* Account "Your journey" shell: the panel and its sidebar. */
+  --journey-bg: rgba(7, 9, 15, 0.52);
+  --journey-side: rgba(14, 20, 32, 0.84);
 }
 
 /* Morning paper: warm ivory ground, ink text, brass deepened for contrast. */
@@ -106,6 +117,7 @@
   --media-scrim-mid: rgba(7, 9, 15, 0.45);
   --media-scrim-soft: rgba(7, 9, 15, 0.2);
   --raised: #efe7d7;
+  --sheet: #fffcf7;
   --brass-tint: rgba(201, 162, 39, 0.17);
   --brass-outline: rgba(138, 100, 16, 0.42);
   --teal-tint: rgba(44, 107, 95, 0.1);
@@ -119,8 +131,14 @@
   --session: #ebe3d3;
   --brass-gradient: linear-gradient(180deg, #d8b33c 0%, #c9a227 52%, #bf981f 100%);
   --brass-shadow: 0 6px 16px rgba(138, 100, 16, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  --badge-disc: rgba(255, 253, 249, 0.98);
-  --badge-shadow: 0 10px 26px rgba(74, 56, 24, 0.18);
+  --ask-card: #fffcf7;
+  --badge-shadow: 0 10px 26px rgba(74, 56, 24, 0.2);
+  --flute-panel: #fffcf7;
+  --flute-shadow: 0 18px 48px rgba(74, 56, 24, 0.18);
+  --band: #eee5d4;
+  --footer-bg: #e6dbc4;
+  --journey-bg: rgba(255, 252, 247, 0.6);
+  --journey-side: #efe7d7;
 }
 
 /*
@@ -1217,6 +1235,13 @@ html[lang="hi"] [class*="uppercase"] {
 /* Meditation hub + player — sit field, not a syllabus dump. */
 .med-hub__hero {
   min-height: 22rem;
+  /* Paintings stay dark in both themes, so the words on them keep the night
+     inks. Without this, morning paper's deep brass (#7a580c) and ink text
+     landed on a near-black scrim. */
+  --brass-soft: var(--on-painting-brass);
+  --text: var(--on-media);
+  --text-soft: var(--on-media-muted);
+  --text-muted: var(--on-media-muted);
 }
 
 .med-hub__hero-scrim {
@@ -1496,6 +1521,17 @@ button[class~="bg-[var(--brass)]"]:disabled {
   .v3-page {
     width: calc(100% - 40px);
   }
+}
+
+/* A full-width tinted band behind a section inside .v3-page, so alternate
+   sections read as separate without leaving the content column. The shadow
+   paints the colour out to both window edges; the clip keeps it from bleeding
+   above or below. */
+.v3-band {
+  padding-block: 56px 64px;
+  background: var(--band);
+  box-shadow: 0 0 0 100vmax var(--band);
+  clip-path: inset(0 -100vmax);
 }
 
 @layer components {
@@ -1892,7 +1928,7 @@ html[lang="hi"] .t-label { line-height: 22px; }
   margin: 0 auto;
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 20px;
 }
 .v3-nav a {
   display: inline-flex;
@@ -1916,6 +1952,9 @@ html[lang="hi"] .t-label { line-height: 22px; }
   align-items: center;
   gap: 10px;
   width: 240px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
   height: 44px;
   padding: 0 16px;
   border-radius: 22px;
@@ -1927,6 +1966,43 @@ html[lang="hi"] .t-label { line-height: 22px; }
 }
 .v3-search:hover {
   color: var(--text-soft);
+}
+/* The sections never give up width; only search narrows, and its words end
+   in an ellipsis rather than a hard cut if it ever runs short. */
+.v3-nav {
+  flex: none;
+}
+.v3-search__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Desktop up to 1279px: the five sections, the flute switch, language,
+   light/dark and You only fit when search folds to its icon (its name stays
+   for screen readers) and the parts sit a little closer. Checked at every
+   width from 1024 to 1440, in both languages. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .v3-header__inner {
+    gap: 14px;
+  }
+  .v3-nav a {
+    padding: 0 10px;
+  }
+  .v3-search {
+    flex: none;
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .v3-search__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 .v3-tabbar {
   display: none;
@@ -1992,44 +2068,513 @@ html[lang="hi"] .t-label { line-height: 22px; }
   }
 }
 
-/* ---------------- Ask Madhav badge --------------------------------------- */
+/* ---------------- Light/dark switch (header) ----------------------------- */
+.theme-switch {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.theme-switch__track {
+  position: relative;
+  display: block;
+  width: 52px;
+  height: 32px;
+  border-radius: 16px;
+  background: var(--track);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.theme-switch__knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--segment-on);
+  color: var(--brass-soft);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 200ms ease;
+}
+[data-theme="light"] .theme-switch__knob {
+  transform: translateX(20px);
+}
+.theme-switch__sun,
+[data-theme="light"] .theme-switch__moon {
+  display: none;
+}
+[data-theme="light"] .theme-switch__sun {
+  display: block;
+}
+.theme-switch:hover .theme-switch__track {
+  box-shadow: inset 0 0 0 1px var(--brass-outline);
+}
+.theme-switch:focus-visible {
+  outline: none;
+}
+.theme-switch:focus-visible .theme-switch__track {
+  outline: 2px solid var(--brass-soft);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-switch__knob {
+    transition: none;
+  }
+}
+/* Narrow phones: the header has room for the wordmark, language and menu
+   only; the menu carries System · Light · Dark instead. */
+@media (max-width: 479px) {
+  .v3-header .theme-switch {
+    display: none;
+  }
+}
+
+/* ---------------- Background flute (design: Sound › A) ------------------- */
+.flute-switch {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.flute-switch__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.flute-switch__btn[data-on="true"] {
+  box-shadow: inset 0 0 0 1px var(--brass-outline);
+  color: var(--brass-soft);
+}
+.flute-switch__btn:hover {
+  box-shadow: inset 0 0 0 1px var(--brass-outline);
+}
+.flute-switch__btn:focus-visible {
+  outline: 2px solid var(--brass-soft);
+  outline-offset: 2px;
+}
+.flute-bars rect {
+  fill: currentColor;
+}
+.flute-bars--on rect {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flute-eq 1.8s ease-in-out infinite;
+}
+.flute-bars--on rect:nth-child(2) {
+  animation-delay: -0.6s;
+}
+.flute-bars--on rect:nth-child(3) {
+  animation-delay: -1.2s;
+}
+@keyframes flute-eq {
+  0%,
+  100% {
+    transform: scaleY(0.42);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.flute-panel {
+  position: absolute;
+  top: 58px;
+  right: -14px;
+  z-index: 45;
+  width: 340px;
+  padding: 18px 18px 16px;
+  border-radius: 22px;
+  background: var(--flute-panel);
+  box-shadow: 0 0 0 1px var(--line), var(--flute-shadow);
+  text-align: left;
+}
+.flute-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.flute-panel__icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background: var(--brass-tint);
+  color: var(--brass-soft);
+}
+.flute-panel__title {
+  flex: 1;
+  min-width: 0;
+}
+.flute-panel__name {
+  margin: 0;
+  font: 600 16px/22px var(--font-body), var(--font-devanagari), sans-serif;
+  color: var(--text);
+}
+.flute-panel__status {
+  margin: 2px 0 0;
+  font: 400 13px/18px var(--font-body), var(--font-devanagari), sans-serif;
+  color: var(--text-muted);
+}
+.flute-panel__play {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--segment-on);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--text);
+  font: 600 14px/20px var(--font-body), var(--font-devanagari), sans-serif;
+  cursor: pointer;
+}
+.flute-panel__play:focus-visible,
+.flute-toggle:focus-visible,
+.flute-note button:focus-visible {
+  outline: 2px solid var(--brass-soft);
+  outline-offset: 2px;
+}
+.flute-panel__label {
+  margin: 16px 0 8px;
+  font: 600 13px/18px var(--font-body), var(--font-devanagari), sans-serif;
+  color: var(--text-soft);
+}
+.flute-panel__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 8px;
+}
+.flute-panel__row p {
+  flex: 1;
+  margin: 0;
+  font: 400 15px/22px var(--font-body), var(--font-devanagari), sans-serif;
+  color: var(--text-soft);
+}
+.flute-panel__rule {
+  margin: 10px 0 0;
+  font: 400 13px/18px var(--font-body), var(--font-devanagari), sans-serif;
+  color: var(--text-muted);
+}
+
+/* "Play when I open MindKshetra": a 52 × 32 switch. */
+.flute-toggle {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 32px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--track);
+  box-shadow: inset 0 0 0 1px var(--line);
+  cursor: pointer;
+}
+.flute-toggle > span {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--text-muted);
+  transition: transform 200ms ease;
+}
+.flute-toggle[aria-checked="true"] {
+  background: var(--brass);
+  box-shadow: none;
+}
+.flute-toggle[aria-checked="true"] > span {
+  background: var(--void);
+  transform: translateX(20px);
+}
+[data-theme="light"] .flute-toggle[aria-checked="true"] > span {
+  background: var(--on-brass);
+}
+
+/* Settings › Sound */
+.flute-setting {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* The first time it plays: a note under the header, with Pause. */
+/* Flute · a first visit's question (design: Sound › C): a centred card from
+   560 up, a sheet below. Above the header (40) and the note and badge (45). */
+.flute-ask {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.flute-ask__scrim {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: var(--scrim);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  cursor: default;
+}
+.flute-ask__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 460px;
+  padding: 36px 36px 22px;
+  border-radius: 28px;
+  background: var(--sheet);
+  box-shadow: 0 0 0 1px var(--line), var(--flute-shadow);
+  text-align: center;
+  animation: flute-ask-in 0.3s ease both;
+}
+.flute-ask__card:focus {
+  outline: none;
+}
+.flute-ask__handle {
+  display: none;
+}
+.flute-ask__title {
+  margin: 18px 0 0;
+  font: 600 28px/36px var(--font-display), var(--font-devanagari), Georgia, serif;
+  letter-spacing: -0.2px;
+  color: var(--text);
+}
+html[lang="hi"] .flute-ask__title {
+  line-height: 42px;
+  letter-spacing: 0;
+}
+.flute-ask__body {
+  max-width: 360px;
+  margin: 10px 0 0;
+  font: 400 16px/24px var(--font-body), var(--font-devanagari), sans-serif;
+  color: var(--text-soft);
+}
+html[lang="hi"] .flute-ask__body {
+  line-height: 28px;
+}
+.flute-ask__yes {
+  align-self: stretch;
+  margin-top: 24px;
+}
+.flute-ask__no {
+  margin-top: 6px;
+  padding: 0 12px;
+}
+.flute-ask__yes:focus-visible,
+.flute-ask__no:focus-visible {
+  outline: 2px solid var(--brass-soft);
+  outline-offset: 3px;
+}
+@keyframes flute-ask-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 559px) {
+  .flute-ask {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .flute-ask__card {
+    max-width: none;
+    padding: 10px 20px calc(28px + env(safe-area-inset-bottom));
+    border-radius: 28px 28px 0 0;
+    box-shadow: 0 -1px 0 var(--line), var(--flute-shadow);
+  }
+  .flute-ask__handle {
+    display: block;
+    width: 40px;
+    height: 5px;
+    margin: 0 auto 18px;
+    border-radius: 3px;
+    background: var(--line);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flute-ask__card {
+    animation: none;
+  }
+}
+
+.flute-note {
+  position: fixed;
+  top: 88px;
+  right: max(24px, calc((100vw - 1200px) / 2));
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 340px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 22px;
+  background: var(--nav-bg);
+  box-shadow: 0 0 0 1px var(--line), var(--flute-shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--brass-soft);
+}
+.flute-note p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: 600 14px/20px var(--font-body), var(--font-devanagari), sans-serif;
+  color: var(--text);
+}
+.flute-note button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  color: var(--brass-soft);
+  font: 600 14px/20px var(--font-body), var(--font-devanagari), sans-serif;
+  cursor: pointer;
+}
+@media (max-width: 1023px) {
+  .flute-note {
+    top: 64px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}
+/* Phone header (design: Sound › A, phone web): wordmark 17, gap 6, so the
+   flute switch, the language and the menu all fit, in both languages (Hindi
+   pages carry the wider "English" link). Up to 559px: the light/dark switch
+   joins them from 480. Checked at every width from 320 to 1023. */
+@media (max-width: 559px) {
+  .v3-header__inner {
+    gap: 6px;
+    width: 100%;
+    padding: 0 8px 0 16px;
+  }
+  .v3-wordmark img {
+    width: 23px !important;
+    height: 17px !important;
+  }
+  .v3-wordmark span {
+    font-size: 17px !important;
+  }
+}
+@media (max-width: 399px) {
+  .v3-header .v3-header__lang {
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+}
+@media (max-width: 379px) {
+  .v3-header .v3-header__lang svg {
+    display: none;
+  }
+}
+/* The narrowest phones show the lotus alone (the link keeps its name). */
+@media (max-width: 359px) {
+  .v3-wordmark span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flute-bars--on rect {
+    animation: none;
+  }
+  .flute-toggle > span {
+    transition: none;
+  }
+}
+
+/* ---------------- Ask Madhav launcher (design D3) ------------------------ */
 .ask-madhav {
   position: fixed;
   right: 32px;
   bottom: 32px;
   z-index: 45;
+  width: 60px;
+  height: 60px;
+}
+/* The phone menu is a sheet of its own; the launcher steps aside under it. */
+body:has(#mobile-menu) .ask-madhav {
+  display: none;
+}
+/* The circle: Madhav's portrait in a brass ring with a gap of page colour. */
+.ask-madhav__circle {
+  position: relative;
   display: block;
-  width: 76px;
-  height: 76px;
-  border-radius: 38px;
-  background: var(--badge-disc);
-  box-shadow: inset 0 0 0 1.5px var(--brass), var(--badge-shadow);
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--void), 0 0 0 4.5px var(--brass), var(--badge-shadow);
   text-decoration: none;
 }
-.ask-madhav:focus-visible {
+.ask-madhav__circle:focus-visible {
   outline: 2px solid var(--brass-soft);
-  outline-offset: 4px;
+  outline-offset: 7px;
 }
 .ask-madhav__portrait {
-  position: absolute;
-  left: 20px;
-  top: 13px;
-  width: 36px;
-  height: 36px;
-  border-radius: 18px;
+  display: block;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
   object-fit: cover;
-  box-shadow: 0 0 0 1.5px var(--brass-soft);
 }
-.ask-madhav__arc {
+/* A small brass chat mark: this is a button, not an avatar. */
+.ask-madhav__badge {
   position: absolute;
-  inset: 0;
-  overflow: visible;
-  pointer-events: none;
+  left: -5px;
+  top: -5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--brass);
+  color: var(--on-brass);
+  box-shadow: 0 0 0 2px var(--void);
 }
-.ask-madhav[data-replying="true"]::before {
+.ask-madhav__circle[data-replying="true"]::before {
   content: "";
   position: absolute;
-  inset: -7px;
+  inset: -10px;
   border-radius: 50%;
   background: var(--brass-tint);
   z-index: -1;
@@ -2044,14 +2589,170 @@ html[lang="hi"] .t-label { line-height: 22px; }
     transform: scale(1.08);
   }
 }
+
+/* The card: a greeting, two starters and a question box, pointing at the
+   circle. */
+.ask-madhav__card {
+  position: absolute;
+  right: -4px;
+  bottom: 76px;
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 12px 12px 12px 16px;
+  border-radius: 18px;
+  background: var(--ask-card);
+  border: 1px solid var(--line);
+  box-shadow: var(--badge-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: ask-card-in 180ms ease-out;
+}
+@keyframes ask-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.ask-madhav__tail {
+  position: absolute;
+  right: 29px;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  background: var(--ask-card);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  transform: rotate(45deg);
+}
+.ask-madhav__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.ask-madhav__greet {
+  flex: 1;
+  min-width: 0;
+}
+.ask-madhav__hello {
+  margin: 0;
+  font: 600 15px/22px var(--font-body), var(--font-devanagari), sans-serif;
+  color: var(--text);
+}
+.ask-madhav__sub {
+  margin: 0;
+  font: 400 14px/20px var(--font-body), var(--font-devanagari), sans-serif;
+  color: var(--text-muted);
+}
+.ask-madhav__close {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.ask-madhav__close:hover {
+  color: var(--text);
+  background: var(--hairline);
+}
+.ask-madhav__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ask-madhav__chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 19px;
+  background: var(--brass-tint);
+  color: var(--brass-soft);
+  font: 600 14px/18px var(--font-body), var(--font-devanagari), sans-serif;
+  text-decoration: none;
+}
+.ask-madhav__chip:hover {
+  box-shadow: inset 0 0 0 1px var(--brass-outline);
+}
+/* 44px tap areas on the small controls. */
+.ask-madhav__chip::after,
+.ask-madhav__close::after {
+  content: "";
+  position: absolute;
+  inset: -4px -2px;
+}
+.ask-madhav__field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 46px;
+  box-sizing: border-box;
+  padding: 3px 3px 3px 14px;
+  border-radius: 23px;
+  background: var(--void);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.ask-madhav__field:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--brass-soft);
+}
+.ask-madhav__field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: 400 15px/20px var(--font-body), var(--font-devanagari), sans-serif;
+  color: var(--text);
+}
+.ask-madhav__field input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+.ask-madhav__field button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--brass);
+  color: var(--on-brass);
+  cursor: pointer;
+}
+.ask-madhav__field button:disabled {
+  background: var(--brass-tint);
+  color: var(--brass-soft);
+  cursor: default;
+}
+.ask-madhav__close:focus-visible,
+.ask-madhav__chip:focus-visible,
+.ask-madhav__field button:focus-visible {
+  outline: 2px solid var(--brass-soft);
+  outline-offset: 2px;
+}
 @media (max-width: 1023px) {
   .ask-madhav {
     right: 16px;
-    bottom: calc(76px + 14px + env(safe-area-inset-bottom));
+    bottom: calc(62px + 18px + env(safe-area-inset-bottom));
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ask-madhav[data-replying="true"]::before {
+  .ask-madhav__circle[data-replying="true"]::before,
+  .ask-madhav__card {
     animation: none;
   }
 }
@@ -2059,7 +2760,11 @@ html[lang="hi"] .t-label { line-height: 22px; }
 /* ---------------- Footer -------------------------------------------------- */
 .v3-footer {
   margin-top: 96px;
-  box-shadow: inset 0 1px 0 var(--hairline);
+  background: var(--footer-bg);
+}
+/* The deeper paper footer needs a deeper caption ink to keep 4.5:1. */
+[data-theme="light"] .v3-footer {
+  --text-muted: #545e68;
 }
 .v3-footer__inner {
   width: min(1200px, calc(100% - 48px));

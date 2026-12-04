@@ -7,6 +7,8 @@ import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { Icon, type IconName } from "@/components/Icon";
+import { AppearanceControl, ThemeSwitch } from "@/components/ThemeProvider";
+import FluteSwitch from "@/components/flute/FluteSwitch";
 
 /**
  * Design v3 site header.
@@ -16,7 +18,10 @@ import { Icon, type IconName } from "@/components/Icon";
  * Phone and tablet: a 56-high header (wordmark, language switch, menu) plus
  * the five-tab bar at the bottom, like the app.
  *
+ * The background flute's switch sits after search (design: Sound › A).
  * The language link keeps you on the same page in the other language.
+ * The light/dark switch sits beside it; on the narrowest phones it moves into
+ * the menu (System · Light · Dark) so the header never overflows.
  */
 
 type Section = {
@@ -116,7 +121,7 @@ export default function Nav() {
           <Link
             href="/"
             aria-label="MindKshetra"
-            className="inline-flex shrink-0 items-center gap-2.5 text-[var(--text)] no-underline"
+            className="v3-wordmark inline-flex shrink-0 items-center gap-2.5 text-[var(--text)] no-underline"
           >
             <Image src="/brand/mark.png" alt="" width={30} height={22} priority className="h-[22px] w-[30px]" />
             <span className="font-display text-[22px] font-semibold leading-none">MindKshetra</span>
@@ -144,19 +149,23 @@ export default function Nav() {
 
           <Link href="/explore?focus=search" className="v3-search">
             <Icon name="search" size={18} />
-            {hi ? "गीता में खोजें" : "Search the Gita"}
+            <span className="v3-search__label">{hi ? "गीता में खोजें" : "Search the Gita"}</span>
           </Link>
+
+          <FluteSwitch />
 
           <button
             type="button"
             lang={hi ? "en" : "hi"}
             onClick={() => setLang(hi ? "en" : "hi")}
-            className="inline-flex min-h-11 items-center gap-1.5 px-1.5 text-[14px] font-semibold text-[var(--text-soft)] hover:text-[var(--text)]"
+            className="v3-header__lang inline-flex min-h-11 shrink-0 items-center gap-1.5 px-1.5 text-[14px] font-semibold text-[var(--text-soft)] hover:text-[var(--text)]"
             aria-label={hi ? "Read this page in English" : "यह पेज हिंदी में पढ़ें"}
           >
             <Icon name="globe" size={18} />
             {otherLang}
           </button>
+
+          <ThemeSwitch lang={lang} />
 
           <span className="v3-header__you">
             {initial ? (
@@ -173,7 +182,7 @@ export default function Nav() {
           <button
             type="button"
             onClick={() => setMenuOpen((o) => !o)}
-            className="v3-header__menu inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text)]"
+            className="v3-header__menu inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--text)]"
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             aria-label={menuOpen ? (hi ? "मेनू बंद करें" : "Close menu") : hi ? "मेनू खोलें" : "Open menu"}
@@ -189,6 +198,10 @@ export default function Nav() {
                 <Icon name="search" size={18} />
                 <span className="text-[var(--text-muted)]">{hi ? "गीता में खोजें" : "Search the Gita"}</span>
               </Link>
+              <div className="mb-5 space-y-2">
+                <p className="t-label">{hi ? "रूप-रंग" : "Appearance"}</p>
+                <AppearanceControl lang={lang} />
+              </div>
               <div className="list-group">
                 <MenuRow href="/account" icon="user" label={initial ? (hi ? "आप" : "You") : hi ? "साइन इन" : "Sign in"} />
                 <MenuRow href="/favorites" icon="bookmark" label={hi ? "सहेजे श्लोक" : "Saved verses"} />

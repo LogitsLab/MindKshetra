@@ -205,7 +205,7 @@ export default function PersonalizePage() {
                   className={`rounded border px-3 py-3 text-sm transition ${
                     goals.includes(goal.id)
                       ? "border-[var(--brass)] bg-[var(--brass)]/[.09] text-[var(--brass-soft)]"
-                      : "border-[var(--line)] text-[var(--text-soft)] hover:bg-white/[.03]"
+                      : "border-[var(--line)] text-[var(--text-soft)] hover:bg-[var(--hairline)]"
                   }`}
                 >
                   {goal[L]}
@@ -227,7 +227,7 @@ export default function PersonalizePage() {
                   className={`relative min-h-28 overflow-hidden rounded-lg border p-4 font-display text-lg transition ${
                     inspirations.includes(item.id)
                       ? "border-[var(--brass)] bg-[var(--brass)]/[.1] text-[var(--brass-soft)]"
-                      : "border-[var(--line)] bg-white/[.025] text-[var(--text-soft)]"
+                      : "border-[var(--line)] bg-[var(--watermark)] text-[var(--text-soft)]"
                   }`}
                 >
                   <span className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(201,162,39,.15),transparent_65%)]" />
