@@ -1,14 +1,9 @@
 import type { Metadata } from "next";
 import HomeV3 from "@/components/home/HomeV3";
-import {
-  type FeaturedVerse,
-} from "@/components/HomePageClient";
 import JsonLd from "@/components/JsonLd";
-import { getVerseOfTheDaySelection } from "@/lib/day-seed";
+import { getFeaturedVerse } from "@/lib/featured-verse";
 import { pageMetadata, SCHEMA_IDS, SITE_NAME } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
-import { formatVerseRef, getSlokaByRef } from "@/lib/slokas";
-import { splitVerseLines } from "@/lib/verseDisplay";
 
 // force-static: nothing on this page is per-user (progress and favorites are
 // client bridges). Without it the content layer's no-store fetches kept the
@@ -81,43 +76,11 @@ function homeGraph() {
   ];
 }
 
-async function toFeatured(offsetDays: number): Promise<FeaturedVerse | null> {
-  const when = new Date(Date.now() + offsetDays * 86_400_000);
-  const selection = await getVerseOfTheDaySelection(when);
-  const sloka =
-    selection?.sloka ?? (offsetDays === 0 ? await getSlokaByRef(2, 47) : null);
-  if (!sloka) return null;
-
-  return {
-    id: sloka.id,
-    chapter: sloka.chapter,
-    verseNumber: sloka.verse_number,
-    ref: formatVerseRef(sloka),
-    sanskritLines: splitVerseLines(sloka.sanskrit_devanagari).slice(0, 2),
-    english: sloka.english_translation,
-    hindi: sloka.hindi_translation,
-    nakshatra: selection?.nakshatra?.name ?? null,
-  };
-}
-
 export default async function HomePage() {
-  const featuredVerses: FeaturedVerse[] = [];
-  const seen = new Set<number>();
-  const candidates = await Promise.all([0, -1, -2].map(toFeatured));
-  for (const verse of candidates) {
-    if (!verse || seen.has(verse.id)) continue;
-    seen.add(verse.id);
-    featuredVerses.push(verse);
-  }
-
-  if (!featuredVerses[0]) {
-    throw new Error("Featured verse missing from dataset");
-  }
-
   return (
     <>
       <JsonLd graph={homeGraph()} />
-      <HomeV3 featured={featuredVerses[0]} />
+      <HomeV3 featured={await getFeaturedVerse()} />
     </>
   );
 }

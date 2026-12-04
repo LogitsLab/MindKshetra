@@ -9,6 +9,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { Icon, type IconName } from "@/components/Icon";
 import { SkyCard, useDay } from "@/components/home/HomeV3";
+import { rememberReturnTo } from "@/lib/auth/redirects";
 import { rahuKaal } from "@/lib/panchang-city";
 import type { ChartPayload } from "@/lib/astrology/types";
 
@@ -17,7 +18,6 @@ const useIsomorphicLayoutEffect =
 
 const SESSION_KEY = "mindkshetra-astro-incognito";
 const PENDING_SAVE_KEY = "mindkshetra-astro-pending-save";
-const RETURN_TO_KEY = "mindkshetra-return-to";
 
 /**
  * sessionStorage shape. The field stays `sessionId` deliberately: renaming it
@@ -197,7 +197,7 @@ export default function AstrologyLanding() {
     };
     if (!signedIn) {
       sessionStorage.setItem(PENDING_SAVE_KEY, JSON.stringify(payload));
-      sessionStorage.setItem(RETURN_TO_KEY, "/astrology");
+      rememberReturnTo("/astrology");
       router.push("/account?intent=save-chart");
       return;
     }
