@@ -107,6 +107,9 @@ const nextConfig = {
       "/verse-of-the-day": ["./ephemeris/**"],
       // /panchang server-renders today's panchang (computeDailyPanchang).
       "/panchang": ["./ephemeris/**"],
+      // Gita Jayanti's date comes from the festival engine at render time.
+      "/gita-jayanti": ["./ephemeris/**"],
+      "/hi/gita-jayanti": ["./ephemeris/**"],
       "/api/votd/**": ["./ephemeris/**"],
       "/api/cron/votd-email": [
         "./ephemeris/**",
