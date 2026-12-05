@@ -36,11 +36,9 @@ export const HINDI_TWIN_ROUTES: readonly TwinRoute[] = [
   { pattern: "/mood/[id]", live: true },
   { pattern: "/panchang", live: true },
   { pattern: "/verse-of-the-day", live: true },
-  // Twins built in their own workstreams: set `live` in the change that adds
-  // the app/hi/ page.
   { pattern: "/gita-jayanti", live: true },
-  { pattern: "/theme", live: false },
-  { pattern: "/theme/[slug]", live: false },
+  { pattern: "/theme", live: true },
+  { pattern: "/theme/[slug]", live: true },
 ];
 
 function patternToRegExp(pattern: string): RegExp {

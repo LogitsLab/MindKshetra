@@ -68,6 +68,9 @@ export default function SiteFooter() {
             <Link className="v3-footer__link" href={localize("/mood")}>
               {tr("Feelings", "भावनाएँ")}
             </Link>
+            <Link className="v3-footer__link" href={localize("/theme")}>
+              {tr("Themes", "विषय")}
+            </Link>
             <Link className="v3-footer__link" href="/favorites">
               {tr("Saved verses", "सहेजे श्लोक")}
             </Link>

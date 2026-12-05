@@ -5,6 +5,7 @@ import { getAllMoods } from "@/lib/moods";
 import { CONTENT_LAST_MODIFIED } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
 import { getAllSlokas, getChapters } from "@/lib/slokas";
+import { THEMES } from "@/lib/themes";
 
 // Enumerates all 701 verse URLs; without revalidate every crawler hit
 // reloaded the full corpus. force-static because the content layer's DB
@@ -14,6 +15,9 @@ export const revalidate = 86400;
 
 /** Date the Gita Jayanti page's copy last changed; bump with it. */
 const GITA_JAYANTI_LAST_MODIFIED = "2026-12-06";
+
+/** Date data/themes.json last changed; bump with it. */
+const THEMES_LAST_MODIFIED = "2026-12-06";
 
 /**
  * Adds each twinned page's Hindi URL (lib/i18n-routes.ts) right after its
@@ -92,6 +96,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/gita-jayanti"), lastModified: GITA_JAYANTI_LAST_MODIFIED },
   ];
 
+  // One page per verse tag plus the index (data/themes.json).
+  const themes = ["/theme", ...THEMES.map((theme) => `/theme/${theme.slug}`)].map(
+    (path) => ({ url: absoluteUrl(path), lastModified: THEMES_LAST_MODIFIED })
+  );
+
   const paths = listJourneysByKind("scripture").map((journey) => ({
     url: absoluteUrl(`/paths/${journey.id}`),
     lastModified: CONTENT_LAST_MODIFIED,
@@ -116,6 +125,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...daily,
     ...hubs,
     ...festivals,
+    ...themes,
     ...paths,
     ...chapters,
     ...moods,

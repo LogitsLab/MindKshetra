@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage, useLocalizedHref } from "@/components/LanguageProvider";
 import {
   THEME_COPY,
   inChapterOrderLabel,
@@ -29,6 +29,8 @@ type Props = {
  */
 export default function ThemeDetailView({ data, lang: forced }: Props) {
   const { lang: uiLang } = useLanguage();
+  // Verse and mood links stay in Hindi on /hi/theme pages.
+  const localize = useLocalizedHref();
   const lang: ThemeLang = forced ?? uiLang;
   const hi = lang === "hi";
   const base = forced === "hi" ? "/hi/theme" : "/theme";
@@ -83,7 +85,7 @@ export default function ThemeDetailView({ data, lang: forced }: Props) {
 
         {primary ? (
           <Link
-            href={`/sloka/${primary.id}`}
+            href={localize(`/sloka/${primary.id}`)}
             className="btn btn-primary mt-7 w-full sm:w-auto sm:min-w-[272px]"
           >
             {readVerseLabel(primary.ref, lang)}
@@ -123,7 +125,7 @@ export default function ThemeDetailView({ data, lang: forced }: Props) {
             {data.featured.map((verse) => (
               <li key={verse.id}>
                 <Link
-                  href={`/sloka/${verse.id}`}
+                  href={localize(`/sloka/${verse.id}`)}
                   className="card block h-full p-5 transition hover:bg-[var(--surface-hover)]"
                 >
                   <p className="eyebrow text-[var(--brass-soft)]">
@@ -161,7 +163,7 @@ export default function ThemeDetailView({ data, lang: forced }: Props) {
               <ul className="list-group">
                 {group.verses.map((verse) => (
                   <li key={verse.id}>
-                    <Link href={`/sloka/${verse.id}`} className="row items-start">
+                    <Link href={localize(`/sloka/${verse.id}`)} className="row items-start">
                       <span className="w-12 flex-none pt-0.5 text-[13px] font-semibold leading-5 text-[var(--brass-soft)]">
                         {verse.ref}
                       </span>
@@ -186,7 +188,7 @@ export default function ThemeDetailView({ data, lang: forced }: Props) {
           <ul className="mt-2 flex flex-wrap gap-x-2">
             {data.moods.map((mood) => (
               <li key={mood.id}>
-                <Link href={`/mood/${mood.id}`} className="chip-tap">
+                <Link href={localize(`/mood/${mood.id}`)} className="chip-tap">
                   <span className="chip chip-sm">{hi ? mood.labelHi : mood.label}</span>
                 </Link>
               </li>
