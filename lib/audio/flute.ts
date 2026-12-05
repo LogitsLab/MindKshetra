@@ -18,6 +18,26 @@
  */
 export const FLUTE_SRC = "/audio/flute/kiran-baral-krishna-theme.m4a";
 
+/**
+ * Where the first play starts, in seconds. The recording opens with 0.3 s of
+ * room tone before the first breath (the note is heard from about 0.4 s), dead
+ * air after a tap. Each loop after the first plays the file whole, so the
+ * breath between repeats stays. Measure again if FLUTE_SRC changes.
+ */
+export const FLUTE_START_AT = 0.3;
+
+/**
+ * The level partway through a fade (p from 0 to 1). A rising fade eases out
+ * (cubic): half of its rise is there a fifth of the way in, and it settles
+ * gently. A straight fade from silence is barely audible for most of its
+ * first second. A falling fade is straight.
+ */
+export function fluteFadeLevel(from: number, to: number, p: number): number {
+  const t = Math.max(0, Math.min(1, p));
+  const eased = to > from ? 1 - (1 - t) ** 3 : t;
+  return from + (to - from) * eased;
+}
+
 /** Where the credit in Settings › Sound and on the credits page links. */
 export const FLUTE_CREDIT_URL = "https://www.instagram.com/kiranbaralofficial/";
 
