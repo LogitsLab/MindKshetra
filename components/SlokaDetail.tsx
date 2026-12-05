@@ -531,7 +531,7 @@ export default function SlokaDetail({
                     return (
                       <li key={tag}>
                         <Link
-                          href={`/explore?q=${encodeURIComponent(label)}`}
+                          href={`/theme/${tag.replace(/_/g, "-")}`}
                           className="inline-block border border-[var(--line)] px-2.5 py-1 text-xs text-[var(--text-muted)] transition hover:border-[var(--brass)]/45 hover:text-[var(--brass-soft)]"
                         >
                           {label}
