@@ -160,7 +160,7 @@ describe("daily IndexNow cron", () => {
     ) as { crons: { path: string; schedule: string }[] };
     expect(config.crons).toContainEqual({
       path: "/api/cron/indexnow",
-      schedule: "40 18 * * *",
+      schedule: "40 19 * * *",
     });
   });
 

@@ -13,10 +13,11 @@ function authorizeCron(request: NextRequest): boolean {
 
 /**
  * Daily IndexNow ping for the pages that change every day.
- * Schedule: 00:10 IST = 18:40 UTC → vercel.json cron "40 18 * * *", just
- * after the verse of the day rolls over at IST midnight. These pages
- * revalidate hourly, so a crawl within that first hour can still see
- * yesterday's render; move the schedule if that shows up in Bing.
+ * Schedule: 01:10 IST = 19:40 UTC → vercel.json cron "40 19 * * *". The
+ * verse of the day rolls over at IST midnight and these pages revalidate
+ * hourly, so an hour's margin lets the new render exist before engines are
+ * asked to fetch it. The margin also covers Hobby-plan crons, which may fire
+ * anywhere within their scheduled hour.
  *
  * Off production this answers ok with `skipped: "not-production"` and sends
  * nothing (lib/indexnow.ts). A rejected submission answers 502 so the cron

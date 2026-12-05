@@ -15,7 +15,7 @@
     },
     {
       "path": "/api/cron/indexnow",
-      "schedule": "40 18 * * *"
+      "schedule": "40 19 * * *"
     }
   ]
 }
