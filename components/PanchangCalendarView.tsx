@@ -23,6 +23,7 @@ type Observance = {
   date: string;
   kind: string;
   label: string;
+  labelHi?: string;
 };
 
 type MonthPayload = {
@@ -30,6 +31,7 @@ type MonthPayload = {
   ianaTz: string;
   days: CalDay[];
   observances: Observance[];
+  lunarMonths?: Array<{ from: string; nameEn: string; nameHi: string }>;
 };
 
 function shiftMonth(ym: string, delta: number): string {
@@ -129,6 +131,13 @@ export default function PanchangCalendarView() {
         meta={
           <div>
             <p className="font-display text-2xl text-white">{month}</p>
+            {data?.month === month && data.lunarMonths?.length ? (
+              <p className="mt-1 text-sm text-white/70">
+                {data.lunarMonths
+                  .map((m) => (lang === "hi" ? m.nameHi : m.nameEn))
+                  .join(" → ")}
+              </p>
+            ) : null}
             <p className="mt-2 text-sm text-white/70">
               {lang === "hi" ? city.nameHi ?? city.name : city.name}
               {isDefault ? (lang === "hi" ? " · डिफ़ॉल्ट आकाश" : " · the default sky") : ""}
@@ -212,7 +221,7 @@ export default function PanchangCalendarView() {
                     className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--hairline)] py-2"
                   >
                     <span className="font-display text-[var(--text)]">
-                      {o.label}
+                      {lang === "hi" ? o.labelHi ?? o.label : o.label}
                     </span>
                     <span className="text-sm tabular-nums text-[var(--text-muted)]">
                       {o.date}

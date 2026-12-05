@@ -3,7 +3,14 @@ import {
   computeDailyPanchang,
   type DailyPanchang,
 } from "@/lib/astrology/daily-panchang";
-import { SIGNS } from "@/lib/astrology/signs";
+import {
+  ekadashiFor,
+  LUNAR_MONTH_IDS,
+  type LunarMonthId,
+  type Masa,
+} from "@/lib/astrology/masa";
+import { SIGN_LABELS, SIGNS } from "@/lib/astrology/signs";
+import type { SignId } from "@/lib/astrology/types";
 import festivalsData from "@/data/festivals.json";
 
 /**
@@ -12,11 +19,17 @@ import festivalsData from "@/data/festivals.json";
  * ingress), and a short curated named-festival rule table from
  * `data/festivals.json` keyed by lunar month + paksha + tithi.
  *
- * Lunar months use amanta tracking: the month advances the day after
- * amavasya, named from the sunrise sun longitude with Meena→Chaitra
- * mapping. Regional purnimanta labels differ for Krishna-paksha festivals
- * (see notes on Janmashtami in the data file). Never hardcode Gregorian
- * festival dates.
+ * Lunar months come from the ephemeris (lib/astrology/masa.ts): new moon to
+ * new moon, named Meena→Chaitra, with adhika months found where no sankranti
+ * falls inside the month. Festival rules are keyed on the amanta month and
+ * never match inside an adhika month, where festivals are not kept. Labels
+ * for Purnima, Amavasya and Ekadashi use the purnimanta (North Indian) month
+ * names. Never hardcode Gregorian festival dates.
+ *
+ * A day is read by its sunrise tithi. When a tithi touches two sunrises its
+ * observance is listed on the first; when it touches none (kshaya) it is
+ * listed on the day it runs. Both are the usual Smarta reading; Vaishnava
+ * calendars can differ by a day around Ekadashi.
  */
 export type ObservanceKind =
   | "ekadashi"
@@ -28,11 +41,23 @@ export type ObservanceKind =
 export type Observance = {
   date: string;
   kind: ObservanceKind;
-  /** e.g. "Shukla Ekadashi", "Makara Sankranti", "Gita Jayanti" */
+  /** e.g. "Mokshada Ekadashi", "Makara Sankranti", "Gita Jayanti" */
   label: string;
+  /** The same label in Hindi. */
+  labelHi: string;
+  /** Named Ekadashi id ("mokshada"), on kind "ekadashi" only. */
+  ekadashiId?: string;
   festivalId?: string;
   practiceHint?: FestivalPracticeHint;
   verseRef?: string;
+};
+
+/** A lunar month as it appears in a calendar month, from its first day. */
+export type CalendarLunarMonth = {
+  from: string;
+  nameEn: string;
+  nameHi: string;
+  adhika: boolean;
 };
 
 export type MonthPanchang = {
@@ -52,21 +77,11 @@ export type MonthPanchang = {
     >
   >;
   observances: Observance[];
+  /** Purnimanta months that touch this calendar month, in order. */
+  lunarMonths: CalendarLunarMonth[];
 };
 
-export type LunarMonthId =
-  | "chaitra"
-  | "vaishakha"
-  | "jyeshtha"
-  | "ashadha"
-  | "shravana"
-  | "bhadrapada"
-  | "ashvina"
-  | "kartika"
-  | "margashirsha"
-  | "pausha"
-  | "magha"
-  | "phalguna";
+export type { LunarMonthId };
 
 export type Paksha = "shukla" | "krishna";
 export type FestivalPracticeHint = "japa" | "verse";
@@ -96,20 +111,7 @@ export type FestivalMatch = {
   storyHi?: string;
 };
 
-const LUNAR_MONTHS: LunarMonthId[] = [
-  "chaitra",
-  "vaishakha",
-  "jyeshtha",
-  "ashadha",
-  "shravana",
-  "bhadrapada",
-  "ashvina",
-  "kartika",
-  "margashirsha",
-  "pausha",
-  "magha",
-  "phalguna",
-];
+const LUNAR_MONTHS: readonly LunarMonthId[] = LUNAR_MONTH_IDS;
 
 /** Sanskrit sign names for sankranti labels (SIGNS ids are latin zodiac). */
 const SANKRANTI_NAME: Record<string, string> = {
@@ -127,22 +129,13 @@ const SANKRANTI_NAME: Record<string, string> = {
   pisces: "Meena",
 };
 
+
 function normLon(longitude: number): number {
   return ((longitude % 360) + 360) % 360;
 }
 
 function signOf(longitude: number): string {
   return SIGNS[Math.floor(normLon(longitude) / 30)];
-}
-
-/**
- * Amanta month that begins the day after an amavasya, from that amavasya's
- * (or the next sunrise's) sidereal sun longitude. Meena→Chaitra, Mesha→
- * Vaishakha, … Kumbha→Phalguna.
- */
-export function amantaMonthAfterAmavasya(amaSunLongitude: number): LunarMonthId {
-  const sunSign = Math.floor(normLon(amaSunLongitude) / 30);
-  return LUNAR_MONTHS[(sunSign + 1) % 12];
 }
 
 export function pakshaOf(tithiIndex: number): Paksha {
@@ -184,9 +177,9 @@ export function matchFestivalRules(
 }
 
 /**
- * Resolve the amanta lunar month for a civil date at the location's sunrise
- * panchang. Walks back to the preceding amavasya (cached callers should
- * prefer tracking across a month loop).
+ * The amanta lunar month for a civil date, read at the location's sunrise.
+ * The new moons come from the ephemeris, so a kshaya Amavasya (one that
+ * touches no sunrise) no longer leaves the month a step behind.
  */
 export function resolveAmantaMonth(
   dateISO: string,
@@ -194,42 +187,77 @@ export function resolveAmantaMonth(
   lng: number,
   ianaTz: string
 ): LunarMonthId {
-  const dt = DateTime.fromISO(dateISO, { zone: ianaTz });
-  if (!dt.isValid) {
-    throw new Error(`Invalid date: ${dateISO}`);
-  }
-  for (let i = 0; i < 35; i++) {
-    const d = dt.minus({ days: i }).toISODate()!;
-    const p = computeDailyPanchang(d, lat, lng, ianaTz);
-    if (!p.isAmavasya) continue;
-    const newMonth = amantaMonthAfterAmavasya(p.sunLongitude);
-    if (i === 0) {
-      // Amavasya ends the prior month; name that ending month.
-      const idx = LUNAR_MONTHS.indexOf(newMonth);
-      return LUNAR_MONTHS[(idx + 11) % 12];
-    }
-    return newMonth;
-  }
-  // Rare: no sunrise amavasya in window (kshaya). Fall back to sun mapping.
-  const p = computeDailyPanchang(dateISO, lat, lng, ianaTz);
-  const sunSign = Math.floor(normLon(p.sunLongitude) / 30);
-  return p.tithiIndex >= 15
-    ? LUNAR_MONTHS[sunSign]
-    : LUNAR_MONTHS[(sunSign + 1) % 12];
+  const p = computeDailyPanchang(dateISO, lat, lng, ianaTz, { detail: false });
+  return LUNAR_MONTHS[p.masa.amanta];
 }
 
-/** Named festivals matching today's lunar month + paksha + tithi. */
-export function festivalsForDailyPanchang(
-  p: DailyPanchang,
-  lat: number,
-  lng: number
+/** Named festivals for a lunar day. None in an adhika month. */
+function festivalsFor(
+  masa: Pick<Masa, "amanta" | "adhika">,
+  tithiIndex: number,
+  rules?: FestivalRule[]
 ): FestivalMatch[] {
-  const lunarMonth = resolveAmantaMonth(p.date, lat, lng, p.ianaTz);
+  if (masa.adhika) return [];
   return matchFestivalRules(
-    lunarMonth,
-    pakshaOf(p.tithiIndex),
-    tithiNumberOf(p.tithiIndex)
+    LUNAR_MONTHS[masa.amanta],
+    pakshaOf(tithiIndex),
+    tithiNumberOf(tithiIndex),
+    rules
   );
+}
+
+/** Named festivals kept today (see DailyPanchang.observes). */
+export function festivalsForDailyPanchang(p: DailyPanchang): FestivalMatch[] {
+  const rules = loadFestivalRules();
+  return p.observes.flatMap((o) => festivalsFor(o.masa, o.tithiIndex, rules));
+}
+
+/** Observances that a lunar day (one tithi) carries. */
+function lunarObservances(
+  date: string,
+  tithiIndex: number,
+  masa: Masa,
+  rules: FestivalRule[]
+): Observance[] {
+  const out: Observance[] = [];
+  const ekadashi = ekadashiFor(masa, tithiIndex);
+  if (ekadashi) {
+    out.push({
+      date,
+      kind: "ekadashi",
+      label: ekadashi.nameEn,
+      labelHi: ekadashi.nameHi,
+      ekadashiId: ekadashi.id,
+    });
+  }
+  if (tithiIndex === 14) {
+    out.push({
+      date,
+      kind: "purnima",
+      label: `${masa.nameEn} Purnima`,
+      labelHi: `${masa.nameHi} पूर्णिमा`,
+    });
+  }
+  if (tithiIndex === 29) {
+    out.push({
+      date,
+      kind: "amavasya",
+      label: `${masa.nameEn} Amavasya`,
+      labelHi: `${masa.nameHi} अमावस्या`,
+    });
+  }
+  for (const fest of festivalsFor(masa, tithiIndex, rules)) {
+    out.push({
+      date,
+      kind: "festival",
+      label: fest.labelEn,
+      labelHi: fest.labelHi,
+      festivalId: fest.id,
+      practiceHint: fest.practiceHint,
+      verseRef: fest.verseRef,
+    });
+  }
+  return out;
 }
 
 export function computeMonthPanchang(
@@ -243,31 +271,27 @@ export function computeMonthPanchang(
     throw new Error(`Invalid month: ${month}`);
   }
 
-  const days: MonthPanchang["days"] = [];
-  const observances: Observance[] = [];
-  const rules = loadFestivalRules();
-
-  // Seed the ingress detector from the PREVIOUS month's final sunrise. With a
-  // null seed, an ingress falling between that sunrise and the 1st's sunrise
-  // was invisible to both months: the prior month's loop ended before it, and
-  // this month's first iteration only recorded the sign without comparing.
-  const seedDate = start.minus({ days: 1 }).toISODate()!;
-  let prevSunSign: string = signOf(
-    computeDailyPanchang(seedDate, lat, lng, ianaTz).sunLongitude
+  const dayCount = start.daysInMonth!;
+  // The day before the 1st seeds the sankranti check: an ingress between its
+  // sunrise and the 1st's belongs to the 1st.
+  const scan = Array.from({ length: dayCount + 1 }, (_, i) =>
+    computeDailyPanchang(
+      start.plus({ days: i - 1 }).toISODate()!,
+      lat,
+      lng,
+      ianaTz,
+      { detail: false }
+    )
   );
 
-  const firstDate = start.toISODate()!;
-  let lunarMonth = resolveAmantaMonth(firstDate, lat, lng, ianaTz);
-  let monthAfterAmavasya: LunarMonthId | null = null;
+  const days: MonthPanchang["days"] = [];
+  const observances: Observance[] = [];
+  const lunarMonths: CalendarLunarMonth[] = [];
+  const rules = loadFestivalRules();
 
-  for (let d = 0; d < start.daysInMonth!; d++) {
-    const date = start.plus({ days: d }).toISODate()!;
-    const p = computeDailyPanchang(date, lat, lng, ianaTz);
-
-    if (monthAfterAmavasya) {
-      lunarMonth = monthAfterAmavasya;
-      monthAfterAmavasya = null;
-    }
+  for (let i = 1; i <= dayCount; i++) {
+    const prev = scan[i - 1];
+    const p = scan[i];
 
     days.push({
       date: p.date,
@@ -280,43 +304,30 @@ export function computeMonthPanchang(
       isAmavasya: p.isAmavasya,
     });
 
-    if (p.isEkadashi) {
-      observances.push({ date: p.date, kind: "ekadashi", label: p.tithi });
-    }
-    if (p.isPurnima) {
-      observances.push({ date: p.date, kind: "purnima", label: "Purnima" });
-    }
-    if (p.isAmavasya) {
-      observances.push({ date: p.date, kind: "amavasya", label: "Amavasya" });
-      monthAfterAmavasya = amantaMonthAfterAmavasya(p.sunLongitude);
-    }
-
-    for (const fest of matchFestivalRules(
-      lunarMonth,
-      pakshaOf(p.tithiIndex),
-      tithiNumberOf(p.tithiIndex),
-      rules
-    )) {
-      observances.push({
-        date: p.date,
-        kind: "festival",
-        label: fest.labelEn,
-        festivalId: fest.id,
-        practiceHint: fest.practiceHint,
-        verseRef: fest.verseRef,
+    const last = lunarMonths[lunarMonths.length - 1];
+    if (!last || last.nameEn !== p.masa.nameEn) {
+      lunarMonths.push({
+        from: p.date,
+        nameEn: p.masa.nameEn,
+        nameHi: p.masa.nameHi,
+        adhika: p.masa.adhika,
       });
     }
 
+    for (const o of p.observes) {
+      observances.push(...lunarObservances(p.date, o.tithiIndex, o.masa, rules));
+    }
+
     const sunSign = signOf(p.sunLongitude);
-    if (sunSign !== prevSunSign) {
+    if (sunSign !== signOf(prev.sunLongitude)) {
       observances.push({
         date: p.date,
         kind: "sankranti",
         label: `${SANKRANTI_NAME[sunSign] ?? sunSign} Sankranti`,
+        labelHi: `${SIGN_LABELS[sunSign as SignId]?.hi ?? sunSign} संक्रांति`,
       });
     }
-    prevSunSign = sunSign;
   }
 
-  return { month, ianaTz, days, observances };
+  return { month, ianaTz, days, observances, lunarMonths };
 }

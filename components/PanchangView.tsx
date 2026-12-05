@@ -27,6 +27,14 @@ export type DailyPanchang = {
   isEkadashi: boolean;
   isPurnima: boolean;
   isAmavasya: boolean;
+  // Optional: a payload cached before the server sent them has none.
+  moonrise?: string | null;
+  moonset?: string | null;
+  yogaEndsAt?: string | null;
+  karanaEndsAt?: string | null;
+  masa?: { nameEn: string; nameHi: string; adhika: boolean };
+  samvat?: { vikram: number; shaka: number };
+  ekadashi?: { id: string; nameEn: string; nameHi: string } | null;
   festivals?: Array<{
     id: string;
     labelEn: string;
@@ -166,8 +174,13 @@ export default function PanchangView({
     );
   }
 
+  const ekadashiName = panchang.ekadashi
+    ? lang === "hi"
+      ? panchang.ekadashi.nameHi
+      : panchang.ekadashi.nameEn
+    : panchang.tithi;
   const special = panchang.isEkadashi
-    ? t("panchangEkadashiToday").replace("{tithi}", panchang.tithi)
+    ? t("panchangEkadashiToday").replace("{tithi}", ekadashiName)
     : panchang.isPurnima
       ? t("panchangPurnimaToday")
       : panchang.isAmavasya
@@ -191,10 +204,43 @@ export default function PanchangView({
         value: `${panchang.nakshatra} · ${t("panchangPada")} ${panchang.pada}`,
         until: clockOf(panchang.nakshatraEndsAt),
       },
-      { label: t("astroYoga"), value: panchang.yoga },
-      { label: t("astroKarana"), value: panchang.karana },
+      {
+        label: t("astroYoga"),
+        value: panchang.yoga,
+        until: clockOf(panchang.yogaEndsAt ?? null),
+      },
+      {
+        label: t("astroKarana"),
+        value: panchang.karana,
+        until: clockOf(panchang.karanaEndsAt ?? null),
+      },
       { label: t("panchangVaar"), value: panchang.vaar },
     ];
+
+  const monthLine = panchang.masa
+    ? [
+        lang === "hi" ? panchang.masa.nameHi : panchang.masa.nameEn,
+        panchang.samvat
+          ? t("panchangSamvat").replace("{n}", String(panchang.samvat.vikram))
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : null;
+
+  // Moon times only when the server sent them (a cached older payload has
+  // no key at all; null means the Moon does not rise or set today).
+  const moonLine =
+    "moonrise" in panchang
+      ? [
+          panchang.moonrise
+            ? `${t("panchangMoonrise")} ${clockOf(panchang.moonrise)}`
+            : t("panchangNoMoonrise"),
+          panchang.moonset
+            ? `${t("panchangMoonset")} ${clockOf(panchang.moonset)}`
+            : t("panchangNoMoonset"),
+        ].join(" · ")
+      : null;
 
   return (
     <div className="life-hub pb-10">
@@ -211,6 +257,9 @@ export default function PanchangView({
               <span className="text-white/50"> · </span>
               {panchang.nakshatra}
             </p>
+            {monthLine ? (
+              <p className="mt-1 text-sm text-white/70">{monthLine}</p>
+            ) : null}
             {special ? (
               <p className="mt-2 text-sm text-[var(--brass-soft)]">{special}</p>
             ) : null}
@@ -219,6 +268,9 @@ export default function PanchangView({
               {" · "}
               {t("panchangSunset")} {clockOf(panchang.sunset) ?? "—"}
             </p>
+            {moonLine ? (
+              <p className="mt-1 text-sm text-white/60">{moonLine}</p>
+            ) : null}
           </div>
         }
         actions={
@@ -310,7 +362,7 @@ export default function PanchangView({
               </p>
               {limb.until ? (
                 <p className="mt-3 text-xs text-[var(--text-muted)]">
-                  {t("panchangUntil")} {limb.until}
+                  {t("panchangUntilTime").replace("{time}", limb.until)}
                 </p>
               ) : (
                 <p className="mt-3 text-xs text-[var(--text-muted)]">&nbsp;</p>
@@ -322,6 +374,7 @@ export default function PanchangView({
 
       <p className="mt-10 max-w-2xl text-sm font-light text-[var(--text-muted)]">
         {t("panchangConvention")}
+        {panchang.masa ? ` ${t("panchangMonthConvention")}` : ""}
       </p>
       <p className="mt-6 text-sm text-[var(--text-muted)]">
         <Link

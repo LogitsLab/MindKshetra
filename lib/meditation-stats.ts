@@ -20,7 +20,7 @@ export type SilentSetup = {
   intervalMin: 0 | 5 | 10;
 };
 
-export const SILENT_PRESETS = [5, 10, 15, 20, 30, 45] as const;
+export const SILENT_PRESETS = [5, 10, 15, 20, 30, 45, 60] as const;
 
 export function localDayStamp(now = new Date()): string {
   const y = now.getFullYear();
