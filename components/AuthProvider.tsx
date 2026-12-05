@@ -15,6 +15,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { supabaseBrowserConfigured } from "@/lib/supabase/client";
 import { configuredSiteOrigin } from "@/lib/site";
+import { AUTH_LANDING_PATH } from "@/lib/auth/redirects";
 import type { User } from "@supabase/supabase-js";
 
 type AuthResult = { error?: string };
@@ -90,7 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           dest.searchParams.set(key, value);
         });
         if (!dest.searchParams.has("next")) {
-          dest.searchParams.set("next", "/account");
+          dest.searchParams.set("next", AUTH_LANDING_PATH);
         }
         window.location.replace(dest.toString());
         return;
@@ -101,7 +102,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         callback.searchParams.set(key, value);
       });
       if (!callback.searchParams.has("next")) {
-        callback.searchParams.set("next", "/account");
+        callback.searchParams.set("next", AUTH_LANDING_PATH);
       }
       window.location.replace(callback.toString());
       return;
@@ -234,11 +235,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return {};
   }, [supabase]);
 
-  const authCallbackUrl = useCallback((next = "/account") => {
+  const authCallbackUrl = useCallback((next = AUTH_LANDING_PATH) => {
     const url = new URL("/auth/callback", window.location.origin);
-    // Omit default next so Supabase Redirect URL allowlist can match the
-    // path exactly (`…/auth/callback`). Callback defaults next → /account.
-    if (next && next !== "/account") {
+    // Omit the default next so Supabase's Redirect URL allow-list can match
+    // the path exactly (`…/auth/callback`). The callback defaults next →
+    // Today (lib/auth/redirects).
+    if (next && next !== AUTH_LANDING_PATH) {
       url.searchParams.set("next", next);
     }
     return url.toString();
@@ -248,7 +250,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!supabase) return { error: "Auth is not configured." };
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: authCallbackUrl("/account") },
+      options: { redirectTo: authCallbackUrl() },
     });
     if (error) {
       console.error("[auth] google", error.message);
@@ -263,7 +265,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!email.includes("@")) return { error: "Enter a valid email address." };
       const { error } = await supabase.auth.signInWithOtp({
         email,
-        options: { emailRedirectTo: authCallbackUrl("/account") },
+        options: { emailRedirectTo: authCallbackUrl() },
       });
       if (error) {
         console.error("[auth] email", error.message);

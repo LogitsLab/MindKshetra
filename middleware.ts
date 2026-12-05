@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { AUTH_LANDING_PATH } from "@/lib/auth/redirects";
 import { configuredSiteOrigin, isProductionHost } from "@/lib/site";
 
 const CORS_HEADERS: Record<string, string> = {
@@ -119,7 +120,7 @@ export async function middleware(request: NextRequest) {
         dest.searchParams.set(key, value);
       });
       if (!dest.searchParams.has("next")) {
-        dest.searchParams.set("next", "/account");
+        dest.searchParams.set("next", AUTH_LANDING_PATH);
       }
       return NextResponse.redirect(dest);
     }
@@ -127,7 +128,7 @@ export async function middleware(request: NextRequest) {
     const callback = request.nextUrl.clone();
     callback.pathname = "/auth/callback";
     if (!callback.searchParams.has("next")) {
-      callback.searchParams.set("next", "/account");
+      callback.searchParams.set("next", AUTH_LANDING_PATH);
     }
     return NextResponse.redirect(callback);
   }

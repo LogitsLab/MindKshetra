@@ -1,10 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-
-function safeNextPath(raw: string | null): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/account";
-  return raw;
-}
+import { safeNextPath } from "@/lib/auth/redirects";
 
 function authErrorRedirect(origin: string, code: string): NextResponse {
   const url = new URL("/account", origin);
@@ -24,12 +20,14 @@ function successRedirect(request: NextRequest, next: string): NextResponse {
 
 /**
  * PKCE auth callback for magic links and OAuth.
- * Supabase redirects here with ?code=…; we exchange it for a session cookie.
+ * Supabase redirects here with ?code=…; we exchange it for a session cookie
+ * and send the person to `next`, or to Today when there is none
+ * (lib/auth/redirects). Failures go to /account with ?auth_error=.
  *
  * Cookies must be written onto the redirect `NextResponse` itself. Writing only
  * via `cookies().set()` from `next/headers` often drops Set-Cookie on the
- * redirect (supabase-js ≥2.91 also defers SIGNED_IN), so the browser lands on
- * /account still signed out — or exchange fails and shows authLinkFailed.
+ * redirect (supabase-js ≥2.91 also defers SIGNED_IN), so the browser lands
+ * still signed out — or exchange fails and shows authLinkFailed.
  */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
