@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage, useLocalizedHref } from "@/components/LanguageProvider";
 import { moodLabel } from "@/lib/mood-utils";
 import { getMoodVisual } from "@/lib/moodVisuals";
 import type { Mood } from "@/lib/types";
@@ -12,6 +12,7 @@ type Props = {
 
 export default function MoodGrid({ moods }: Props) {
   const { lang } = useLanguage();
+  const localize = useLocalizedHref();
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
@@ -20,7 +21,7 @@ export default function MoodGrid({ moods }: Props) {
         return (
           <Link
             key={mood.id}
-            href={`/mood/${mood.id}`}
+            href={localize(`/mood/${mood.id}`)}
             className="surface group relative flex min-h-[112px] flex-col justify-between overflow-hidden px-5 py-5"
           >
             <span

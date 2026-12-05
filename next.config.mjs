@@ -107,6 +107,10 @@ const nextConfig = {
       "/verse-of-the-day": ["./ephemeris/**"],
       // /panchang server-renders today's panchang (computeDailyPanchang).
       "/panchang": ["./ephemeris/**"],
+      // Their Hindi twins (app/hi) render the same pages and read the same sky.
+      "/hi": ["./ephemeris/**"],
+      "/hi/verse-of-the-day": ["./ephemeris/**"],
+      "/hi/panchang": ["./ephemeris/**"],
       "/api/votd/**": ["./ephemeris/**"],
       "/api/cron/votd-email": [
         "./ephemeris/**",

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { hasHindiTwin, languageAlternates, toHindiPath } from "@/lib/i18n-routes";
 import { listJourneysByKind } from "@/lib/journeys/content";
 import { getAllMoods } from "@/lib/moods";
 import { CONTENT_LAST_MODIFIED } from "@/lib/seo";
@@ -10,6 +11,24 @@ import { getAllSlokas, getChapters } from "@/lib/slokas";
 // fetches are no-store, which would otherwise keep this dynamic.
 export const dynamic = "force-static";
 export const revalidate = 86400;
+
+/**
+ * Adds each twinned page's Hindi URL (lib/i18n-routes.ts) right after its
+ * English one, both listing the pair as hreflang alternates with x-default on
+ * English. The Hindi entry keeps the English one's lastModified: same
+ * content, same day. Sitemaps have no metadataBase, so URLs are absolute.
+ */
+function withHindiTwins(entries: MetadataRoute.Sitemap): MetadataRoute.Sitemap {
+  return entries.flatMap((entry) => {
+    const path = new URL(entry.url).pathname;
+    if (!hasHindiTwin(path)) return [entry];
+    const alternates = { languages: languageAlternates(path, absoluteUrl) };
+    return [
+      { ...entry, alternates },
+      { ...entry, url: absoluteUrl(toHindiPath(path)), alternates },
+    ];
+  });
+}
 
 /** IST calendar day: the verse of the day rotates at IST midnight. */
 function istToday(): string {
@@ -26,6 +45,9 @@ function istToday(): string {
  * `lastModified` is a real content date, never `new Date()`: stamping every
  * URL with the regeneration time taught crawlers to ignore the field.
  * changefreq/priority are omitted — Google ignores both.
+ *
+ * Hindi twins (/hi/…) are listed beside their English pages; see
+ * withHindiTwins.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const today = istToday();
@@ -80,5 +102,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: CONTENT_LAST_MODIFIED,
   }));
 
-  return [...daily, ...hubs, ...paths, ...chapters, ...moods, ...slokas];
+  return withHindiTwins([...daily, ...hubs, ...paths, ...chapters, ...moods, ...slokas]);
 }

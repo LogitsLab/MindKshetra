@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage, useLocalizedHref } from "@/components/LanguageProvider";
 import { Icon } from "@/components/Icon";
 import { APP_STORE_URL, PLAY_STORE_URL } from "@/lib/site";
 import {
@@ -21,6 +21,7 @@ import {
 export default function SiteFooter() {
   const pathname = usePathname();
   const { lang } = useLanguage();
+  const localize = useLocalizedHref();
   const year = new Date().getFullYear();
   const hi = lang === "hi";
   const tr = (en: string, h: string) => (hi ? h : en);
@@ -58,13 +59,13 @@ export default function SiteFooter() {
           </div>
           <div>
             <p className="t-head mb-3 text-[14px]">{tr("Read", "पढ़ें")}</p>
-            <Link className="v3-footer__link" href="/explore">
+            <Link className="v3-footer__link" href={localize("/explore")}>
               {tr("Bhagavad Gita", "भगवद्गीता")}
             </Link>
-            <Link className="v3-footer__link" href="/verse-of-the-day">
+            <Link className="v3-footer__link" href={localize("/verse-of-the-day")}>
               {tr("Verse of the day", "आज का श्लोक")}
             </Link>
-            <Link className="v3-footer__link" href="/mood">
+            <Link className="v3-footer__link" href={localize("/mood")}>
               {tr("Feelings", "भावनाएँ")}
             </Link>
             <Link className="v3-footer__link" href="/favorites">
@@ -79,7 +80,7 @@ export default function SiteFooter() {
             <Link className="v3-footer__link" href="/community">
               {tr("Sit together", "साथ बैठें")}
             </Link>
-            <Link className="v3-footer__link" href="/panchang">
+            <Link className="v3-footer__link" href={localize("/panchang")}>
               {tr("Panchang", "पंचांग")}
             </Link>
             <Link className="v3-footer__link" href="/astrology">
