@@ -206,6 +206,9 @@ describe("daily IndexNow cron", () => {
       "https://mindkshetra.in",
       "https://mindkshetra.in/verse-of-the-day",
       "https://mindkshetra.in/panchang",
+      "https://mindkshetra.in/hi",
+      "https://mindkshetra.in/hi/verse-of-the-day",
+      "https://mindkshetra.in/hi/panchang",
     ]);
   });
 });
