@@ -77,6 +77,16 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     images: [DEFAULT_OG_IMAGE.url],
   },
+  // Search Console and Bing Webmaster Tools ownership tokens. Optional: unset
+  // means no tag at all, so local dev and forks never claim the production
+  // property. Static pages bake the value in at build, so a new token needs
+  // a redeploy. Bing Webmaster is also where IndexNow submissions show up.
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION?.trim() || undefined,
+    other: process.env.BING_SITE_VERIFICATION?.trim()
+      ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION.trim() }
+      : undefined,
+  },
 };
 
 export default function RootLayout({
