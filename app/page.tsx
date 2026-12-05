@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import HomeV3 from "@/components/home/HomeV3";
 import JsonLd from "@/components/JsonLd";
+import { INSTAGRAM_URL } from "@/lib/brand-links";
 import { getFeaturedVerse } from "@/lib/featured-verse";
 import { pageMetadata, SCHEMA_IDS, SITE_NAME } from "@/lib/seo";
-import { absoluteUrl } from "@/lib/site";
+import { absoluteUrl, APP_STORE_URL, PLAY_STORE_URL } from "@/lib/site";
 
 // force-static: nothing on this page is per-user (progress and favorites are
 // client bridges). Without it the content layer's no-store fetches kept the
@@ -49,8 +50,14 @@ function homeGraph() {
         name: "LogitsLab",
         url: "https://www.logitslab.com",
       },
+      // Every profile the project actually runs, so engines can tie the app
+      // store listings and the Instagram account to this one entity rather
+      // than treat them as unrelated namesakes.
       sameAs: [
         "https://github.com/LogitsLab/MindKshetra",
+        APP_STORE_URL,
+        PLAY_STORE_URL,
+        INSTAGRAM_URL,
         ...[
           process.env.NEXT_PUBLIC_WHATSAPP_CHANNEL_URL,
         ].filter((url): url is string => Boolean(url?.trim())),
