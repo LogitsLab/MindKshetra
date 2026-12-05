@@ -21,7 +21,9 @@ import {
   FLUTE_NOTED_KEY,
   FLUTE_PAUSED_KEY,
   FLUTE_SRC,
+  FLUTE_START_AT,
   FLUTE_VOLUME,
+  fluteFadeLevel,
   fluteFirstVisit,
   fluteQuietOn,
   markFluteAsked,
@@ -40,7 +42,8 @@ import {
  *   visitor has listened here before, or a site allowed in the browser's
  *   settings). Everywhere else it starts on the first tap or key, and on a
  *   first visit it asks "Begin with the flute?" (design: Sound › C), whose
- *   answer is that tap. Either way it fades in over 2.5 s.
+ *   answer is that tap. Either way it starts at the first breath (skipping
+ *   the file's lead-in) and fades in, heard at once and settled by 2.5 s.
  * - Pausing it from the switch keeps it off for the rest of the visit.
  * - It steps aside, and comes back after, while anything else plays (a verse,
  *   a session, a video), while the tab is hidden, and on quiet pages; it never
@@ -132,6 +135,12 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
     a.preload = "none";
     a.loop = true;
     a.src = FLUTE_SRC;
+    try {
+      // Before anything loads this only sets where the first play starts.
+      a.currentTime = FLUTE_START_AT;
+    } catch {
+      /* an old browser: start at the top */
+    }
     setOwnMedia(a);
     a.addEventListener("play", () => setPlaying(true));
     a.addEventListener("pause", () => setPlaying(false));
@@ -188,9 +197,14 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
     if (g) {
       const now = g.ctx.currentTime;
       const param = g.gain.gain;
+      const from = param.value;
       param.cancelScheduledValues(now);
-      param.setValueAtTime(param.value, now);
-      param.linearRampToValueAtTime(target, now + ms / 1000);
+      param.setValueAtTime(from, now);
+      // The curve as eight straight ramps: every browser has those.
+      const parts = target > from ? 8 : 1;
+      for (let i = 1; i <= parts; i += 1) {
+        param.linearRampToValueAtTime(fluteFadeLevel(from, target, i / parts), now + (ms / 1000) * (i / parts));
+      }
       fade.current = setTimeout(() => {
         fade.current = null;
         done?.();
@@ -203,7 +217,7 @@ export default function FluteProvider({ children }: { children: ReactNode }) {
     let i = 0;
     const step = () => {
       i += 1;
-      a.volume = Math.max(0, Math.min(1, from + (target - from) * (i / steps)));
+      a.volume = Math.max(0, Math.min(1, fluteFadeLevel(from, target, i / steps)));
       if (i >= steps) {
         fade.current = null;
         done?.();

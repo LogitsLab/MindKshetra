@@ -8,7 +8,9 @@ import {
   FLUTE_NOTED_KEY,
   FLUTE_PREFS_KEY,
   FLUTE_SRC,
+  FLUTE_START_AT,
   FLUTE_VOLUME,
+  fluteFadeLevel,
   fluteFirstVisit,
   fluteQuietOn,
   markFluteAsked,
@@ -103,6 +105,41 @@ describe("background flute", () => {
   it("is written in English and Hindi together", () => {
     expect(Object.keys(FLUTE_COPY.hi).sort()).toEqual(Object.keys(FLUTE_COPY.en).sort());
     for (const v of Object.values(FLUTE_COPY.hi)) expect(v.trim().length).toBeGreaterThan(0);
+  });
+
+  it("fades in so it is heard at once, and out in a straight line", () => {
+    const m = FLUTE_VOLUME.medium;
+    // Rising: half the level a fifth of the way in (a straight fade: a fifth).
+    expect(fluteFadeLevel(0, m, 0.2)).toBeGreaterThan(m * 0.45);
+    expect(fluteFadeLevel(0, m, 0)).toBe(0);
+    expect(fluteFadeLevel(0, m, 1)).toBeCloseTo(m, 10);
+    let last = 0;
+    for (let i = 1; i <= 20; i += 1) {
+      const v = fluteFadeLevel(0, m, i / 20);
+      expect(v).toBeGreaterThanOrEqual(last);
+      expect(v).toBeLessThanOrEqual(m);
+      last = v;
+    }
+    // Falling: straight, and never past the ends.
+    expect(fluteFadeLevel(m, 0, 0.5)).toBeCloseTo(m / 2, 10);
+    expect(fluteFadeLevel(m, 0, 2)).toBe(0);
+    expect(fluteFadeLevel(0, m, -1)).toBe(0);
+  });
+
+  it("starts the first play at the breath, not the lead-in", () => {
+    expect(FLUTE_START_AT).toBeGreaterThan(0);
+    // The first note is heard from about 0.4 s: never skip into it.
+    expect(FLUTE_START_AT).toBeLessThan(0.4);
+  });
+
+  it("caches the audio between visits", async () => {
+    const config = (await import("../next.config.mjs")).default as {
+      headers: () => Promise<{ source: string; headers: { key: string; value: string }[] }[]>;
+    };
+    const rules = await config.headers();
+    const cached = rules.find((r) => r.source.includes("audio"));
+    expect(cached).toBeDefined();
+    expect(cached?.headers.find((h) => h.key === "Cache-Control")?.value).toMatch(/max-age=[1-9]/);
   });
 
   it("ships the loop it points at", () => {

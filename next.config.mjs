@@ -33,8 +33,10 @@ const nextConfig = {
       // max-age=0 and were revalidated on every page view. A day of
       // freshness plus a week of stale-while-revalidate keeps edits visible
       // within a day without re-downloading the hero on every navigation.
+      // Audio too: with max-age=0 every visit downloaded the flute's 2 MB
+      // again before it could start.
       {
-        source: "/:dir(images|brand|ornaments|icons)/:path*",
+        source: "/:dir(images|brand|ornaments|icons|audio)/:path*",
         headers: [
           {
             key: "Cache-Control",
