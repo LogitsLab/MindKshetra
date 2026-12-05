@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
 import type { GitaJayantiDate, ReadingPlanDay } from "@/lib/gita-jayanti";
 import type { AppLang } from "@/lib/i18n/dictionary";
+import { localizeHref } from "@/lib/i18n-routes";
 import {
   formatFestivalDate,
   formatTithiMoment,
@@ -52,6 +53,8 @@ export default function GitaJayantiView({ date, plan, lang: forcedLang }: Props)
   const label = hi ? "leading-[22px]" : "";
   const brassLink =
     "text-[var(--brass-soft)] underline-offset-4 hover:underline";
+  // On /hi/gita-jayanti, links to pages that have a Hindi twin stay in Hindi.
+  const loc = (href: string) => localizeHref(href, lang);
 
   return (
     <div lang={lang} className="animate-fade pb-16 pt-6 lg:pt-10">
@@ -110,18 +113,18 @@ export default function GitaJayantiView({ date, plan, lang: forcedLang }: Props)
           <div className="mt-7">
             {/* h-auto + wrap: the Hindi label must never overflow a 320px phone. */}
             <Link
-              href="/explore/1"
+              href={loc("/explore/1")}
               className="btn btn-primary h-auto min-h-[56px] w-full whitespace-normal py-3 text-center sm:w-auto"
             >
               {tx("ctaStart")}
             </Link>
           </div>
           <p className={`mt-5 text-[14px] text-[var(--on-media-muted)] ${hi ? "leading-[24px]" : "leading-[20px]"}`}>
-            <Link href="/verse-of-the-day" className="text-[var(--on-painting-brass)] underline-offset-4 hover:underline">
+            <Link href={loc("/verse-of-the-day")} className="text-[var(--on-painting-brass)] underline-offset-4 hover:underline">
               {tx("linkVotd")}
             </Link>
             <span aria-hidden> · </span>
-            <Link href="/panchang" className="text-[var(--on-painting-brass)] underline-offset-4 hover:underline">
+            <Link href={loc("/panchang")} className="text-[var(--on-painting-brass)] underline-offset-4 hover:underline">
               {tx("linkPanchang")}
             </Link>
           </p>
@@ -165,7 +168,7 @@ export default function GitaJayantiView({ date, plan, lang: forcedLang }: Props)
                 <div className="min-w-0">
                   <h3 className={`t-title ${hi ? "leading-[34px]" : ""}`}>
                     <Link
-                      href={`/explore/${d.chapter}`}
+                      href={loc(`/explore/${d.chapter}`)}
                       className="text-[var(--text)] no-underline hover:text-[var(--brass-soft)]"
                     >
                       {tx("chapter", { n: d.chapter })} · {chapterName}
@@ -185,7 +188,7 @@ export default function GitaJayantiView({ date, plan, lang: forcedLang }: Props)
                     {tx("verses", { n: d.versesCount })}
                   </p>
                   <Link
-                    href={`/sloka/${d.keyVerse.id}`}
+                    href={loc(`/sloka/${d.keyVerse.id}`)}
                     className="mt-3 block border-l border-[var(--line)] pl-3 no-underline hover:border-[var(--brass)]"
                   >
                     <span className={`t-label block !text-[var(--brass-soft)] ${label}`}>

@@ -38,7 +38,7 @@ export const HINDI_TWIN_ROUTES: readonly TwinRoute[] = [
   { pattern: "/verse-of-the-day", live: true },
   // Twins built in their own workstreams: set `live` in the change that adds
   // the app/hi/ page.
-  { pattern: "/gita-jayanti", live: false },
+  { pattern: "/gita-jayanti", live: true },
   { pattern: "/theme", live: false },
   { pattern: "/theme/[slug]", live: false },
 ];

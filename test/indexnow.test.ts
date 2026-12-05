@@ -150,11 +150,18 @@ describe("submitToIndexNow", () => {
 });
 
 describe("daily IndexNow cron", () => {
-  it("submits the daily pages", () => {
-    expect(DAILY_INDEXNOW_PATHS).toEqual(["/", "/verse-of-the-day", "/panchang"]);
+  it("submits the daily pages and their Hindi twins", () => {
+    expect(DAILY_INDEXNOW_PATHS).toEqual([
+      "/",
+      "/verse-of-the-day",
+      "/panchang",
+      "/hi",
+      "/hi/verse-of-the-day",
+      "/hi/panchang",
+    ]);
   });
 
-  it("is scheduled for 00:10 IST in vercel.json", () => {
+  it("is scheduled for 01:10 IST in vercel.json", () => {
     const config = JSON.parse(
       readFileSync(path.resolve(__dirname, "../vercel.json"), "utf8")
     ) as { crons: { path: string; schedule: string }[] };

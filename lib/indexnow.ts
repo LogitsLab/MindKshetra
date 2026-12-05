@@ -25,12 +25,15 @@ export const INDEXNOW_MAX_URLS = 10_000;
 /**
  * Pages whose content changes every day (verse of the day rolls over at IST
  * midnight; Panchang is per day). The daily cron submits exactly these.
- * Hindi twins join this list in one line once those URLs ship.
+ * Each has a Hindi twin under /hi (lib/i18n-routes.ts), which changes with it.
  */
 export const DAILY_INDEXNOW_PATHS: readonly string[] = [
   "/",
   "/verse-of-the-day",
   "/panchang",
+  "/hi",
+  "/hi/verse-of-the-day",
+  "/hi/panchang",
 ];
 
 export type IndexNowPayload = {
