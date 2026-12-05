@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import SlokaDetail from "@/components/SlokaDetail";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage, useLocalizedHref } from "@/components/LanguageProvider";
 import { chapterTitle, getChapterMetas, type ChapterMeta } from "@/lib/chapters";
 import type { VerseCredits } from "@/lib/commentary-sources";
 import type { Sloka } from "@/lib/types";
@@ -41,6 +41,7 @@ export default function SlokaPageClient({
   headingLevel,
 }: Props) {
   const { lang } = useLanguage();
+  const localize = useLocalizedHref();
   const tr = (en: string, hi: string) => (lang === "hi" ? hi : en);
   const ref = `${sloka.chapter}.${sloka.verse_number}`;
   const alongside = (related ?? []).slice(0, 3);
@@ -59,7 +60,7 @@ export default function SlokaPageClient({
             return (
               <li key={c.number}>
                 <Link
-                  href={`/explore/${c.number}`}
+                  href={localize(`/explore/${c.number}`)}
                   aria-current={here ? "page" : undefined}
                   className={`flex gap-3 rounded-[12px] px-3 py-2 text-[15px] leading-5 transition ${
                     here
@@ -121,7 +122,7 @@ export default function SlokaPageClient({
                 {alongside.map((r) => (
                   <li key={r.id}>
                     <Link
-                      href={`/sloka/${r.id}`}
+                      href={localize(`/sloka/${r.id}`)}
                       className="block rounded-[16px] p-4 shadow-[inset_0_0_0_1px_var(--card-edge)] transition hover:bg-[var(--surface-hover)]"
                     >
                       <span className="block text-[13px] font-semibold leading-[18px] text-[var(--brass-soft)]">

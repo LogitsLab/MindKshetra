@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { hasHindiTwin, languageAlternates, toHindiPath } from "@/lib/i18n-routes";
 import { listJourneysByKind } from "@/lib/journeys/content";
 import { getAllMoods } from "@/lib/moods";
 import { CONTENT_LAST_MODIFIED } from "@/lib/seo";
@@ -13,6 +14,24 @@ export const revalidate = 86400;
 
 /** Date the Gita Jayanti page's copy last changed; bump with it. */
 const GITA_JAYANTI_LAST_MODIFIED = "2026-12-06";
+
+/**
+ * Adds each twinned page's Hindi URL (lib/i18n-routes.ts) right after its
+ * English one, both listing the pair as hreflang alternates with x-default on
+ * English. The Hindi entry keeps the English one's lastModified: same
+ * content, same day. Sitemaps have no metadataBase, so URLs are absolute.
+ */
+function withHindiTwins(entries: MetadataRoute.Sitemap): MetadataRoute.Sitemap {
+  return entries.flatMap((entry) => {
+    const path = new URL(entry.url).pathname;
+    if (!hasHindiTwin(path)) return [entry];
+    const alternates = { languages: languageAlternates(path, absoluteUrl) };
+    return [
+      { ...entry, alternates },
+      { ...entry, url: absoluteUrl(toHindiPath(path)), alternates },
+    ];
+  });
+}
 
 /** IST calendar day: the verse of the day rotates at IST midnight. */
 function istToday(): string {
@@ -29,6 +48,9 @@ function istToday(): string {
  * `lastModified` is a real content date, never `new Date()`: stamping every
  * URL with the regeneration time taught crawlers to ignore the field.
  * changefreq/priority are omitted — Google ignores both.
+ *
+ * Hindi twins (/hi/…) are listed beside their English pages; see
+ * withHindiTwins.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const today = istToday();
@@ -63,21 +85,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/privacy",
   ].map((path) => ({ url: absoluteUrl(path), lastModified: CONTENT_LAST_MODIFIED }));
 
-  // Gita Jayanti: one page per language, paired so engines serve each
-  // searcher their own. The page's date is recomputed daily, but its content
-  // only changes when the next year's date takes over, so it is not "daily".
-  const gitaJayantiAlternates = {
-    languages: {
-      en: absoluteUrl("/gita-jayanti"),
-      hi: absoluteUrl("/hi/gita-jayanti"),
-      "x-default": absoluteUrl("/gita-jayanti"),
-    },
-  };
-  const festivals = ["/gita-jayanti", "/hi/gita-jayanti"].map((path) => ({
-    url: absoluteUrl(path),
-    lastModified: GITA_JAYANTI_LAST_MODIFIED,
-    alternates: gitaJayantiAlternates,
-  }));
+  // Gita Jayanti's copy changes only when the next year's date takes over,
+  // so it is not "daily" even though the date is recomputed every day. Its
+  // Hindi twin is added by withHindiTwins.
+  const festivals = [
+    { url: absoluteUrl("/gita-jayanti"), lastModified: GITA_JAYANTI_LAST_MODIFIED },
+  ];
 
   const paths = listJourneysByKind("scripture").map((journey) => ({
     url: absoluteUrl(`/paths/${journey.id}`),
@@ -99,5 +112,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: CONTENT_LAST_MODIFIED,
   }));
 
-  return [...daily, ...hubs, ...festivals, ...paths, ...chapters, ...moods, ...slokas];
+  return withHindiTwins([
+    ...daily,
+    ...hubs,
+    ...festivals,
+    ...paths,
+    ...chapters,
+    ...moods,
+    ...slokas,
+  ]);
 }

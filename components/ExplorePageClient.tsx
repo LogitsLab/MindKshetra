@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense, useMemo, useState } from "react";
 import ExploreSearch from "@/components/ExploreSearch";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage, useLocalizedHref } from "@/components/LanguageProvider";
 import { useProgress } from "@/components/ProgressProvider";
 import { chapterTitle, type ChapterMeta } from "@/lib/chapters";
 import { moods } from "@/lib/moods-data";
@@ -41,6 +41,7 @@ export default function ExplorePageClient({
   continueHref = null,
 }: Props) {
   const { lang, t } = useLanguage();
+  const localize = useLocalizedHref();
   const hi = lang === "hi";
   const tr = (en: string, h: string) => (hi ? h : en);
   const { completedIds, continueSlokaId } = useProgress();
@@ -158,7 +159,7 @@ export default function ExplorePageClient({
                     `${cont.chapter.verses_count} में से ${cont.read} श्लोक · अगला, ${cont.chapter.number}.${cont.verse}`
                   )}
                 </p>
-                <Link href={continueHref!} className="btn btn-primary mt-[18px] w-full sm:w-auto sm:min-w-[272px]">
+                <Link href={localize(continueHref!)} className="btn btn-primary mt-[18px] w-full sm:w-auto sm:min-w-[272px]">
                   {tr(`Continue at ${cont.chapter.number}.${cont.verse}`, `${cont.chapter.number}.${cont.verse} से जारी रखें`)}
                 </Link>
               </div>
@@ -212,7 +213,7 @@ export default function ExplorePageClient({
                 return (
                   <li key={chapter.number}>
                     <Link
-                      href={`/explore/${chapter.number}`}
+                      href={localize(`/explore/${chapter.number}`)}
                       className="flex h-full gap-4 rounded-[20px] bg-[var(--field)] p-[18px] shadow-[inset_0_0_0_1px_var(--card-edge)] transition hover:bg-[var(--surface-hover)]"
                     >
                       <span className="relative h-10 w-10 flex-none">
@@ -276,7 +277,7 @@ export default function ExplorePageClient({
                 const m = moods.find((x) => x.id === f.id);
                 if (!m) return null;
                 return (
-                  <Link key={f.id} href={`/mood/${f.id}`} className="chip-tap">
+                  <Link key={f.id} href={localize(`/mood/${f.id}`)} className="chip-tap">
                     <span className="chip">
                       <span className="mood-dot" style={{ background: f.dot }} />
                       {hi ? m.labelHi : m.label}

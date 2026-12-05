@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage, useLocalizedHref } from "@/components/LanguageProvider";
 import { Icon } from "@/components/Icon";
 import { MoonPhase, SunArc } from "@/components/home/Sky";
 import JourneyTiles from "@/components/practice/JourneyTiles";
@@ -80,6 +80,7 @@ export default function HomeV3({ featured }: { featured: FeaturedVerse }) {
 
 export function TodayView({ featured }: { featured: FeaturedVerse }) {
   const { lang } = useLanguage();
+  const localize = useLocalizedHref();
   const { user } = useAuth();
   const hi = lang === "hi";
   const tr = (en: string, h: string) => (hi ? h : en);
@@ -140,7 +141,7 @@ export function TodayView({ featured }: { featured: FeaturedVerse }) {
               const m = moods.find((x) => x.id === f.id);
               if (!m) return null;
               return (
-                <Link key={f.id} href={`/mood/${f.id}`} className="chip-tap">
+                <Link key={f.id} href={localize(`/mood/${f.id}`)} className="chip-tap">
                   <span className="chip">
                     <span className="mood-dot" style={{ background: f.dot }} />
                     {hi ? m.labelHi : m.label}
@@ -148,7 +149,7 @@ export function TodayView({ featured }: { featured: FeaturedVerse }) {
                 </Link>
               );
             })}
-            <Link href="/mood" className="chip-tap">
+            <Link href={localize("/mood")} className="chip-tap">
               <span className="chip">
                 <Icon name="plus" size={16} />
                 {tr("More", "और")}
@@ -169,7 +170,7 @@ export function TodayView({ featured }: { featured: FeaturedVerse }) {
               </span>
               <Icon name="chevronRight" size={18} color="var(--text-muted)" />
             </Link>
-            <Link href="/explore" className="row">
+            <Link href={localize("/explore")} className="row">
               <span className="thumb">
                 <Image src="/images/web/explore-1x1.jpg" alt="" fill sizes="44px" className="object-cover" />
               </span>
@@ -192,6 +193,7 @@ export function TodayView({ featured }: { featured: FeaturedVerse }) {
  */
 function DayCard({ day, cityName, first }: { day: Day | null; cityName: string; first: string }) {
   const { lang } = useLanguage();
+  const localize = useLocalizedHref();
   const hi = lang === "hi";
   const tr = (en: string, h: string) => (hi ? h : en);
   const vaarIndex = useMemo(() => (day?.date ? new Date(`${day.date}T12:00:00Z`).getUTCDay() : new Date().getDay()), [day?.date]);
@@ -229,7 +231,7 @@ function DayCard({ day, cityName, first }: { day: Day | null; cityName: string; 
               riseLabel={wallClock(day?.sunrise)}
               setLabel={wallClock(day?.sunset)}
             />
-            <Link href="/panchang" className="flex min-h-11 items-center gap-2.5 text-[var(--on-media)] no-underline">
+            <Link href={localize("/panchang")} className="flex min-h-11 items-center gap-2.5 text-[var(--on-media)] no-underline">
               <MoonPhase tithiIndex={day?.tithiIndex} />
               <span className="flex-1 text-[15px] leading-[22px]">{skyLine}</span>
               <Icon name="chevronRight" size={18} color="var(--on-media-muted)" />
@@ -244,7 +246,7 @@ function DayCard({ day, cityName, first }: { day: Day | null; cityName: string; 
             <span className="text-right text-[15px] font-semibold leading-[22px] text-[var(--text)]">{v ?? "—"}</span>
           </div>
         ))}
-        <Link href="/panchang" className="link-brass inline-flex min-h-11 items-center gap-1.5 text-[14px] no-underline">
+        <Link href={localize("/panchang")} className="link-brass inline-flex min-h-11 items-center gap-1.5 text-[14px] no-underline">
           {tr("Open Panchang", "पंचांग खोलें")}
           <Icon name="chevronRight" size={16} />
         </Link>
@@ -256,6 +258,7 @@ function DayCard({ day, cityName, first }: { day: Day | null; cityName: string; 
 /** Today's verse on its own: Sanskrit, the meaning, and why this one today. */
 function VerseCard({ featured }: { featured: FeaturedVerse }) {
   const { lang } = useLanguage();
+  const localize = useLocalizedHref();
   const hi = lang === "hi";
   const tr = (en: string, h: string) => (hi ? h : en);
   return (
@@ -263,21 +266,21 @@ function VerseCard({ featured }: { featured: FeaturedVerse }) {
       <div className="flex items-center gap-1">
         <h2 className="t-label flex-1 !font-body !text-[13px] text-[var(--brass-soft)]">{tr("Today’s verse", "आज का श्लोक")}</h2>
         <Link
-          href={`/sloka/${featured.id}`}
+          href={localize(`/sloka/${featured.id}`)}
           aria-label={tr("Listen to the verse", "श्लोक सुनें")}
           className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-soft)] hover:bg-[var(--surface-hover)]"
         >
           <Icon name="play" size={20} />
         </Link>
         <Link
-          href="/verse-of-the-day"
+          href={localize("/verse-of-the-day")}
           aria-label={tr("Share verse", "श्लोक साझा करें")}
           className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-soft)] hover:bg-[var(--surface-hover)]"
         >
           <Icon name="share" size={20} />
         </Link>
       </div>
-      <Link href={`/sloka/${featured.id}`} className="block text-center no-underline">
+      <Link href={localize(`/sloka/${featured.id}`)} className="block text-center no-underline">
         <p lang="sa" className="t-sanskrit mt-1.5 text-[var(--text)]">
           {featured.sanskritLines.map((l, i) => (
             <span key={i} className="block">
@@ -289,7 +292,7 @@ function VerseCard({ featured }: { featured: FeaturedVerse }) {
           {hi ? featured.hindi : featured.english}
         </p>
       </Link>
-      <Link href="/verse-of-the-day" className="mt-3.5 flex min-h-11 items-center justify-center gap-1.5 text-[13px] font-semibold text-[var(--brass-soft)] no-underline">
+      <Link href={localize("/verse-of-the-day")} className="mt-3.5 flex min-h-11 items-center justify-center gap-1.5 text-[13px] font-semibold text-[var(--brass-soft)] no-underline">
         {tr("Gita", "गीता")} {featured.ref} · {tr("why this verse today", "आज यही श्लोक क्यों")}
         <Icon name="chevronRight" size={14} />
       </Link>
@@ -299,6 +302,7 @@ function VerseCard({ featured }: { featured: FeaturedVerse }) {
 
 export function SkyCard({ day, cityName }: { day: Day | null; cityName: string }) {
   const { lang } = useLanguage();
+  const localize = useLocalizedHref();
   const hi = lang === "hi";
   const tr = (en: string, h: string) => (hi ? h : en);
   const vaarIndex = useMemo(() => (day?.date ? new Date(`${day.date}T12:00:00Z`).getUTCDay() : new Date().getDay()), [day?.date]);
@@ -323,7 +327,7 @@ export function SkyCard({ day, cityName }: { day: Day | null; cityName: string }
         </div>
       ))}
       <div className="mt-1.5">
-        <Link href="/panchang" className="link-brass inline-flex min-h-11 items-center gap-1.5 text-[14px] no-underline">
+        <Link href={localize("/panchang")} className="link-brass inline-flex min-h-11 items-center gap-1.5 text-[14px] no-underline">
           {tr("Open Panchang", "पंचांग खोलें")}
           <Icon name="chevronRight" size={16} />
         </Link>
@@ -336,6 +340,7 @@ export function SkyCard({ day, cityName }: { day: Day | null; cityName: string }
 
 function LandingView({ featured }: { featured: FeaturedVerse }) {
   const { lang } = useLanguage();
+  const localize = useLocalizedHref();
   const { user, loading } = useAuth();
   const hi = lang === "hi";
   const tr = (en: string, h: string) => (hi ? h : en);
@@ -343,7 +348,7 @@ function LandingView({ featured }: { featured: FeaturedVerse }) {
   const { day, city } = useDay();
   const today = useClientNow()?.toLocaleDateString(hi ? "hi-IN" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
   const ways = [
-    { href: "/explore", img: "/images/web/explore-1x1.jpg", title: tr("The Gita", "गीता"), body: tr("701 verses in Sanskrit, Hindi and English, with words, meaning and commentary.", "संस्कृत, हिंदी और अंग्रेज़ी में 701 श्लोक, शब्दार्थ, अर्थ और टीका के साथ।") },
+    { href: localize("/explore"), img: "/images/web/explore-1x1.jpg", title: tr("The Gita", "गीता"), body: tr("701 verses in Sanskrit, Hindi and English, with words, meaning and commentary.", "संस्कृत, हिंदी और अंग्रेज़ी में 701 श्लोक, शब्दार्थ, अर्थ और टीका के साथ।") },
     { href: "/madhav", img: "/images/web/madhav-1x1.jpg", title: tr("Madhav", "माधव"), body: tr("Ask anything. Every answer names the verses it draws on.", "कुछ भी पूछें। हर उत्तर उन श्लोकों का नाम बताता है जिनसे वह आता है।") },
     { href: "/meditation", img: "/images/web/meditation-1x1.jpg", title: tr("Practice", "अभ्यास"), body: tr("Five quiet minutes a day: sit, breathe, count a mala.", "रोज़ पाँच शांत मिनट: बैठें, साँस लें, माला जपें।") },
     { href: "/astrology", img: "/images/web/astrology-1x1.jpg", title: tr("Jyotish", "ज्योतिष"), body: tr("Your chart on Swiss Ephemeris, read gently and tied back to the Gita.", "स्विस एफ़ेमेरिस पर आपकी कुंडली, नरमी से पढ़ी गई और गीता से जोड़ी गई।") },
@@ -371,7 +376,7 @@ function LandingView({ featured }: { featured: FeaturedVerse }) {
               )}
             </p>
             <div className="mt-[26px] flex flex-wrap items-center gap-3.5">
-              <Link href="/verse-of-the-day" className="btn btn-primary">
+              <Link href={localize("/verse-of-the-day")} className="btn btn-primary">
                 {tr("Read today’s verse", "आज का श्लोक पढ़ें")}
               </Link>
               {/* Signed in, the way on is your Today; otherwise, signing in.
@@ -397,7 +402,7 @@ function LandingView({ featured }: { featured: FeaturedVerse }) {
                 {tr("Today’s verse", "आज का श्लोक")}
                 {today ? ` · ${today}` : null}
               </p>
-              <Link href={`/sloka/${featured.id}`} className="mt-3.5 block no-underline">
+              <Link href={localize(`/sloka/${featured.id}`)} className="mt-3.5 block no-underline">
                 <p lang="sa" className="t-sanskrit text-[var(--text)] lg:t-sanskrit-hero">
                   {featured.sanskritLines.map((l, i) => (
                     <span key={i} className="block">
