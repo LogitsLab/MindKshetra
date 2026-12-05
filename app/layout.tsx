@@ -13,6 +13,8 @@ import FluteProvider from "@/components/flute/FluteProvider";
 import NavigationProgress from "@/components/NavigationProgress";
 import WelcomeGate from "@/components/WelcomeGate";
 import MetaPixel from "@/components/MetaPixel";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { DEFAULT_OG_IMAGE, SITE_NAME } from "@/lib/seo";
 import { configuredSiteOrigin } from "@/lib/site";
 import { themeInitScript } from "@/lib/theme";
@@ -126,6 +128,8 @@ export default function RootLayout({
             </LanguageProvider>
           </AuthProvider>
         </ThemeProvider>
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
