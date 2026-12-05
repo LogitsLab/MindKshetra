@@ -11,6 +11,9 @@ import { getAllSlokas, getChapters } from "@/lib/slokas";
 export const dynamic = "force-static";
 export const revalidate = 86400;
 
+/** Date the Gita Jayanti page's copy last changed; bump with it. */
+const GITA_JAYANTI_LAST_MODIFIED = "2026-12-06";
+
 /** IST calendar day: the verse of the day rotates at IST midnight. */
 function istToday(): string {
   return new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
@@ -60,6 +63,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/privacy",
   ].map((path) => ({ url: absoluteUrl(path), lastModified: CONTENT_LAST_MODIFIED }));
 
+  // Gita Jayanti: one page per language, paired so engines serve each
+  // searcher their own. The page's date is recomputed daily, but its content
+  // only changes when the next year's date takes over, so it is not "daily".
+  const gitaJayantiAlternates = {
+    languages: {
+      en: absoluteUrl("/gita-jayanti"),
+      hi: absoluteUrl("/hi/gita-jayanti"),
+      "x-default": absoluteUrl("/gita-jayanti"),
+    },
+  };
+  const festivals = ["/gita-jayanti", "/hi/gita-jayanti"].map((path) => ({
+    url: absoluteUrl(path),
+    lastModified: GITA_JAYANTI_LAST_MODIFIED,
+    alternates: gitaJayantiAlternates,
+  }));
+
   const paths = listJourneysByKind("scripture").map((journey) => ({
     url: absoluteUrl(`/paths/${journey.id}`),
     lastModified: CONTENT_LAST_MODIFIED,
@@ -80,5 +99,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: CONTENT_LAST_MODIFIED,
   }));
 
-  return [...daily, ...hubs, ...paths, ...chapters, ...moods, ...slokas];
+  return [...daily, ...hubs, ...festivals, ...paths, ...chapters, ...moods, ...slokas];
 }
