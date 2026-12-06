@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { keepsEkadashi } from "@/lib/astrology/keeps-ekadashi";
 import { getVerseOfTheDaySelection } from "@/lib/day-seed";
 import { composeMadhavToday } from "@/lib/madhav/today";
 import { loadMadhavSeeker } from "@/lib/madhav/seeker";
@@ -112,11 +113,12 @@ async function loadDayMark(): Promise<{
     if (!raw) return empty;
     const data = JSON.parse(raw) as {
       isEkadashi?: boolean;
+      ekadashi?: unknown;
       festivals?: Array<{ labelEn?: string; labelHi?: string }>;
     };
     const fest = data.festivals?.[0];
     return {
-      isEkadashi: Boolean(data.isEkadashi),
+      isEkadashi: keepsEkadashi(data),
       festivalEn: fest?.labelEn?.trim() || null,
       festivalHi: fest?.labelHi?.trim() || null,
     };
