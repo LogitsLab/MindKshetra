@@ -142,6 +142,7 @@ Numbers below are read from the actual `rateLimit(...)` calls:
 | `/api/moods/order` | POST | principal | 30 | 60 s | `{ok:false}` |
 | `/api/panchang` | GET | IP | 60 | 60 s | `{error}` + Retry-After |
 | `/api/panchang/calendar` | GET | IP | 10 | 60 s | `{error}` + Retry-After |
+| `/api/astrology/ingresses` | GET | IP | 60 | 60 s | `{error}` + Retry-After |
 | `/api/astrology/compute` | POST | user-or-IP | 20 | 60 s | `{error}` + Retry-After |
 | `/api/astrology/predictions` | POST | user-or-IP | 10 | 60 s | `{error}` + Retry-After |
 | `/api/astrology/compatibility` | POST | principal | 20 | 60 s | `{error}` + Retry-After |
@@ -251,12 +252,17 @@ Bare array of moods: `[{ "id", "label", "labelHi", "tags" }]`.
 Server-authoritative verse of the day (mobile must not derive its own):
 
 ```json
-{ "id": 47, "ref": "2.47", "date": "2026-08-01", "nakshatra": "Rohini" }
+{ "id": 47, "ref": "2.47", "date": "2026-08-01", "day": "2026-08-01",
+  "nakshatra": "Rohini",
+  "reelUrl": "https://…/storage/v1/object/public/audio/votd/2026-08-01/verse-of-day.mp4" }
 ```
 
 `nakshatra` is present only when the pick was moon-driven. `?full=1` adds the
 full `"sloka"` object. 503 `{ "error": "Verse unavailable" }` if no verse
-resolves.
+resolves. `date` is the UTC day (kept for old clients); `day` is the IST day
+the verse was chosen for. `reelUrl` is where that day's short video is
+published by the 08:00 IST render: it 404s before then, so check it (HEAD)
+before offering it. Absent when no storage base is configured.
 
 ---
 
@@ -437,16 +443,24 @@ remainder. Keep the local log on any non-200.
 ### `GET /api/panchang?date&lat&lng` — public · 60/min
 
 Daily panchang, computed at local sunrise (Hindu rising, Lahiri ayanamsa)
-with tithi/nakshatra end times, sunrise/sunset, ekadashi/purnima/amavasya
-flags. Location defaults to New Delhi; invalid coords silently fall back to
-the default rather than erroring. Bare panchang object (no wrapper). Cached
-per day + ~11 km rounded location.
+with tithi/nakshatra/yoga/karana end times, sunrise/sunset, moonrise/moonset
+(upper limb with refraction; `null` on the day the Moon does not rise or
+set), ekadashi/purnima/amavasya flags, the lunar month (`masa`: purnimanta
+`nameEn`/`nameHi`, the amanta names, `adhika`), `samvat` (`vikram`, `shaka`),
+`observes` (the tithis kept today: a tithi at two sunrises is kept on the
+first, one at none on the day it runs), the named `ekadashi` kept today, and
+`festivals`. Location defaults to New Delhi; invalid coords silently fall
+back to the default rather than erroring. Bare panchang object (no wrapper).
+Cached per day + ~11 km rounded location (key `panchang:v3`).
 
 ### `GET /api/panchang/calendar?month=YYYY-MM&lat&lng` — public · 10/min
 
-Month of computed observances: ekadashis, purnima, amavasya, sankrantis. Bare
-calendar object. Tighter limit because a cold month walks ~30 daily panchangs
-through the ephemeris. Named-festival table is deliberately deferred.
+Month of computed observances: named ekadashis (`ekadashiId`), purnima and
+amavasya named by purnimanta month, sankrantis and named festivals from
+`data/festivals.json` (never inside an adhika month); each has `label` and
+`labelHi`. `lunarMonths` lists the purnimanta months the calendar month
+touches, from their first day. Bare calendar object. Tighter limit because a
+cold month walks ~30 daily panchangs through the ephemeris.
 
 ---
 
@@ -531,6 +545,19 @@ anyone's details). Body `{ "memberA": id, "memberB": id }` → `{ "result" }`.
 zero score would read as "incompatible", so it refuses instead. 404 unknown
 member, 400 same-member or missing ids. The old paywall is gone — 402 no
 longer occurs.
+
+### `GET /api/astrology/ingresses` — public · 60/min
+
+The next sign change of every planet but the Moon, soonest first (sidereal,
+Lahiri; Rahu by the true node, counted once it holds for two weeks; Ketu
+opposite Rahu). `retrograde` is true when the change is backward, into the
+sign behind (always for the nodes). Cached by the hour. Informational only.
+
+```json
+{ "asOf": "2026-12-06T00:00:00.000Z",
+  "ingresses": [{ "planet": "sun", "sign": "scorpio", "nextSign": "sagittarius",
+                  "at": "2026-12-16T04:55:02.641Z", "retrograde": false }] }
+```
 
 ### `POST /api/astrology/geocode` — public · 30/min
 

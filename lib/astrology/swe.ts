@@ -327,22 +327,56 @@ export function calcSunTransit(
   lat: number,
   lng: number
 ): number {
+  return riseOrSet(constants.SE_SUN, jdUt, kind, lat, lng, true);
+}
+
+/**
+ * Next moonrise/moonset (jd UT) at or after jdUt. Unlike sunrise this uses the
+ * ordinary convention (upper limb, with refraction) — the moment the Moon is
+ * actually seen, and what almanacs print. Null when the Moon does not rise or
+ * set at that latitude within the search (never in India, possible near the
+ * poles).
+ */
+export function calcMoonTransit(
+  jdUt: number,
+  kind: "rise" | "set",
+  lat: number,
+  lng: number
+): number | null {
+  try {
+    return riseOrSet(constants.SE_MOON, jdUt, kind, lat, lng, false);
+  } catch {
+    return null;
+  }
+}
+
+function riseOrSet(
+  body: number,
+  jdUt: number,
+  kind: "rise" | "set",
+  lat: number,
+  lng: number,
+  hinduRising: boolean
+): number {
   initSweph();
   const rsmi =
     (kind === "rise" ? constants.SE_CALC_RISE : constants.SE_CALC_SET) |
-    constants.SE_BIT_HINDU_RISING;
+    (hinduRising ? constants.SE_BIT_HINDU_RISING : 0);
   const geopos: [number, number, number] = [lng, lat, 0];
   const usingSwiss = effectiveMode() === "swiss";
   const eph = usingSwiss ? constants.SEFLG_SWIEPH : constants.SEFLG_MOSEPH;
 
-  const result = rise_trans(jdUt, constants.SE_SUN, null, eph, rsmi, geopos, 0, 0);
+  const result = rise_trans(jdUt, body, null, eph, rsmi, geopos, 0, 0);
+  // -2 means circumpolar: the body never crosses the horizon in the search.
+  // That is geometry, not an ephemeris failure, so it never retries.
+  if (result.flag === -2) throw new Error(`no ${kind} found`);
   if (result.flag < 0) {
     if (!usingSwiss) {
       throw new Error(result.error || `rise_trans failed (${kind})`);
     }
     const retry = rise_trans(
       jdUt,
-      constants.SE_SUN,
+      body,
       null,
       constants.SEFLG_MOSEPH,
       rsmi,

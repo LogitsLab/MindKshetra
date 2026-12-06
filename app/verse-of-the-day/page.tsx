@@ -12,6 +12,8 @@ import {
   getTeachingPassage,
 } from "@/lib/slokas";
 import { versePopularName } from "@/lib/verse-names";
+import { votdReelPublicUrl } from "@/lib/votd-community";
+import { istDayKey } from "@/lib/votd-reel-layout";
 import { splitVerseLines } from "@/lib/verseDisplay";
 
 // Matches the home page's cadence so the two surfaces rotate together.
@@ -69,6 +71,7 @@ export default async function VerseOfTheDayPage() {
         verseRef={ref}
         preview={preview}
         nakshatra={selection?.nakshatra?.name ?? null}
+        reelUrl={votdReelPublicUrl(istDayKey())}
       />
       {/* The header above carries this page's H1, so the verse heading
           steps down to an H2 — the page used to ship two H1s. */}

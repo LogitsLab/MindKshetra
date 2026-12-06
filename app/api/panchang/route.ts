@@ -49,7 +49,8 @@ export async function GET(request: NextRequest) {
 
   // ~11 km rounding: sunrise shifts well under a minute inside a bucket.
   // v2: includes named-festival matches from data/festivals.json.
-  const cacheKey = `panchang:v2:${date}:${lat.toFixed(1)}:${lng.toFixed(1)}`;
+  // v3: lunar month, samvat, named Ekadashi, moonrise/set, yoga/karana ends.
+  const cacheKey = `panchang:v3:${date}:${lat.toFixed(1)}:${lng.toFixed(1)}`;
 
   try {
     const cached = await redisGet(cacheKey);
@@ -60,7 +61,7 @@ export async function GET(request: NextRequest) {
     }
 
     const panchang = computeDailyPanchang(date, lat, lng, ianaTz);
-    const festivals = festivalsForDailyPanchang(panchang, lat, lng);
+    const festivals = festivalsForDailyPanchang(panchang);
     const payload = { ...panchang, festivals };
     await redisSet(cacheKey, JSON.stringify(payload), CACHE_TTL_SEC);
 

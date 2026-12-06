@@ -1,5 +1,6 @@
 import { DateTime } from "luxon";
 import {
+  calcMoonTransit,
   calcPlanetLongitude,
   calcSunTransit,
   utcPartsToJd,
@@ -8,6 +9,15 @@ import {
   computeBirthPanchang,
   type BirthPanchang,
 } from "@/lib/astrology/panchang";
+import {
+  ekadashiFor,
+  masaAt,
+  masaForTithi,
+  samvatFor,
+  type EkadashiName,
+  type Masa,
+  type Samvat,
+} from "@/lib/astrology/masa";
 
 /**
  * The day's panchang for a place (plan Phase 1). Convention, stated honestly
@@ -32,6 +42,38 @@ export type DailyPanchang = BirthPanchang & {
   /** Sidereal (Lahiri) longitudes at sunrise — festival math reads these. */
   sunLongitude: number;
   moonLongitude: number;
+  /**
+   * Moonrise and moonset inside this civil day (local midnight to midnight),
+   * upper limb with refraction. Null when the Moon does not rise (or set) on
+   * this date, which happens about once a month, or with `detail: false`.
+   */
+  moonrise: string | null;
+  moonset: string | null;
+  /** When the sunrise yoga and karana end; null with `detail: false`. */
+  yogaEndsAt: string | null;
+  karanaEndsAt: string | null;
+  /** Lunar month at sunrise (purnimanta name, with the amanta one). */
+  masa: Masa;
+  samvat: Samvat;
+  /**
+   * The lunar days kept on this date: the sunrise tithi, unless it already
+   * held at yesterday's sunrise (it is kept on the first day), and a kshaya
+   * tithi that begins and ends before the next sunrise. Festivals, Ekadashi
+   * and the month calendar all read this one list.
+   */
+  observes: ObservedTithi[];
+  /** The named Ekadashi kept today, by the same rule. */
+  ekadashi: EkadashiName | null;
+};
+
+export type ObservedTithi = { tithiIndex: number; masa: Masa };
+
+export type DailyPanchangOptions = {
+  /**
+   * Moonrise, moonset and the yoga and karana end times. On by default; a
+   * month scan turns it off because it reads only the sunrise elements.
+   */
+  detail?: boolean;
 };
 
 const DAY_MS = 86_400_000;
@@ -104,12 +146,26 @@ function isoInZone(jdUt: number, ianaTz: string): string | null {
   return iso ?? null;
 }
 
+/** The moon event inside [fromJd, toJd), else null. */
+function moonEventWithin(
+  fromJd: number,
+  toJd: number,
+  kind: "rise" | "set",
+  lat: number,
+  lng: number
+): number | null {
+  const jd = calcMoonTransit(fromJd, kind, lat, lng);
+  return jd != null && jd < toJd ? jd : null;
+}
+
 export function computeDailyPanchang(
   dateISO: string,
   lat: number,
   lng: number,
-  ianaTz: string
+  ianaTz: string,
+  options: DailyPanchangOptions = {}
 ): DailyPanchang {
+  const detail = options.detail ?? true;
   const localMidnight = DateTime.fromISO(dateISO, { zone: ianaTz }).startOf(
     "day"
   );
@@ -136,6 +192,53 @@ export function computeDailyPanchang(
     (jd) => Math.min(26, Math.floor(norm(moonLongitudeAt(jd)) / (360 / 27)))
   );
 
+  let yogaEndJd: number | null = null;
+  let karanaEndJd: number | null = null;
+  let moonriseJd: number | null = null;
+  let moonsetJd: number | null = null;
+  if (detail) {
+    yogaEndJd = findBoundary(sunriseJd, base.yogaIndex, (jd) => {
+      const sun = calcPlanetLongitude(jd, "sun").longitude;
+      const moon = calcPlanetLongitude(jd, "moon").longitude;
+      return Math.floor(norm(sun + moon) / (360 / 27)) % 27;
+    });
+    karanaEndJd = findBoundary(
+      sunriseJd,
+      Math.floor(norm(moonAtRise - sunAtRise) / 6),
+      (jd) => Math.floor(elongationAt(jd) / 6)
+    );
+    const nextMidnightJd = dateToJd(
+      localMidnight.plus({ days: 1 }).toUTC().toJSDate()
+    );
+    moonriseJd = moonEventWithin(midnightJd, nextMidnightJd, "rise", lat, lng);
+    moonsetJd = moonEventWithin(midnightJd, nextMidnightJd, "set", lat, lng);
+  }
+
+  const masa = masaAt(sunriseJd);
+
+  // Yesterday's and tomorrow's sunrise tithi: a tithi that repeats is kept
+  // on its first day; one that never meets a sunrise is kept on its own day.
+  const tithiAt = (jd: number) => Math.floor(elongationAt(jd) / 12);
+  const prevSunriseJd = calcSunTransit(midnightJd - 1, "rise", lat, lng);
+  const nextSunriseJd = calcSunTransit(sunsetJd, "rise", lat, lng);
+  const observes: ObservedTithi[] = [];
+  if (tithiAt(prevSunriseJd) !== base.tithiIndex) {
+    observes.push({ tithiIndex: base.tithiIndex, masa });
+  }
+  if (tithiAt(nextSunriseJd) === (base.tithiIndex + 2) % 30) {
+    const skipped = (base.tithiIndex + 1) % 30;
+    // A skipped Pratipada opens the next month; any other stays in this one.
+    const home = skipped === 0 ? masaAt(nextSunriseJd) : masa;
+    observes.push({
+      tithiIndex: skipped,
+      masa: masaForTithi(home.amanta, home.adhika, skipped),
+    });
+  }
+  const ekadashi =
+    observes
+      .map((o) => ekadashiFor(o.masa, o.tithiIndex))
+      .find((e) => e != null) ?? null;
+
   return {
     ...base,
     date: localMidnight.toISODate()!,
@@ -149,5 +252,13 @@ export function computeDailyPanchang(
     isAmavasya: base.tithiIndex === 29,
     sunLongitude: norm(sunAtRise),
     moonLongitude: norm(moonAtRise),
+    moonrise: moonriseJd ? isoInZone(moonriseJd, ianaTz) : null,
+    moonset: moonsetJd ? isoInZone(moonsetJd, ianaTz) : null,
+    yogaEndsAt: yogaEndJd ? isoInZone(yogaEndJd, ianaTz) : null,
+    karanaEndsAt: karanaEndJd ? isoInZone(karanaEndJd, ianaTz) : null,
+    masa,
+    samvat: samvatFor(localMidnight.year, localMidnight.month, masa.amanta),
+    observes,
+    ekadashi,
   };
 }
