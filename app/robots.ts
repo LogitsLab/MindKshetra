@@ -36,6 +36,8 @@ export default function robots(): MetadataRoute.Robots {
         disallow,
       },
     ],
-    sitemap: absoluteUrl("/sitemap.xml"),
+    // The image sitemap maps verse pages to their /api/og/ share cards, which
+    // is why that path stays allowed above.
+    sitemap: [absoluteUrl("/sitemap.xml"), absoluteUrl("/image-sitemap.xml")],
   };
 }

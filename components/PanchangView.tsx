@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { cityQuery, usePanchangCity } from "@/lib/panchang-city";
 import ImmersiveHero from "@/components/ImmersiveHero";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage, useLocalizedHref } from "@/components/LanguageProvider";
 import EmptyState from "@/components/EmptyState";
 import SpeakButton from "@/components/SpeakButton";
 import { SkeletonPanel } from "@/components/Skeleton";
@@ -83,6 +83,7 @@ export default function PanchangView({
   initialVotd = null,
 }: Props) {
   const { t, lang } = useLanguage();
+  const localize = useLocalizedHref();
   const [panchang, setPanchang] = useState<DailyPanchang | null>(
     initialPanchang
   );
@@ -303,7 +304,7 @@ export default function PanchangView({
             ) : null}
             {festival.id === "gita-jayanti" ? (
               <Link
-                href="/gita-jayanti"
+                href={localize("/gita-jayanti")}
                 className="mt-4 inline-block text-sm text-[var(--brass-soft)] underline-offset-4 hover:underline"
               >
                 {lang === "hi"
@@ -348,7 +349,7 @@ export default function PanchangView({
               recitationOnly
             />
             <Link
-              href={`/sloka/${votd.id}`}
+              href={localize(`/sloka/${votd.id}`)}
               className="text-sm text-[var(--brass-soft)] hover:underline"
             >
               {t("homeFeaturedDetail")} →

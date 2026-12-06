@@ -11,7 +11,7 @@ import VerseReflections from "@/components/VerseReflections";
 import ShareButton from "@/components/ShareButton";
 import SpeakButton from "@/components/SpeakButton";
 import VerseStory from "@/components/VerseStory";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage, useLocalizedHref } from "@/components/LanguageProvider";
 import { useProgress } from "@/components/ProgressProvider";
 import { chapterSummary, chapterTags, type ChapterMeta } from "@/lib/chapters";
 import { bhashyaCompareFor } from "@/lib/bhashya-compare";
@@ -57,6 +57,7 @@ export default function SlokaDetail({
   headingLevel = "h1",
 }: Props) {
   const { lang, t } = useLanguage();
+  const localize = useLocalizedHref();
   const { recordOpen, markManyComplete, isComplete } = useProgress();
 
   useEffect(() => {
@@ -128,13 +129,13 @@ export default function SlokaDetail({
         <nav aria-label={t("breadcrumbLabel")} className="text-[15px] leading-5 text-[var(--text-soft)]">
           <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <li>
-              <Link href="/explore" className="transition hover:text-[var(--brass-soft)]">
+              <Link href={localize("/explore")} className="transition hover:text-[var(--brass-soft)]">
                 {lang === "hi" ? <span className="font-devanagari">गीता</span> : "Gita"}
               </Link>
             </li>
             <li aria-hidden className="text-[var(--text-muted)]">/</li>
             <li>
-              <Link href={`/explore/${sloka.chapter}`} className="transition hover:text-[var(--brass-soft)]">
+              <Link href={localize(`/explore/${sloka.chapter}`)} className="transition hover:text-[var(--brass-soft)]">
                 {t("chapter")} {sloka.chapter}
               </Link>
             </li>
@@ -215,7 +216,7 @@ export default function SlokaDetail({
           <ShareButton
             title={`MindKshetra ${formatVerseRef(sloka)}`}
             text={translation}
-            url={`${typeof window !== "undefined" ? window.location.origin : ""}/sloka/${sloka.id}`}
+            url={`${typeof window !== "undefined" ? window.location.origin : ""}${localize(`/sloka/${sloka.id}`)}`}
             imageUrl={`/api/og/verse/${sloka.id}`}
             storiesImageUrl={`/api/og/verse/${sloka.id}?format=stories`}
             slokaId={sloka.id}
@@ -236,7 +237,7 @@ export default function SlokaDetail({
               {t("chapterAboutVerse")}
             </p>
             <Link
-              href={`/explore/${sloka.chapter}`}
+              href={localize(`/explore/${sloka.chapter}`)}
               className="text-xs text-[var(--brass-soft)] underline-offset-2 hover:underline"
             >
               {t("chapter")} {sloka.chapter}
@@ -441,7 +442,7 @@ export default function SlokaDetail({
                           </p>
                         ) : (
                           <Link
-                            href={`/sloka/${v.id}`}
+                            href={localize(`/sloka/${v.id}`)}
                             className="block border-l-2 border-transparent pl-3 transition hover:border-[var(--brass)]/40"
                           >
                             <span className="font-display text-sm text-[var(--text-muted)]">
@@ -505,7 +506,7 @@ export default function SlokaDetail({
                   {moodLinks.map((mood) => (
                     <li key={mood.id}>
                       <Link
-                        href={`/mood/${mood.id}`}
+                        href={localize(`/mood/${mood.id}`)}
                         className="inline-block border border-[var(--brass)]/35 px-2.5 py-1 text-xs text-[var(--brass-soft)] transition hover:border-[var(--brass)] hover:text-[var(--text)]"
                       >
                         {lang === "hi" ? mood.labelHi : mood.label}
@@ -530,7 +531,7 @@ export default function SlokaDetail({
                     return (
                       <li key={tag}>
                         <Link
-                          href={`/explore?q=${encodeURIComponent(label)}`}
+                          href={localize(`/theme/${tag.replace(/_/g, "-")}`)}
                           className="inline-block border border-[var(--line)] px-2.5 py-1 text-xs text-[var(--text-muted)] transition hover:border-[var(--brass)]/45 hover:text-[var(--brass-soft)]"
                         >
                           {label}
@@ -567,7 +568,7 @@ export default function SlokaDetail({
             {related.map((r) => (
               <li key={r.id}>
                 <Link
-                  href={`/sloka/${r.id}`}
+                  href={localize(`/sloka/${r.id}`)}
                   className="chip-tap"
                   title={lang === "hi" ? r.previewHi : r.previewEn}
                 >
@@ -596,7 +597,7 @@ export default function SlokaDetail({
         </Link>
         {prev ? (
           <Link
-            href={`/sloka/${prev.id}`}
+            href={localize(`/sloka/${prev.id}`)}
             aria-label={`${lang === "hi" ? "पिछला" : "Previous"} · ${formatVerseRef(prev)}`}
             className="flex h-14 w-14 flex-none items-center justify-center rounded-full border border-[var(--line)] text-[var(--text)] transition hover:bg-[var(--surface-hover)]"
           >
@@ -604,11 +605,11 @@ export default function SlokaDetail({
           </Link>
         ) : null}
         {next ? (
-          <Link href={`/sloka/${next.id}`} className="btn btn-primary flex-1 sm:max-w-[342px]">
+          <Link href={localize(`/sloka/${next.id}`)} className="btn btn-primary flex-1 sm:max-w-[342px]">
             {lang === "hi" ? "अगला" : "Next"} · {formatVerseRef(next)}
           </Link>
         ) : (
-          <Link href="/explore" className="btn btn-primary flex-1 sm:max-w-[342px]">
+          <Link href={localize("/explore")} className="btn btn-primary flex-1 sm:max-w-[342px]">
             {lang === "hi" ? "सभी अध्याय" : "All chapters"}
           </Link>
         )}

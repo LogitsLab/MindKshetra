@@ -4,11 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage, useLocalizedHref } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { Icon, type IconName } from "@/components/Icon";
 import { AppearanceControl, ThemeSwitch } from "@/components/ThemeProvider";
 import FluteSwitch from "@/components/flute/FluteSwitch";
+import { toEnglishPath, twinPath } from "@/lib/i18n-routes";
 
 /**
  * Design v3 site header.
@@ -21,7 +22,10 @@ import FluteSwitch from "@/components/flute/FluteSwitch";
  * the five-tab bar at the bottom, like the app.
  *
  * The background flute's switch sits after search (design: Sound › A).
- * The language link keeps you on the same page in the other language.
+ * The language link keeps you on the same page in the other language: on a
+ * page with a Hindi twin (/hi/…) it is a real link to the twin, so crawlers
+ * can follow it; elsewhere it switches in place. Section links stay in the
+ * current language where the destination has a twin.
  * The light/dark switch sits beside it; on the narrowest phones it moves into
  * the menu (System · Light · Dark) so the header never overflows.
  */
@@ -94,11 +98,14 @@ function useInitial(): { initial: string | null } {
 
 export default function Nav() {
   const pathname = usePathname() || "/";
-  const { lang, setLang } = useLanguage();
+  const { lang, setLang, rememberLang } = useLanguage();
+  const localize = useLocalizedHref();
   const { initial } = useInitial();
   const [menuOpen, setMenuOpen] = useState(false);
   const hi = lang === "hi";
-  const current = activeSection(pathname);
+  // /hi/explore is the Gita section and /hi is home, like their English pages.
+  const sectionPath = toEnglishPath(pathname);
+  const current = activeSection(sectionPath);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -118,15 +125,21 @@ export default function Nav() {
   }, [menuOpen]);
 
   const otherLang = hi ? "English" : "हिंदी";
+  const nextLang = hi ? "en" : "hi";
+  const twin = twinPath(pathname, nextLang);
+  const switchHref = twin && twin !== pathname ? twin : null;
+  const switchClass =
+    "v3-header__lang inline-flex min-h-11 shrink-0 items-center gap-1.5 px-1.5 text-[14px] font-semibold text-[var(--text-soft)] no-underline hover:text-[var(--text)]";
+  const switchLabel = hi ? "Read this page in English" : "यह पेज हिंदी में पढ़ें";
 
   return (
     <>
       <header className="v3-header">
         <div className="v3-header__inner">
           <Link
-            href="/"
+            href={localize("/")}
             aria-label={hi ? "MindKshetra मुखपृष्ठ" : "MindKshetra home"}
-            aria-current={isHomePath(pathname) ? "page" : undefined}
+            aria-current={isHomePath(sectionPath) ? "page" : undefined}
             className="v3-wordmark inline-flex shrink-0 items-center gap-2.5 text-[var(--text)] no-underline"
           >
             <Image src="/brand/mark.png" alt="" width={30} height={22} priority className="h-[22px] w-[30px]" />
@@ -135,7 +148,7 @@ export default function Nav() {
 
           <nav aria-label={hi ? "मुख्य" : "Main"} className="v3-nav flex">
             {SECTIONS.map((s) => (
-              <Link key={s.key} href={s.href} aria-current={current === s.key ? "page" : undefined}>
+              <Link key={s.key} href={localize(s.href)} aria-current={current === s.key ? "page" : undefined}>
                 {s.key === "madhav" ? (
                   <Image
                     src="/brand/madhav.jpg"
@@ -153,23 +166,44 @@ export default function Nav() {
 
           <span className="flex-1" />
 
-          <Link href="/explore?focus=search" className="v3-search">
+          <Link href={localize("/explore?focus=search")} className="v3-search">
             <Icon name="search" size={18} />
             <span className="v3-search__label">{hi ? "गीता में खोजें" : "Search the Gita"}</span>
           </Link>
 
           <FluteSwitch />
 
-          <button
-            type="button"
-            lang={hi ? "en" : "hi"}
-            onClick={() => setLang(hi ? "en" : "hi")}
-            className="v3-header__lang inline-flex min-h-11 shrink-0 items-center gap-1.5 px-1.5 text-[14px] font-semibold text-[var(--text-soft)] hover:text-[var(--text)]"
-            aria-label={hi ? "Read this page in English" : "यह पेज हिंदी में पढ़ें"}
-          >
-            <Icon name="globe" size={18} />
-            {otherLang}
-          </button>
+          {switchHref ? (
+            <Link
+              href={switchHref}
+              // Same page, other language: replace, so Back leaves the page
+              // instead of bouncing between its two languages.
+              replace
+              lang={nextLang}
+              hrefLang={nextLang}
+              onClick={(e) => {
+                // A new tab is not a switch for this one.
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                rememberLang(nextLang);
+              }}
+              className={switchClass}
+              aria-label={switchLabel}
+            >
+              <Icon name="globe" size={18} />
+              {otherLang}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              lang={nextLang}
+              onClick={() => setLang(nextLang)}
+              className={switchClass}
+              aria-label={switchLabel}
+            >
+              <Icon name="globe" size={18} />
+              {otherLang}
+            </button>
+          )}
 
           <ThemeSwitch lang={lang} />
 
@@ -200,7 +234,7 @@ export default function Nav() {
         {menuOpen ? (
           <div id="mobile-menu" className="border-t border-[var(--hairline)] bg-[var(--void)] lg:hidden">
             <div className="mx-auto max-w-xl px-5 pb-8 pt-4">
-              <Link href="/explore?focus=search" className="field mb-5 no-underline">
+              <Link href={localize("/explore?focus=search")} className="field mb-5 no-underline">
                 <Icon name="search" size={18} />
                 <span className="text-[var(--text-muted)]">{hi ? "गीता में खोजें" : "Search the Gita"}</span>
               </Link>
@@ -211,8 +245,8 @@ export default function Nav() {
               <div className="list-group">
                 <MenuRow href="/account" icon="user" label={initial ? (hi ? "आप" : "You") : hi ? "साइन इन" : "Sign in"} />
                 <MenuRow href="/favorites" icon="bookmark" label={hi ? "सहेजे श्लोक" : "Saved verses"} />
-                <MenuRow href="/mood" icon="heart" label={hi ? "भावनाएँ" : "Feelings"} />
-                <MenuRow href="/panchang" icon="calendar" label={hi ? "पंचांग" : "Panchang"} />
+                <MenuRow href={localize("/mood")} icon="heart" label={hi ? "भावनाएँ" : "Feelings"} />
+                <MenuRow href={localize("/panchang")} icon="calendar" label={hi ? "पंचांग" : "Panchang"} />
                 <MenuRow href="/community" icon="people" label={hi ? "साथ बैठें" : "Sit together"} />
                 <MenuRow href="/wallpapers" icon="lotus" label={hi ? "वॉलपेपर" : "Wallpapers"} />
               </div>
@@ -231,7 +265,7 @@ export default function Nav() {
         {SECTIONS.map((s) => {
           const on = current === s.key;
           return (
-            <Link key={s.key} href={s.href} aria-current={on ? "page" : undefined}>
+            <Link key={s.key} href={localize(s.href)} aria-current={on ? "page" : undefined}>
               <span className="v3-tabbar__pill">
                 {s.key === "madhav" ? (
                   <Image

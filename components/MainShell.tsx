@@ -5,8 +5,9 @@ import { usePathname } from "next/navigation";
 
 export default function MainShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const fullBleed =
-    pathname === "/" || pathname === "/madhav" || pathname === "/welcome";
+  // The Hindi landing (/hi) is the same full-bleed page as "/".
+  const page = pathname === "/hi" ? "/" : pathname;
+  const fullBleed = page === "/" || page === "/madhav" || page === "/welcome";
 
   // Belt-and-suspenders with data-scroll-behavior on <html>: soft-nav from a
   // scrolled Home can still leave window.scrollY mid-page when Suspense swaps
