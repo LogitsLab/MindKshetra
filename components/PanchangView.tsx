@@ -175,12 +175,18 @@ export default function PanchangView({
     );
   }
 
+  // The Ekadashi kept today by the engine's rule, as /ekadashi and the
+  // calendar list it: a tithi at two sunrises on the first day, one that meets
+  // no sunrise on the day it runs. A payload without the field (cached before
+  // it existed) falls back to the sunrise tithi.
+  const keepsEkadashi =
+    panchang.ekadashi !== undefined ? panchang.ekadashi !== null : panchang.isEkadashi;
   const ekadashiName = panchang.ekadashi
     ? lang === "hi"
       ? panchang.ekadashi.nameHi
       : panchang.ekadashi.nameEn
     : panchang.tithi;
-  const special = panchang.isEkadashi
+  const special = keepsEkadashi
     ? t("panchangEkadashiToday").replace("{tithi}", ekadashiName)
     : panchang.isPurnima
       ? t("panchangPurnimaToday")
@@ -264,7 +270,7 @@ export default function PanchangView({
             {special ? (
               <p className="mt-2 text-sm text-[var(--brass-soft)]">
                 {special}
-                {panchang.isEkadashi ? (
+                {keepsEkadashi ? (
                   <>
                     {" "}
                     <Link
