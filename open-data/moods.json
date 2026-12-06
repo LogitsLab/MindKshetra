@@ -1,0 +1,256 @@
+[
+  {
+    "id": "anxious",
+    "name": {
+      "en": "Anxious",
+      "hi": "चिंतित"
+    },
+    "tags": [
+      "anxiety_fear",
+      "overwhelm_burnout",
+      "control_of_mind"
+    ],
+    "url": "https://mindkshetra.in/mood/anxious",
+    "url_hi": "https://mindkshetra.in/hi/mood/anxious"
+  },
+  {
+    "id": "sad",
+    "name": {
+      "en": "Sad",
+      "hi": "उदास"
+    },
+    "tags": [
+      "grief_loss",
+      "loneliness",
+      "gratitude_contentment"
+    ],
+    "url": "https://mindkshetra.in/mood/sad",
+    "url_hi": "https://mindkshetra.in/hi/mood/sad"
+  },
+  {
+    "id": "angry",
+    "name": {
+      "en": "Angry",
+      "hi": "क्रोधित"
+    },
+    "tags": [
+      "anger",
+      "control_of_mind",
+      "relationships_conflict"
+    ],
+    "url": "https://mindkshetra.in/mood/angry",
+    "url_hi": "https://mindkshetra.in/hi/mood/angry"
+  },
+  {
+    "id": "confused",
+    "name": {
+      "en": "Confused",
+      "hi": "उलझन में"
+    },
+    "tags": [
+      "confusion_decision",
+      "purpose_meaning",
+      "duty_responsibility"
+    ],
+    "url": "https://mindkshetra.in/mood/confused",
+    "url_hi": "https://mindkshetra.in/hi/mood/confused"
+  },
+  {
+    "id": "grieving",
+    "name": {
+      "en": "Grieving",
+      "hi": "शोक में"
+    },
+    "tags": [
+      "grief_loss",
+      "impermanence_mortality",
+      "equanimity"
+    ],
+    "url": "https://mindkshetra.in/mood/grieving",
+    "url_hi": "https://mindkshetra.in/hi/mood/grieving"
+  },
+  {
+    "id": "lonely",
+    "name": {
+      "en": "Lonely",
+      "hi": "अकेला"
+    },
+    "tags": [
+      "loneliness",
+      "devotion_surrender",
+      "purpose_meaning"
+    ],
+    "url": "https://mindkshetra.in/mood/lonely",
+    "url_hi": "https://mindkshetra.in/hi/mood/lonely"
+  },
+  {
+    "id": "overwhelmed",
+    "name": {
+      "en": "Overwhelmed",
+      "hi": "अभिभूत"
+    },
+    "tags": [
+      "overwhelm_burnout",
+      "action_without_attachment",
+      "equanimity"
+    ],
+    "url": "https://mindkshetra.in/mood/overwhelmed",
+    "url_hi": "https://mindkshetra.in/hi/mood/overwhelmed"
+  },
+  {
+    "id": "guilty",
+    "name": {
+      "en": "Guilty",
+      "hi": "दोषी"
+    },
+    "tags": [
+      "guilt",
+      "duty_responsibility",
+      "action_without_attachment"
+    ],
+    "url": "https://mindkshetra.in/mood/guilty",
+    "url_hi": "https://mindkshetra.in/hi/mood/guilty"
+  },
+  {
+    "id": "jealous",
+    "name": {
+      "en": "Jealous",
+      "hi": "ईर्ष्यालु"
+    },
+    "tags": [
+      "jealousy_comparison",
+      "ego_pride",
+      "detachment"
+    ],
+    "url": "https://mindkshetra.in/mood/jealous",
+    "url_hi": "https://mindkshetra.in/hi/mood/jealous"
+  },
+  {
+    "id": "unmotivated",
+    "name": {
+      "en": "Unmotivated",
+      "hi": "निष्क्रिय"
+    },
+    "tags": [
+      "unmotivated",
+      "courage",
+      "duty_responsibility",
+      "low_self_worth"
+    ],
+    "url": "https://mindkshetra.in/mood/unmotivated",
+    "url_hi": "https://mindkshetra.in/hi/mood/unmotivated"
+  },
+  {
+    "id": "fearful",
+    "name": {
+      "en": "Fearful",
+      "hi": "भयभीत"
+    },
+    "tags": [
+      "anxiety_fear",
+      "courage",
+      "hope"
+    ],
+    "url": "https://mindkshetra.in/mood/fearful",
+    "url_hi": "https://mindkshetra.in/hi/mood/fearful"
+  },
+  {
+    "id": "hopeful",
+    "name": {
+      "en": "Hopeful",
+      "hi": "आशावान"
+    },
+    "tags": [
+      "hope",
+      "gratitude_contentment",
+      "purpose_meaning"
+    ],
+    "url": "https://mindkshetra.in/mood/hopeful",
+    "url_hi": "https://mindkshetra.in/hi/mood/hopeful"
+  },
+  {
+    "id": "grateful",
+    "name": {
+      "en": "Grateful",
+      "hi": "कृतज्ञ"
+    },
+    "tags": [
+      "gratitude_contentment",
+      "devotion_surrender",
+      "equanimity"
+    ],
+    "url": "https://mindkshetra.in/mood/grateful",
+    "url_hi": "https://mindkshetra.in/hi/mood/grateful"
+  },
+  {
+    "id": "big-decision",
+    "name": {
+      "en": "Facing a big decision",
+      "hi": "बड़े निर्णय पर"
+    },
+    "tags": [
+      "confusion_decision",
+      "duty_responsibility",
+      "courage"
+    ],
+    "url": "https://mindkshetra.in/mood/big-decision",
+    "url_hi": "https://mindkshetra.in/hi/mood/big-decision"
+  },
+  {
+    "id": "conflict",
+    "name": {
+      "en": "Going through conflict",
+      "hi": "संघर्ष में"
+    },
+    "tags": [
+      "relationships_conflict",
+      "anger",
+      "equanimity"
+    ],
+    "url": "https://mindkshetra.in/mood/conflict",
+    "url_hi": "https://mindkshetra.in/hi/mood/conflict"
+  },
+  {
+    "id": "failure",
+    "name": {
+      "en": "Feeling like a failure",
+      "hi": "असफलता का भाव"
+    },
+    "tags": [
+      "low_self_worth",
+      "courage",
+      "action_without_attachment"
+    ],
+    "url": "https://mindkshetra.in/mood/failure",
+    "url_hi": "https://mindkshetra.in/hi/mood/failure"
+  },
+  {
+    "id": "purpose",
+    "name": {
+      "en": "Searching for purpose",
+      "hi": "उद्देश्य खोजते"
+    },
+    "tags": [
+      "purpose_meaning",
+      "duty_responsibility",
+      "devotion_surrender",
+      "courage"
+    ],
+    "url": "https://mindkshetra.in/mood/purpose",
+    "url_hi": "https://mindkshetra.in/hi/mood/purpose"
+  },
+  {
+    "id": "happy",
+    "name": {
+      "en": "Happy",
+      "hi": "प्रसन्न"
+    },
+    "tags": [
+      "gratitude_contentment",
+      "equanimity",
+      "detachment"
+    ],
+    "url": "https://mindkshetra.in/mood/happy",
+    "url_hi": "https://mindkshetra.in/hi/mood/happy"
+  }
+]

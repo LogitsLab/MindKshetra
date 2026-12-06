@@ -112,7 +112,23 @@ npm test             # unit / golden tests
 npm run lint         # eslint
 npm run eval         # retrieval eval
 npm run qa:astrology # astrology fixtures
+npm run open-data    # rebuild open-data/ from its sources
 ```
+
+## Open data
+
+[`open-data/`](open-data/) is an open dataset of the layers MindKshetra wrote
+itself, in English and Hindi: theme tags for all 701 verses, the 26 themes, the
+18 moods, plain-language paraphrases and popular verse names. It has no
+Sanskrit text, translations or commentaries; [its card](open-data/README.md)
+explains what is in it and how to join it to the Sanskrit.
+
+It is **licensed separately**: the files in `open-data/` are
+[CC BY 4.0](open-data/LICENSE), while the code in the rest of this repository
+is AGPL-3.0-or-later ([`LICENSE`](LICENSE)) and the third-party translations and
+commentaries in `data/` keep their own rights. The files are generated, never
+edited by hand: `npm run open-data` rebuilds them, and `npm test` fails when
+they drift from their sources.
 
 ## Stack
 
