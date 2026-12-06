@@ -8,6 +8,7 @@ import { useLanguage, useLocalizedHref } from "@/components/LanguageProvider";
 import EmptyState from "@/components/EmptyState";
 import SpeakButton from "@/components/SpeakButton";
 import { SkeletonPanel } from "@/components/Skeleton";
+import { keepsEkadashi as keepsEkadashiToday } from "@/lib/astrology/keeps-ekadashi";
 import { loreForPanchang, pickBlurb } from "@/lib/panchang-lore";
 
 export type DailyPanchang = {
@@ -179,8 +180,7 @@ export default function PanchangView({
   // calendar list it: a tithi at two sunrises on the first day, one that meets
   // no sunrise on the day it runs. A payload without the field (cached before
   // it existed) falls back to the sunrise tithi.
-  const keepsEkadashi =
-    panchang.ekadashi !== undefined ? panchang.ekadashi !== null : panchang.isEkadashi;
+  const keepsEkadashi = keepsEkadashiToday(panchang);
   const ekadashiName = panchang.ekadashi
     ? lang === "hi"
       ? panchang.ekadashi.nameHi
@@ -194,7 +194,8 @@ export default function PanchangView({
         ? t("panchangAmavasyaToday")
         : null;
 
-  const lore = loreForPanchang(panchang);
+  // The Ekadashi note follows the kept day too, not the tithi at sunrise.
+  const lore = loreForPanchang({ ...panchang, isEkadashi: keepsEkadashi });
   const festival = panchang.festivals?.[0];
   const festivalStory =
     festival && (lang === "hi" ? festival.storyHi : festival.storyEn);
