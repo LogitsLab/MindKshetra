@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import slokas from "@/data/slokas.json";
 import commentarySources from "@/data/commentary-sources.json";
+import { verseCredits, verseSource } from "@/lib/commentary-sources";
+import { hasCommentary } from "@/lib/verseDisplay";
 
 /**
  * Verse text is rendered on 701 public pages and fed into meta descriptions,
@@ -15,6 +17,10 @@ import commentarySources from "@/data/commentary-sources.json";
  *   that mean nothing outside the printed book.
  * - data/commentary-sources.json drives the public credit lines, so every key
  *   must point at a real verse and every source id must be one the UI knows.
+ * - Eight verses had no English commentary in any published source used here
+ *   (Chapter 1's lists of warriors and battlefield moments, two verses of the
+ *   universal form). Their English commentary is MindKshetra's own text and
+ *   must be credited as such, never as "After Swami Sivananda".
  */
 
 type Verse = {
@@ -54,8 +60,14 @@ const ALLOWED_SOURCES = new Set([
   "chinmayananda",
   "ramsukhdas",
   "tejomayananda",
+  "mindkshetra",
   "unknown",
 ]);
+
+/** Verses whose English commentary was written for MindKshetra. */
+const OWN_ENGLISH_COMMENTARY = [
+  "1.5", "1.6", "1.7", "1.13", "1.27", "1.47", "11.29", "11.31",
+];
 
 const SOURCE_FIELDS = [
   "english_meaning",
@@ -143,5 +155,59 @@ describe("commentary-sources.json", () => {
     expect(overrides["18.66"]?.english_meaning).toBe("prabhupada");
     const v = VERSES.find((s) => ref(s) === "18.66");
     expect(v?.english_meaning).toMatch(/^The Lord has described various kinds/);
+  });
+});
+
+describe("MindKshetra's own English commentary", () => {
+  const byRef = new Map(VERSES.map((v) => [ref(v), v]));
+  const split = (key: string) => key.split(".").map(Number) as [number, number];
+
+  it("gives every verse a displayable English commentary", () => {
+    const missing = VERSES.filter((v) => !hasCommentary(v.english_meaning)).map(ref);
+    expect(missing).toEqual([]);
+  });
+
+  it.each(OWN_ENGLISH_COMMENTARY)("%s has English commentary credited to MindKshetra", (key) => {
+    const v = byRef.get(key);
+    expect(v?.english_meaning?.trim()).toBeTruthy();
+    expect(hasCommentary(v?.english_meaning)).toBe(true);
+
+    const [chapter, verse] = split(key);
+    expect(verseSource(chapter, verse, "english_meaning")).toBe("mindkshetra");
+    expect(verseCredits(chapter, verse).englishCommentary).toBe(
+      "Written for MindKshetra"
+    );
+    // Only the English gap was filled: the Hindi commentary keeps its author.
+    expect(verseSource(chapter, verse, "hindi_meaning")).not.toBe("mindkshetra");
+    expect(verseCredits(chapter, verse).hindiCommentary).toMatch(/के भाष्य पर आधारित$/);
+  });
+
+  it("credits MindKshetra for exactly these verses, and only for English commentary", () => {
+    const { overrides } = commentarySources as {
+      overrides: Record<string, Record<string, string>>;
+    };
+    const credited: string[] = [];
+    for (const [key, fields] of Object.entries(overrides)) {
+      for (const [field, id] of Object.entries(fields)) {
+        if (id !== "mindkshetra") continue;
+        expect(field).toBe("english_meaning");
+        credited.push(key);
+      }
+    }
+    expect(credited).toEqual(OWN_ENGLISH_COMMENTARY);
+  });
+
+  it("never names MindKshetra as a person or keeps the 'After' form", () => {
+    for (const key of OWN_ENGLISH_COMMENTARY) {
+      const credits = verseCredits(...split(key));
+      expect(credits.englishCommentary).not.toMatch(/^After /);
+      expect(credits.englishTranslation).not.toBe("MindKshetra");
+      expect(credits.hindiTranslation).not.toBe("MindKshetra");
+    }
+    // Neighbouring published commentaries keep their real authors.
+    expect(verseCredits(1, 4).englishCommentary).toBe("After Swami Sivananda");
+    expect(verseCredits(1, 8).englishCommentary).toBe(
+      "After A.C. Bhaktivedanta Swami Prabhupada"
+    );
   });
 });
