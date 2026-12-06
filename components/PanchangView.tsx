@@ -301,6 +301,17 @@ export default function PanchangView({
                 {festivalStory}
               </p>
             ) : null}
+            {festival.id === "gita-jayanti" ? (
+              <Link
+                href="/gita-jayanti"
+                className="mt-4 inline-block text-sm text-[var(--brass-soft)] underline-offset-4 hover:underline"
+              >
+                {lang === "hi"
+                  ? "18 दिन की गीता पाठ योजना"
+                  : "The 18-day Gita reading plan"}{" "}
+                →
+              </Link>
+            ) : null}
           </div>
         ) : null}
         <div className="mt-6 max-w-2xl space-y-4 text-[15px] font-light leading-relaxed text-[var(--text-muted)]">

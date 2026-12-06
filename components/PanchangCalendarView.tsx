@@ -24,6 +24,12 @@ type Observance = {
   kind: string;
   label: string;
   labelHi?: string;
+  festivalId?: string;
+};
+
+/** Named festivals that have a page of their own. */
+const FESTIVAL_PAGES: Record<string, string> = {
+  "gita-jayanti": "/gita-jayanti",
 };
 
 type MonthPayload = {
@@ -220,9 +226,18 @@ export default function PanchangCalendarView() {
                     key={`${o.date}-${o.kind}-${o.label}`}
                     className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--hairline)] py-2"
                   >
-                    <span className="font-display text-[var(--text)]">
-                      {lang === "hi" ? o.labelHi ?? o.label : o.label}
-                    </span>
+                    {o.festivalId && FESTIVAL_PAGES[o.festivalId] ? (
+                      <Link
+                        href={FESTIVAL_PAGES[o.festivalId]}
+                        className="font-display text-[var(--brass-soft)] underline-offset-4 hover:underline"
+                      >
+                        {lang === "hi" ? o.labelHi ?? o.label : o.label} →
+                      </Link>
+                    ) : (
+                      <span className="font-display text-[var(--text)]">
+                        {lang === "hi" ? o.labelHi ?? o.label : o.label}
+                      </span>
+                    )}
                     <span className="text-sm tabular-nums text-[var(--text-muted)]">
                       {o.date}
                     </span>
