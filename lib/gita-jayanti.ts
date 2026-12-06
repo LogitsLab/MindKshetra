@@ -51,15 +51,14 @@ export type GitaJayantiDate = {
  * engine throws (an ephemeris failure); never in place of a working engine.
  * test/gita-jayanti.test.ts checks every entry against the engine.
  *
- * 2028 is deliberately absent: the engine finds no Gita Jayanti that year.
- * Its amanta month is named from the sun at the amavasya day's sunrise, and on
- * 16 Nov 2028 the sun enters Vrischika after sunrise but before the new moon,
- * so the Margashirsha lunation is labelled Kartika. Fix that in
- * lib/astrology/festivals.ts, not by adding a date here.
+ * 2028 is the year that once went missing: on 16 Nov 2028 the sun enters
+ * Vrischika after sunrise but before the new moon, and the engine used to
+ * name the month from the sunrise sun. It now names it at the new moon.
  */
 export const GITA_JAYANTI_FALLBACK_DATES: readonly string[] = [
   "2026-12-20",
   "2027-12-09",
+  "2028-11-27",
 ];
 
 /** Long enough to reach the next year's Margashirsha from any day. */

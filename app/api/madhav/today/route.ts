@@ -107,8 +107,8 @@ async function loadDayMark(): Promise<{
     const { redisGet } = await import("@/lib/redis");
     const { localDayString } = await import("@/lib/practice-streaks");
     const date = localDayString("Asia/Kolkata");
-    // Same bucket as /api/panchang default Delhi 28.6139, 77.209.
-    const raw = await redisGet(`panchang:v2:${date}:28.6:77.2`);
+    // Same bucket (and version) as /api/panchang default Delhi 28.6139, 77.209.
+    const raw = await redisGet(`panchang:v3:${date}:28.6:77.2`);
     if (!raw) return empty;
     const data = JSON.parse(raw) as {
       isEkadashi?: boolean;

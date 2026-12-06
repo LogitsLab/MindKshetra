@@ -4,6 +4,7 @@ import {
   type DailyPanchang,
 } from "@/lib/astrology/daily-panchang";
 import { SIGNS } from "@/lib/astrology/signs";
+import { calcPlanetLongitude } from "@/lib/astrology/swe";
 import festivalsData from "@/data/festivals.json";
 
 /**
@@ -12,11 +13,25 @@ import festivalsData from "@/data/festivals.json";
  * ingress), and a short curated named-festival rule table from
  * `data/festivals.json` keyed by lunar month + paksha + tithi.
  *
- * Lunar months use amanta tracking: the month advances the day after
- * amavasya, named from the sunrise sun longitude with Meena→Chaitra
- * mapping. Regional purnimanta labels differ for Krishna-paksha festivals
- * (see notes on Janmashtami in the data file). Never hardcode Gregorian
- * festival dates.
+ * Lunar months are amanta: new moon to new moon. A civil day belongs to the
+ * lunation that holds its sunrise (the same instant its tithi is read at),
+ * and that lunation is named from the sidereal sun AT THE NEW MOON that
+ * opens it, Meena→Chaitra. Not from the sun at the amavasya day's sunrise:
+ * the sun can change sign between that sunrise and the new moon, and then
+ * the whole month was mislabelled (Margashirsha 2028 came out Kartika and
+ * Gita Jayanti 2028 vanished).
+ *
+ * Adhika (intercalary) months: a lunation with no sankranti inside it, i.e.
+ * the sun is in the same sign at both of its new moons. It takes the next
+ * month's name, so two lunations in a row share a name; the first is adhika.
+ * The engine flags it (`AmantaLunation.adhika`) and matches no named
+ * festival inside it, since festivals are kept in the nija month. Nothing
+ * else is adhika-aware yet: no "Adhika" label in the calendar, and no
+ * special names for its ekadashis. A kshaya month (two sankrantis in one
+ * lunation; very rare, none in 2026–2030) would simply skip a name.
+ *
+ * Regional purnimanta labels differ for Krishna-paksha festivals (see notes
+ * on Janmashtami in the data file). Never hardcode Gregorian festival dates.
  */
 export type ObservanceKind =
   | "ekadashi"
@@ -136,13 +151,97 @@ function signOf(longitude: number): string {
 }
 
 /**
- * Amanta month that begins the day after an amavasya, from that amavasya's
- * (or the next sunrise's) sidereal sun longitude. Meena→Chaitra, Mesha→
- * Vaishakha, … Kumbha→Phalguna.
+ * Amanta month that begins at a new moon, from the sidereal sun longitude AT
+ * THAT NEW MOON (the end of tithi 30). Meena→Chaitra, Mesha→Vaishakha, …
+ * Kumbha→Phalguna. Pass the new-moon longitude, not a sunrise one: see the
+ * note at the top of this file.
  */
-export function amantaMonthAfterAmavasya(amaSunLongitude: number): LunarMonthId {
-  const sunSign = Math.floor(normLon(amaSunLongitude) / 30);
+export function amantaMonthAfterAmavasya(newMoonSunLongitude: number): LunarMonthId {
+  const sunSign = Math.floor(normLon(newMoonSunLongitude) / 30);
   return LUNAR_MONTHS[(sunSign + 1) % 12];
+}
+
+/** One amanta lunation: new moon to new moon. */
+export type AmantaLunation = {
+  month: LunarMonthId;
+  /**
+   * True when no sankranti falls inside the lunation (the sun is in the same
+   * sign at both new moons): the adhika month, ahead of the nija month of
+   * the same name. Named festivals are never matched inside it.
+   */
+  adhika: boolean;
+  /** The new moons that open and close it, ISO UTC, to within a minute. */
+  startsAt: string;
+  endsAt: string;
+};
+
+const JD_UNIX_EPOCH = 2_440_587.5;
+const DAY_MS = 86_400_000;
+
+function sunLongitudeAt(jdUt: number): number {
+  return calcPlanetLongitude(jdUt, "sun").longitude;
+}
+
+function elongationAt(jdUt: number): number {
+  return normLon(calcPlanetLongitude(jdUt, "moon").longitude - sunLongitudeAt(jdUt));
+}
+
+/**
+ * The nearest new moon (Moon–Sun elongation wrapping 360°→0°) before
+ * (`dir` -1) or after (+1) `jdUt`. The elongation only ever grows (the Moon
+ * always outruns the Sun), so stepping a day at a time it wraps exactly once
+ * per lunation: down when walking forward, up when walking back. Inside that
+ * one-day bracket it sits near 350°–360° before the new moon and 0°–15°
+ * after, so "above 180°" says which side a moment is on, and 12 halvings of
+ * a day leave ~20 seconds.
+ */
+function newMoonFrom(jdUt: number, dir: 1 | -1): number {
+  let a = jdUt;
+  let ea = elongationAt(a);
+  for (let i = 0; i < 32; i++) {
+    const b = a + dir;
+    const eb = elongationAt(b);
+    if (dir > 0 ? eb < ea : eb > ea) {
+      let lo = Math.min(a, b);
+      let hi = Math.max(a, b);
+      for (let iter = 0; iter < 12; iter++) {
+        const mid = (lo + hi) / 2;
+        if (elongationAt(mid) > 180) lo = mid;
+        else hi = mid;
+      }
+      // `hi` is the first moment found after the new moon. Walking back, the
+      // bracket never reaches past jdUt, so the opening new moon cannot land
+      // after the moment asked about.
+      return hi;
+    }
+    a = b;
+    ea = eb;
+  }
+  throw new Error("No new moon within 32 days");
+}
+
+function jdToIso(jdUt: number): string {
+  return new Date(Math.round((jdUt - JD_UNIX_EPOCH) * DAY_MS)).toISOString();
+}
+
+/** The lunation holding the instant `jdUt`. */
+function lunationAt(jdUt: number): AmantaLunation {
+  const start = newMoonFrom(jdUt, -1);
+  const end = newMoonFrom(jdUt, 1);
+  const startSun = sunLongitudeAt(start);
+  const endSun = sunLongitudeAt(end);
+  return {
+    month: amantaMonthAfterAmavasya(startSun),
+    adhika: signOf(startSun) === signOf(endSun),
+    startsAt: jdToIso(start),
+    endsAt: jdToIso(end),
+  };
+}
+
+/** The lunation holding a day's sunrise: the instant its tithi is read at. */
+function lunationAtSunrise(p: Pick<DailyPanchang, "date" | "sunrise">): AmantaLunation {
+  if (!p.sunrise) throw new Error(`No sunrise for ${p.date}`);
+  return lunationAt(DateTime.fromISO(p.sunrise).toMillis() / DAY_MS + JD_UNIX_EPOCH);
 }
 
 export function pakshaOf(tithiIndex: number): Paksha {
@@ -184,49 +283,44 @@ export function matchFestivalRules(
 }
 
 /**
- * Resolve the amanta lunar month for a civil date at the location's sunrise
- * panchang. Walks back to the preceding amavasya (cached callers should
- * prefer tracking across a month loop).
+ * The amanta lunation a civil date belongs to at the location: the one
+ * holding that day's sunrise, so an amavasya day still belongs to the month
+ * it ends. Finds the bounding new moons directly, so a kshaya amavasya (one
+ * that never holds a sunrise) cannot hide a month change.
  */
+export function resolveAmantaLunation(
+  dateISO: string,
+  lat: number,
+  lng: number,
+  ianaTz: string
+): AmantaLunation {
+  return lunationAtSunrise(computeDailyPanchang(dateISO, lat, lng, ianaTz));
+}
+
+/** The amanta lunar month for a civil date; see resolveAmantaLunation. */
 export function resolveAmantaMonth(
   dateISO: string,
   lat: number,
   lng: number,
   ianaTz: string
 ): LunarMonthId {
-  const dt = DateTime.fromISO(dateISO, { zone: ianaTz });
-  if (!dt.isValid) {
-    throw new Error(`Invalid date: ${dateISO}`);
-  }
-  for (let i = 0; i < 35; i++) {
-    const d = dt.minus({ days: i }).toISODate()!;
-    const p = computeDailyPanchang(d, lat, lng, ianaTz);
-    if (!p.isAmavasya) continue;
-    const newMonth = amantaMonthAfterAmavasya(p.sunLongitude);
-    if (i === 0) {
-      // Amavasya ends the prior month; name that ending month.
-      const idx = LUNAR_MONTHS.indexOf(newMonth);
-      return LUNAR_MONTHS[(idx + 11) % 12];
-    }
-    return newMonth;
-  }
-  // Rare: no sunrise amavasya in window (kshaya). Fall back to sun mapping.
-  const p = computeDailyPanchang(dateISO, lat, lng, ianaTz);
-  const sunSign = Math.floor(normLon(p.sunLongitude) / 30);
-  return p.tithiIndex >= 15
-    ? LUNAR_MONTHS[sunSign]
-    : LUNAR_MONTHS[(sunSign + 1) % 12];
+  return resolveAmantaLunation(dateISO, lat, lng, ianaTz).month;
 }
 
-/** Named festivals matching today's lunar month + paksha + tithi. */
+/**
+ * Named festivals matching today's lunar month + paksha + tithi. None in an
+ * adhika month: they are kept in the nija month that follows it.
+ * (`lat`/`lng` are already folded into `p.sunrise`; kept for callers.)
+ */
 export function festivalsForDailyPanchang(
   p: DailyPanchang,
-  lat: number,
-  lng: number
+  _lat: number,
+  _lng: number
 ): FestivalMatch[] {
-  const lunarMonth = resolveAmantaMonth(p.date, lat, lng, p.ianaTz);
+  const lunation = lunationAtSunrise(p);
+  if (lunation.adhika) return [];
   return matchFestivalRules(
-    lunarMonth,
+    lunation.month,
     pakshaOf(p.tithiIndex),
     tithiNumberOf(p.tithiIndex)
   );
@@ -256,18 +350,21 @@ export function computeMonthPanchang(
     computeDailyPanchang(seedDate, lat, lng, ianaTz).sunLongitude
   );
 
-  const firstDate = start.toISODate()!;
-  let lunarMonth = resolveAmantaMonth(firstDate, lat, lng, ianaTz);
-  let monthAfterAmavasya: LunarMonthId | null = null;
+  let lunation: AmantaLunation | null = null;
+  let prevTithiIndex = -1;
 
   for (let d = 0; d < start.daysInMonth!; d++) {
     const date = start.plus({ days: d }).toISODate()!;
     const p = computeDailyPanchang(date, lat, lng, ianaTz);
 
-    if (monthAfterAmavasya) {
-      lunarMonth = monthAfterAmavasya;
-      monthAfterAmavasya = null;
+    // A new lunation starts at the first sunrise after a new moon, which is
+    // where the sunrise tithi wraps back (29 → 0, or 28 → 0 when amavasya is
+    // kshaya and holds no sunrise). Keying on the tithi rather than on the
+    // amavasya day keeps the month and the tithi read at the same sunrise.
+    if (!lunation || p.tithiIndex < prevTithiIndex) {
+      lunation = lunationAtSunrise(p);
     }
+    prevTithiIndex = p.tithiIndex;
 
     days.push({
       date: p.date,
@@ -288,15 +385,18 @@ export function computeMonthPanchang(
     }
     if (p.isAmavasya) {
       observances.push({ date: p.date, kind: "amavasya", label: "Amavasya" });
-      monthAfterAmavasya = amantaMonthAfterAmavasya(p.sunLongitude);
     }
 
-    for (const fest of matchFestivalRules(
-      lunarMonth,
-      pakshaOf(p.tithiIndex),
-      tithiNumberOf(p.tithiIndex),
-      rules
-    )) {
+    // Festivals are kept in the nija month, never the adhika one before it.
+    const fests = lunation.adhika
+      ? []
+      : matchFestivalRules(
+          lunation.month,
+          pakshaOf(p.tithiIndex),
+          tithiNumberOf(p.tithiIndex),
+          rules
+        );
+    for (const fest of fests) {
       observances.push({
         date: p.date,
         kind: "festival",

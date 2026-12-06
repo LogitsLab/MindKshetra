@@ -49,7 +49,9 @@ export async function GET(request: NextRequest) {
 
   // ~11 km rounding: sunrise shifts well under a minute inside a bucket.
   // v2: includes named-festival matches from data/festivals.json.
-  const cacheKey = `panchang:v2:${date}:${lat.toFixed(1)}:${lng.toFixed(1)}`;
+  // v3: lunar months named at the new moon, no festivals in an adhika month
+  // (v2 could hold a wrong festival). app/api/madhav/today reads this key.
+  const cacheKey = `panchang:v3:${date}:${lat.toFixed(1)}:${lng.toFixed(1)}`;
 
   try {
     const cached = await redisGet(cacheKey);
