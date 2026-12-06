@@ -98,8 +98,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Hindi twin is added by withHindiTwins.
   const festivals = [
     { url: absoluteUrl("/gita-jayanti"), lastModified: GITA_JAYANTI_LAST_MODIFIED },
-    // The Ekadashi list and one page per year (this year and next, the same
-    // years app/ekadashi/[year] prerenders); Hindi twins added below.
+    // The Ekadashi list and one page per year it links (this year and next;
+    // app/ekadashi/[year] also prerenders the year after); Hindi twins added
+    // below.
     ...["/ekadashi", ...ekadashiPageYears().map((year) => `/ekadashi/${year}`)].map(
       (path) => ({ url: absoluteUrl(path), lastModified: EKADASHI_LAST_MODIFIED })
     ),

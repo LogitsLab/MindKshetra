@@ -9,7 +9,7 @@ import {
 
 type Props = { params: { year: string } };
 
-// One page per year: this year and the next, as of the build. Computed at
+// One page per year: this year and the next two, as of the build. Computed at
 // render time from the ephemeris (traced in next.config.mjs).
 export const dynamic = "force-static";
 export const revalidate = 86400;

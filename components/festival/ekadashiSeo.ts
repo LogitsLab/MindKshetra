@@ -21,13 +21,9 @@ import {
  * hreflang pair and og:locale itself.
  */
 
-/** "Saphala Ekadashi, Sunday, 3 January 2027"; an Ekadashi with no sunrise says when its tithi begins. */
+/** "Saphala Ekadashi, Sunday, 3 January 2027": the day the engine keeps it. */
 function dayPhrase(day: EkadashiDay, lang: AppLang): string {
-  const name = ekadashiDayName(day, lang);
-  const date = formatFestivalDate(day.date, lang);
-  return day.sunrise === "none"
-    ? ekText(lang, "tithiBegins", { name, date })
-    : `${name}, ${date}`;
+  return `${ekadashiDayName(day, lang)}, ${formatFestivalDate(day.date, lang)}`;
 }
 
 // ── /ekadashi ────────────────────────────────────────────────────────────

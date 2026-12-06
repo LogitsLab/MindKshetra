@@ -1,4 +1,4 @@
-import type { LunarMonthId, Paksha } from "@/lib/astrology/festivals";
+import type { Paksha } from "@/lib/astrology/festivals";
 import type { EkadashiDay } from "@/lib/ekadashi";
 import type { AppLang } from "@/lib/i18n/dictionary";
 import { toHindiPath } from "@/lib/i18n-routes";
@@ -29,31 +29,26 @@ const en = {
   tithiSpan: "Ekadashi tithi in New Delhi: {start} to {end} IST.",
   tithiUntil: "Ekadashi tithi in New Delhi until {end} IST.",
   tithiFrom: "Ekadashi tithi in New Delhi from {start} IST, ending before the next sunrise.",
-  twoSunrises:
-    "The tithi holds at sunrise on both {first} and {second}; traditions differ on which of the two days they keep.",
-  noSunrise:
-    "No sunrise falls within this tithi in New Delhi, so almanacs set its day by their own tradition's rule.",
-  noSunriseTag: "Between two sunrises",
+  mayDiffer: "Almanacs may differ by a day for this Ekadashi.",
   monthShukla: "Shukla paksha of {month}",
-  monthKrishna: "Krishna paksha of {month} ({purnimanta} in the North Indian purnimanta calendar)",
-  monthAdhika: "{paksha} paksha of Adhika {month}, the extra lunar month",
+  monthKrishna: "Krishna paksha of {month} ({amanta} in amanta calendars)",
+  monthAdhika: "{paksha} paksha of {month}, the extra lunar month",
   alsoKnownAs: "Also called {names}",
   verseLabel: "Verse {ref}",
   gitaJayantiLink: "Also Gita Jayanti: the 18-day reading plan",
   placeNote:
-    "Dates are for New Delhi, by the tithi at sunrise. Some traditions, Vaishnava observance among them, can keep a day later.",
+    "Dates are for New Delhi and match the Panchang: an Ekadashi is kept on the day its tithi holds at sunrise (the first, if two), or on the day it runs if it meets no sunrise. Almanacs, Vaishnava ones among them, can differ by a day.",
   placeLink: "See the dates for your city",
   yearLink: "All Ekadashis of {year}",
   listHeading: "All Ekadashis of {year}",
   upcomingLink: "Upcoming Ekadashis",
   noDates: "Ekadashi dates are not available right now.",
   method:
-    "Computed with the Swiss Ephemeris at local sunrise in New Delhi (Lahiri ayanamsa), the same way as the Panchang. Months are amanta, new moon to new moon; North Indian purnimanta calendars give a krishna-paksha Ekadashi the next month's name. Regional almanacs can differ by a day. This calendar is for information; for vows and how to keep them, follow your own tradition.",
+    "Computed with the Swiss Ephemeris at local sunrise in New Delhi (Lahiri ayanamsa), by the same engine as the Panchang, which also names each Ekadashi. Month names are purnimanta (North Indian); amanta calendars give a krishna-paksha Ekadashi the previous month's name. Regional almanacs can differ by a day. This calendar is for information; for vows and how to keep them, follow your own tradition.",
   readInHindi: "हिंदी में पढ़ें",
   breadcrumb: "Ekadashi",
   listName: "Ekadashi dates {year}",
   upcomingListName: "Upcoming Ekadashi dates",
-  tithiBegins: "{name} (tithi begins {date})",
 } as const;
 
 const hi: Record<keyof typeof en, string> = {
@@ -74,31 +69,26 @@ const hi: Record<keyof typeof en, string> = {
   tithiSpan: "नई दिल्ली में एकादशी तिथि: {start} से {end} तक (IST)।",
   tithiUntil: "नई दिल्ली में एकादशी तिथि {end} तक (IST)।",
   tithiFrom: "नई दिल्ली में एकादशी तिथि {start} (IST) से, अगले सूर्योदय से पहले तक।",
-  twoSunrises:
-    "{first} और {second}, दोनों दिन सूर्योदय पर यही तिथि है; परंपराएँ इनमें से अलग-अलग दिन मानती हैं।",
-  noSunrise:
-    "नई दिल्ली में इस तिथि के बीच कोई सूर्योदय नहीं पड़ता, इसलिए पंचांग अपनी परंपरा के नियम से इसका दिन तय करते हैं।",
-  noSunriseTag: "दो सूर्योदयों के बीच",
+  mayDiffer: "इस एकादशी के दिन में पंचांगों के बीच एक दिन का अंतर हो सकता है।",
   monthShukla: "{month} शुक्ल पक्ष",
-  monthKrishna: "{month} कृष्ण पक्ष (उत्तर भारत के पूर्णिमांत पंचांग में {purnimanta})",
-  monthAdhika: "अधिक {month} (अतिरिक्त चंद्र मास), {paksha} पक्ष",
+  monthKrishna: "{month} कृष्ण पक्ष (अमांत पंचांग में {amanta})",
+  monthAdhika: "{month} (अतिरिक्त चंद्र मास), {paksha} पक्ष",
   alsoKnownAs: "इसे {names} भी कहते हैं",
   verseLabel: "श्लोक {ref}",
   gitaJayantiLink: "इसी दिन गीता जयंती: 18 दिन की पाठ योजना",
   placeNote:
-    "तिथियाँ नई दिल्ली के लिए हैं, सूर्योदय की तिथि के अनुसार। कुछ परंपराएँ, जैसे वैष्णव, एक दिन बाद भी रख सकती हैं।",
+    "तिथियाँ नई दिल्ली के लिए हैं और पंचांग से मेल खाती हैं: एकादशी उस दिन है जिसके सूर्योदय पर यह तिथि हो (दो दिन हों तो पहला दिन), और किसी सूर्योदय पर न हो तो वह दिन जिसमें यह चले। वैष्णव सहित कुछ पंचांगों में एक दिन का अंतर हो सकता है।",
   placeLink: "अपने शहर की तिथियाँ देखें",
   yearLink: "{year} की सभी एकादशियाँ",
   listHeading: "{year} की सभी एकादशियाँ",
   upcomingLink: "आने वाली एकादशियाँ",
   noDates: "एकादशी की तिथियाँ अभी उपलब्ध नहीं हैं।",
   method:
-    "गणना स्विस एफ़ेमेरिस से नई दिल्ली के स्थानीय सूर्योदय पर (लाहिड़ी अयनांश) की गई है, ठीक पंचांग की तरह। मास अमांत हैं, अमावस्या से अमावस्या तक; उत्तर भारत के पूर्णिमांत पंचांग कृष्ण पक्ष की एकादशी को अगले मास के नाम से जानते हैं। क्षेत्रीय पंचांगों में एक दिन का अंतर हो सकता है। यह कैलेंडर जानकारी के लिए है; व्रत और उसके पालन के लिए अपनी परंपरा का अनुसरण करें।",
+    "गणना स्विस एफ़ेमेरिस से नई दिल्ली के स्थानीय सूर्योदय पर (लाहिड़ी अयनांश) उसी इंजन से की गई है जिससे पंचांग बनता है; हर एकादशी का नाम भी वही देता है। मास के नाम पूर्णिमांत (उत्तर भारतीय) हैं; अमांत पंचांग कृष्ण पक्ष की एकादशी को पिछले मास का नाम देते हैं। क्षेत्रीय पंचांगों में एक दिन का अंतर हो सकता है। यह कैलेंडर जानकारी के लिए है; व्रत और उसके पालन के लिए अपनी परंपरा का अनुसरण करें।",
   readInHindi: "हिंदी में पढ़ें",
   breadcrumb: "एकादशी",
   listName: "एकादशी {year} की तिथियाँ",
   upcomingListName: "आने वाली एकादशी तिथियाँ",
-  tithiBegins: "{name} (तिथि {date} को आरंभ)",
 };
 
 export type EkadashiCopyKey = keyof typeof en;
@@ -116,60 +106,30 @@ export function ekText(
   );
 }
 
-export const LUNAR_MONTH_LABELS: Record<AppLang, Record<LunarMonthId, string>> = {
-  en: {
-    chaitra: "Chaitra",
-    vaishakha: "Vaishakha",
-    jyeshtha: "Jyeshtha",
-    ashadha: "Ashadha",
-    shravana: "Shravana",
-    bhadrapada: "Bhadrapada",
-    ashvina: "Ashvina",
-    kartika: "Kartika",
-    margashirsha: "Margashirsha",
-    pausha: "Pausha",
-    magha: "Magha",
-    phalguna: "Phalguna",
-  },
-  hi: {
-    chaitra: "चैत्र",
-    vaishakha: "वैशाख",
-    jyeshtha: "ज्येष्ठ",
-    ashadha: "आषाढ़",
-    shravana: "श्रावण",
-    bhadrapada: "भाद्रपद",
-    ashvina: "आश्विन",
-    kartika: "कार्तिक",
-    margashirsha: "मार्गशीर्ष",
-    pausha: "पौष",
-    magha: "माघ",
-    phalguna: "फाल्गुन",
-  },
-};
-
 export const PAKSHA_LABELS: Record<AppLang, Record<Paksha, string>> = {
   en: { shukla: "Shukla", krishna: "Krishna" },
   hi: { shukla: "शुक्ल", krishna: "कृष्ण" },
 };
 
 /**
- * "Krishna paksha of Kartika (Margashirsha in the North Indian purnimanta
- * calendar)": the amanta month the engine names, plus the purnimanta name
- * most lists quote for a krishna-paksha Ekadashi.
+ * "Krishna paksha of Margashirsha (Kartika in amanta calendars)": the
+ * engine's purnimanta month, as /panchang prints it, plus the amanta name
+ * where the two differ (the krishna paksha of a month that is not adhika).
  */
 export function ekadashiMonthLine(
-  day: { month: LunarMonthId; purnimantaMonth: LunarMonthId; paksha: Paksha; adhika: boolean },
+  day: Pick<
+    EkadashiDay,
+    "monthEn" | "monthHi" | "amantaMonthEn" | "amantaMonthHi" | "paksha" | "adhika"
+  >,
   lang: AppLang
 ): string {
-  const month = LUNAR_MONTH_LABELS[lang][day.month];
+  const month = lang === "hi" ? day.monthHi : day.monthEn;
+  const amanta = lang === "hi" ? day.amantaMonthHi : day.amantaMonthEn;
   if (day.adhika) {
     return ekText(lang, "monthAdhika", { month, paksha: PAKSHA_LABELS[lang][day.paksha] });
   }
-  if (day.paksha === "shukla") return ekText(lang, "monthShukla", { month });
-  return ekText(lang, "monthKrishna", {
-    month,
-    purnimanta: LUNAR_MONTH_LABELS[lang][day.purnimantaMonth],
-  });
+  if (day.paksha === "shukla" || amanta === month) return ekText(lang, "monthShukla", { month });
+  return ekText(lang, "monthKrishna", { month, amanta });
 }
 
 /** "Bhimseni Ekadashi" / "Ashadhi Ekadashi and Harishayani Ekadashi". */

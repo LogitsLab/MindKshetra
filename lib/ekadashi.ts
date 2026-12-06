@@ -5,66 +5,69 @@ import {
   type DailyPanchang,
 } from "@/lib/astrology/daily-panchang";
 import {
-  matchFestivalRules,
-  resolveAmantaLunation,
-  type LunarMonthId,
+  festivalsForDailyPanchang,
+  pakshaOf,
   type Paksha,
 } from "@/lib/astrology/festivals";
 import { resolveIanaTz } from "@/lib/astrology/geo";
 import { getEphemerisMode } from "@/lib/astrology/swe";
 import { jsonGetSlokaByRef } from "@/lib/content/json";
-import { ekadashiName, purnimantaMonthOf } from "@/lib/ekadashi-names";
+import { ekadashiDetails } from "@/lib/ekadashi-names";
 import { ekadashiPageYears, ekadashiToday } from "@/lib/ekadashi-years";
 import { GITA_JAYANTI_ID, NEW_DELHI } from "@/lib/gita-jayanti";
 import { truncatePreview } from "@/lib/sloka-utils";
 import { stripPassageMarker } from "@/lib/themes";
 
 /**
- * Every Ekadashi of a year for New Delhi, the same sky as /panchang, read the
- * way the panchang reads every tithi: at local sunrise. Months and adhika
- * months come from the festival engine (resolveAmantaLunation), names from
- * data/ekadashi-names.json.
+ * Every Ekadashi of a year for New Delhi, the same sky as /panchang, taken
+ * from the panchang engine rather than worked out here: a day has an
+ * Ekadashi when its daily panchang keeps one (`DailyPanchang.ekadashi`, read
+ * from `observes`), and the name, id and lunar month are the engine's
+ * (lib/astrology/masa.ts). The month calendar reads the same `observes`, so
+ * /ekadashi, /panchang and /panchang/calendar always agree on the day.
  *
- * The sunrise rule meets an Ekadashi tithi in one of three ways, and the page
- * says which instead of choosing a day by a rule of its own:
- * - "one": one sunrise falls inside the tithi. That day is the date.
- * - "two": two sunrises do (the tithi outlasts a whole day). The date is the
- *   first, as for Gita Jayanti; `secondDate` is the other.
- * - "none": no sunrise does (the tithi begins after one sunrise and ends
- *   before the next). The date is the day it begins; almanacs settle the
- *   observance by their own rules, which this file does not encode.
- * The panchang calendar lists only days with an Ekadashi sunrise, so it shows
- * "two" twice and "none" not at all.
+ * The engine's rule, which this file only describes: a tithi that holds at
+ * two sunrises is kept on the first; one that meets no sunrise (kshaya) on
+ * the day it runs. `sunrise` says which case a day was, so the page can note
+ * that almanacs may differ by a day there.
+ *
+ * data/ekadashi-names.json adds only what the engine does not say: other
+ * names, a short note and a paired verse, keyed by the engine's id.
  */
 
 export const EKADASHI_PLACE = NEW_DELHI;
 
 export { ekadashiPageYears, ekadashiToday };
 
+/** How many sunrises fall inside the Ekadashi tithi in New Delhi. */
 export type EkadashiSunrise = "one" | "two" | "none";
 
 export type EkadashiDay = {
-  /** Civil date in New Delhi, YYYY-MM-DD; see the file comment. */
+  /** Civil date in New Delhi on which the engine keeps it, YYYY-MM-DD. */
   date: string;
+  /** The engine's id ("mokshada", "padmini" …). */
+  id: string;
+  nameEn: string;
+  nameHi: string;
   sunrise: EkadashiSunrise;
-  /** "two" only: the second day whose sunrise is in the tithi. */
-  secondDate: string | null;
   paksha: Paksha;
-  /** Amanta month, as the festival engine names it. */
-  month: LunarMonthId;
-  /** The same Ekadashi's month in the purnimanta reckoning. */
-  purnimantaMonth: LunarMonthId;
   /** In an adhika (intercalary) month: Padmini or Parama. */
   adhika: boolean;
   /**
-   * When the tithi begins and ends, ISO in Asia/Kolkata. The start is null
-   * when the Dashami before it held no sunrise (its start is not exposed);
-   * the end is null for "none", which ends before the next sunrise.
+   * The engine's month names, "Adhika " included: purnimanta (North Indian,
+   * as /panchang prints them) and amanta, which differ in the krishna paksha.
+   */
+  monthEn: string;
+  monthHi: string;
+  amantaMonthEn: string;
+  amantaMonthHi: string;
+  /**
+   * When the tithi begins and ends, ISO in Asia/Kolkata, from the engine's
+   * tithi end times. The start is null when the tithi before it held no
+   * sunrise; the end is null when the Ekadashi holds none ("none").
    */
   tithiStartsAt: string | null;
   tithiEndsAt: string | null;
-  nameEn: string;
-  nameHi: string;
   alsoKnownAsEn: string[];
   alsoKnownAsHi: string[];
   noteEn: string | null;
@@ -81,19 +84,6 @@ export type EkadashiDay = {
   gitaJayanti: boolean;
 };
 
-const EKADASHI_INDEXES = new Set([10, 25]);
-
-/**
- * The Ekadashi tithi that began after one sunrise and ended before the next,
- * if any. A tithi lasts about 20 hours or more, so at most one tithi fits
- * between two sunrises: it is the one after yesterday's.
- */
-function ekadashiBetween(prevIndex: number, index: number): number | null {
-  if ((index - prevIndex + 30) % 30 !== 2) return null;
-  const skipped = (prevIndex + 1) % 30;
-  return EKADASHI_INDEXES.has(skipped) ? skipped : null;
-}
-
 function resolveVerse(ref: string): EkadashiDay["verse"] {
   const [chapter, verse] = ref.split(".").map(Number);
   const sloka = jsonGetSlokaByRef(chapter, verse);
@@ -106,50 +96,56 @@ function resolveVerse(ref: string): EkadashiDay["verse"] {
   };
 }
 
-function buildDay(input: {
-  date: string;
-  sunrise: EkadashiSunrise;
-  paksha: Paksha;
-  tithiStartsAt: string | null;
-  tithiEndsAt: string | null;
-  ianaTz: string;
-}): EkadashiDay {
-  const { lat, lng } = EKADASHI_PLACE;
-  // Every sunrise from the tithi's first day back to the new moon is in the
-  // same lunation, so the day it begins names the month even for "none".
-  const lunation = resolveAmantaLunation(input.date, lat, lng, input.ianaTz);
-  const name = ekadashiName(lunation.month, input.paksha, lunation.adhika);
-  if (!name) {
-    throw new Error(
-      `No Ekadashi name for ${lunation.adhika ? "adhika " : ""}${lunation.month} ${input.paksha}`
-    );
-  }
-  // Same rule and month as the Gita Jayanti page, which reads only sunrise
-  // days; an Ekadashi without one is not claimed for it.
-  const gitaJayanti =
-    input.sunrise !== "none" &&
-    !lunation.adhika &&
-    matchFestivalRules(lunation.month, input.paksha, 11).some(
-      (f) => f.id === GITA_JAYANTI_ID
-    );
+/** The day's Ekadashi as the engine keeps it, with its neighbours for times. */
+function buildDay(
+  prev: DailyPanchang,
+  p: DailyPanchang,
+  next: DailyPanchang
+): EkadashiDay | null {
+  const name = p.ekadashi;
+  if (!name) return null;
+  // The kept tithi that is the Ekadashi; its lunar month is the engine's.
+  const kept = p.observes.find((o) => o.tithiIndex % 15 === 10);
+  if (!kept) throw new Error(`${p.date}: Ekadashi ${name.id} without an observed tithi`);
+  const details = ekadashiDetails(name.id);
+  if (!details) throw new Error(`No entry for Ekadashi "${name.id}" in data/ekadashi-names.json`);
+
+  const atSunrise = p.tithiIndex === kept.tithiIndex;
+  const sunrise: EkadashiSunrise = !atSunrise
+    ? "none"
+    : next.tithiIndex === p.tithiIndex
+      ? "two"
+      : "one";
+  // A sunrise Ekadashi began when yesterday's tithi ended, if that was its
+  // Dashami. One with no sunrise began when today's sunrise tithi, its
+  // Dashami, ended; its own end is not exposed by the engine.
+  const tithiStartsAt = atSunrise
+    ? (prev.tithiIndex + 1) % 30 === p.tithiIndex
+      ? prev.tithiEndsAt
+      : null
+    : p.tithiEndsAt;
+
   return {
-    date: input.date,
-    sunrise: input.sunrise,
-    secondDate: null,
-    paksha: input.paksha,
-    month: lunation.month,
-    purnimantaMonth: purnimantaMonthOf(lunation.month, input.paksha),
-    adhika: lunation.adhika,
-    tithiStartsAt: input.tithiStartsAt,
-    tithiEndsAt: input.tithiEndsAt,
+    date: p.date,
+    id: name.id,
     nameEn: name.nameEn,
     nameHi: name.nameHi,
-    alsoKnownAsEn: name.alsoKnownAsEn,
-    alsoKnownAsHi: name.alsoKnownAsHi,
-    noteEn: name.noteEn,
-    noteHi: name.noteHi,
-    verse: resolveVerse(name.verseRef),
-    gitaJayanti,
+    sunrise,
+    paksha: pakshaOf(kept.tithiIndex),
+    adhika: kept.masa.adhika,
+    monthEn: kept.masa.nameEn,
+    monthHi: kept.masa.nameHi,
+    amantaMonthEn: kept.masa.amantaNameEn,
+    amantaMonthHi: kept.masa.amantaNameHi,
+    tithiStartsAt,
+    tithiEndsAt: atSunrise ? p.tithiEndsAt : null,
+    alsoKnownAsEn: details.alsoKnownAsEn,
+    alsoKnownAsHi: details.alsoKnownAsHi,
+    noteEn: details.noteEn,
+    noteHi: details.noteHi,
+    verse: resolveVerse(details.verseRef),
+    // The same match the Gita Jayanti page and /panchang make.
+    gitaJayanti: festivalsForDailyPanchang(p).some((f) => f.id === GITA_JAYANTI_ID),
   };
 }
 
@@ -157,8 +153,8 @@ function buildDay(input: {
 const yearCache = new Map<number, readonly EkadashiDay[]>();
 
 /**
- * Every Ekadashi whose date (see EkadashiDay) falls in `year`, in order, for
- * New Delhi. Throws when the engine fails.
+ * Every Ekadashi the engine keeps on a day of `year`, in order, for New Delhi.
+ * Throws when the engine fails.
  */
 export function ekadashisForYear(year: number): readonly EkadashiDay[] {
   if (!Number.isInteger(year) || year < 1900 || year > 2200) {
@@ -169,59 +165,20 @@ export function ekadashisForYear(year: number): readonly EkadashiDay[] {
 
   const { lat, lng } = EKADASHI_PLACE;
   const ianaTz = resolveIanaTz(lat, lng);
-  const inYear = (date: string) => date.startsWith(`${year}-`);
-  const first = DateTime.fromObject({ year, month: 1, day: 1 }, { zone: ianaTz });
-  // One day past the year finishes a "two" or "none" that begins on 31 Dec.
-  const stop = first.plus({ years: 1 });
+  const panchangOn = (d: DateTime) =>
+    computeDailyPanchang(d.toISODate()!, lat, lng, ianaTz, { detail: false });
 
+  const first = DateTime.fromObject({ year, month: 1, day: 1 }, { zone: ianaTz });
   const days: EkadashiDay[] = [];
-  let prev: DailyPanchang = computeDailyPanchang(
-    first.minus({ days: 1 }).toISODate()!,
-    lat,
-    lng,
-    ianaTz
-  );
-  for (let d = first; d <= stop; d = d.plus({ days: 1 })) {
-    const p = computeDailyPanchang(d.toISODate()!, lat, lng, ianaTz);
-    if (p.isEkadashi) {
-      if (p.tithiIndex === prev.tithiIndex) {
-        // A second sunrise in the same tithi.
-        const last = days[days.length - 1];
-        if (last && last.date === prev.date) {
-          last.sunrise = "two";
-          last.secondDate = p.date;
-        }
-      } else if (inYear(p.date)) {
-        days.push(
-          buildDay({
-            date: p.date,
-            sunrise: "one",
-            paksha: p.tithiIndex < 15 ? "shukla" : "krishna",
-            // It began when yesterday's tithi ended, if that was its Dashami.
-            tithiStartsAt:
-              (prev.tithiIndex + 1) % 30 === p.tithiIndex ? prev.tithiEndsAt : null,
-            tithiEndsAt: p.tithiEndsAt,
-            ianaTz,
-          })
-        );
-      }
-    } else {
-      const between = ekadashiBetween(prev.tithiIndex, p.tithiIndex);
-      if (between !== null && inYear(prev.date)) {
-        days.push(
-          buildDay({
-            date: prev.date,
-            sunrise: "none",
-            paksha: between < 15 ? "shukla" : "krishna",
-            // Yesterday's sunrise tithi was its Dashami.
-            tithiStartsAt: prev.tithiEndsAt,
-            tithiEndsAt: null,
-            ianaTz,
-          })
-        );
-      }
-    }
-    prev = p;
+  // 31 Dec before and 1 Jan after give the first and last days neighbours.
+  let prev = panchangOn(first.minus({ days: 1 }));
+  let cur = panchangOn(first);
+  for (let d = first; d.year === year; d = d.plus({ days: 1 })) {
+    const next = panchangOn(d.plus({ days: 1 }));
+    const day = buildDay(prev, cur, next);
+    if (day) days.push(day);
+    prev = cur;
+    cur = next;
   }
 
   if (getEphemerisMode() !== "swiss") {
@@ -232,9 +189,9 @@ export function ekadashisForYear(year: number): readonly EkadashiDay[] {
   return days;
 }
 
-/** Not yet past: its last sunrise day (or its only day) is today or later. */
+/** Not yet past: kept today or later. */
 export function isUpcomingEkadashi(day: EkadashiDay, today: string): boolean {
-  return (day.secondDate ?? day.date) >= today;
+  return day.date >= today;
 }
 
 export type EkadashiYearGroup = { year: number; days: readonly EkadashiDay[] };

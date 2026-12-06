@@ -7,7 +7,6 @@ import {
   EKADASHI_COPY,
   ekadashiMonthLine,
   ekText,
-  LUNAR_MONTH_LABELS,
 } from "@/components/festival/ekadashiCopy";
 import {
   ekadashiGraph,
@@ -21,6 +20,7 @@ import {
 import { computeDailyPanchang } from "@/lib/astrology/daily-panchang";
 import { computeMonthPanchang } from "@/lib/astrology/festivals";
 import { resolveIanaTz } from "@/lib/astrology/geo";
+import { ekadashiFor, masaFrom, type EkadashiName } from "@/lib/astrology/masa";
 import { getEphemerisMode } from "@/lib/astrology/swe";
 import {
   EKADASHI_PLACE,
@@ -30,13 +30,7 @@ import {
   upcomingEkadashis,
   type EkadashiDay,
 } from "@/lib/ekadashi";
-import {
-  ADHIKA_EKADASHI_NAMES,
-  AMANTA_MONTHS,
-  ekadashiName,
-  EKADASHI_NAMES,
-  purnimantaMonthOf,
-} from "@/lib/ekadashi-names";
+import { EKADASHI_DETAILS, ekadashiDetails } from "@/lib/ekadashi-names";
 import { EKADASHI_TZ, ekadashiPageYears, ekadashiToday } from "@/lib/ekadashi-years";
 import { computeNextGitaJayanti } from "@/lib/gita-jayanti";
 import { HINDI_TWIN_ROUTES, hasHindiTwin, localizeHref } from "@/lib/i18n-routes";
@@ -49,140 +43,175 @@ const corpus = slokas as Array<{
   verse_number: number;
   hindi_translation: string;
 }>;
-const allNames = [...EKADASHI_NAMES, ...ADHIKA_EKADASHI_NAMES];
 
-describe("Ekadashi names table", () => {
-  it("names every amanta month in both pakshas exactly once, in English and Hindi", () => {
-    expect(EKADASHI_NAMES).toHaveLength(24);
-    for (const month of AMANTA_MONTHS) {
-      for (const paksha of ["shukla", "krishna"] as const) {
-        const hits = EKADASHI_NAMES.filter((n) => n.month === month && n.paksha === paksha);
-        expect(hits, `${month} ${paksha}`).toHaveLength(1);
+/**
+ * Every Ekadashi the engine can name, through its public API: both pakshas
+ * of each of the 12 months, and of an adhika month (Padmini, Parama).
+ */
+function engineEkadashis(): EkadashiName[] {
+  const out: EkadashiName[] = [];
+  for (let amanta = 0; amanta < 12; amanta++) {
+    for (const adhika of [false, true]) {
+      for (const tithi of [10, 25]) {
+        const e = ekadashiFor(masaFrom(amanta, amanta, adhika), tithi);
+        if (e && !out.some((o) => o.id === e.id)) out.push(e);
       }
     }
-    for (const n of allNames) {
-      expect(n.nameEn).toMatch(/^[A-Z][A-Za-z ]+ Ekadashi$/);
-      expect(DEVANAGARI.test(n.nameEn)).toBe(false);
-      expect(n.nameHi).toMatch(/^[ऀ-ॿ ]+ एकादशी$/);
-      expect(n.alsoKnownAsHi).toHaveLength(n.alsoKnownAsEn.length);
-      for (const aka of n.alsoKnownAsHi) expect(aka).toMatch(DEVANAGARI);
-      // A note is written in both languages or not at all.
-      expect(n.noteEn === null).toBe(n.noteHi === null);
-      if (n.noteHi) expect(n.noteHi).toMatch(DEVANAGARI);
+  }
+  return out;
+}
+
+describe("Ekadashi names: one source, the engine", () => {
+  const engine = engineEkadashis();
+
+  it("has exactly one details entry per engine Ekadashi id, Padmini and Parama included", () => {
+    expect(engine).toHaveLength(26);
+    expect(engine.map((e) => e.id)).toEqual(expect.arrayContaining(["padmini", "parama"]));
+    expect(Object.keys(EKADASHI_DETAILS).sort()).toEqual(engine.map((e) => e.id).sort());
+    for (const e of engine) expect(ekadashiDetails(e.id), e.id).toBeDefined();
+    expect(ekadashiDetails("toString")).toBeUndefined();
+  });
+
+  it("keeps no name, month or date in data/ekadashi-names.json", () => {
+    const allowed = new Set(["alsoKnownAsEn", "alsoKnownAsHi", "noteEn", "noteHi", "verseRef"]);
+    for (const [id, entry] of Object.entries(namesData.ekadashis)) {
+      for (const key of Object.keys(entry)) expect(allowed.has(key), `${id}.${key}`).toBe(true);
     }
-    expect(new Set(EKADASHI_NAMES.map((n) => n.nameEn)).size).toBe(24);
-    expect(new Set(EKADASHI_NAMES.map((n) => n.nameHi)).size).toBe(24);
-  });
-
-  it("keys krishna-paksha names by the amanta month, one before the purnimanta name", () => {
-    for (const n of EKADASHI_NAMES) {
-      expect(n.purnimantaMonth, n.nameEn).toBe(purnimantaMonthOf(n.month, n.paksha));
-    }
-    // Quoted purnimanta: Margashirsha Krishna = Utpanna; amanta: Kartika Krishna.
-    expect(ekadashiName("kartika", "krishna")?.nameEn).toBe("Utpanna Ekadashi");
-    expect(ekadashiName("margashirsha", "shukla")?.nameEn).toBe("Mokshada Ekadashi");
-    expect(ekadashiName("margashirsha", "krishna")?.nameEn).toBe("Saphala Ekadashi");
-    expect(ekadashiName("phalguna", "krishna")?.nameEn).toBe("Papmochani Ekadashi");
-    expect(ekadashiName("jyeshtha", "shukla")?.nameEn).toBe("Nirjala Ekadashi");
-    expect(ekadashiName("ashadha", "shukla")?.nameEn).toBe("Devshayani Ekadashi");
-    expect(ekadashiName("kartika", "shukla")?.nameEn).toBe("Devutthana Ekadashi");
-    expect(purnimantaMonthOf("phalguna", "krishna")).toBe("chaitra");
-  });
-
-  it("names the adhika month's Ekadashis Padmini and Parama", () => {
-    expect(ekadashiName("jyeshtha", "shukla", true)?.nameEn).toBe("Padmini Ekadashi");
-    expect(ekadashiName("chaitra", "krishna", true)?.nameEn).toBe("Parama Ekadashi");
-    expect(ADHIKA_EKADASHI_NAMES.map((n) => n.paksha).sort()).toEqual(["krishna", "shukla"]);
-  });
-
-  it("asks for cultural review and states its month convention", () => {
+    expect(JSON.stringify(namesData)).not.toMatch(/\d{4}-\d{2}-\d{2}/);
     expect(namesData._comment).toMatch(/cultural review/i);
-    expect(namesData.convention).toBe("amanta");
-    expect(namesData._convention).toMatch(/purnimanta/);
+  });
+
+  it("names every Ekadashi in English and Hindi, each name once", () => {
+    for (const e of engine) {
+      expect(e.nameEn).toMatch(/^[A-Z][A-Za-z ]+ Ekadashi$/);
+      expect(e.nameHi).toMatch(/^[ऀ-ॿ ]+ एकादशी$/);
+    }
+    expect(new Set(engine.map((e) => e.nameEn)).size).toBe(26);
+    expect(new Set(engine.map((e) => e.nameHi)).size).toBe(26);
+  });
+
+  it("authors each entry's other names and note in both languages", () => {
+    for (const e of engine) {
+      const d = ekadashiDetails(e.id)!;
+      expect(d.alsoKnownAsHi, e.id).toHaveLength(d.alsoKnownAsEn.length);
+      for (const aka of d.alsoKnownAsHi) expect(aka).toMatch(DEVANAGARI);
+      for (const aka of d.alsoKnownAsEn) expect(DEVANAGARI.test(aka)).toBe(false);
+      // Other names, never the engine's own name in that language.
+      expect(d.alsoKnownAsEn, e.id).not.toContain(e.nameEn);
+      expect(d.alsoKnownAsHi, e.id).not.toContain(e.nameHi);
+      // A note is written in both languages or not at all.
+      expect(d.noteEn === null, e.id).toBe(d.noteHi === null);
+      if (d.noteHi) expect(d.noteHi).toMatch(DEVANAGARI);
+    }
   });
 
   it("pairs every Ekadashi with a valid verse, looked up by position in data/slokas.json", () => {
-    for (const n of allNames) {
-      const [chapter, verse] = n.verseRef.split(".").map(Number);
+    for (const [id, d] of Object.entries(EKADASHI_DETAILS)) {
+      const [chapter, verse] = d.verseRef.split(".").map(Number);
       const index = corpus.findIndex((s) => s.chapter === chapter && s.verse_number === verse);
-      expect(index, n.verseRef).toBeGreaterThanOrEqual(0);
+      expect(index, `${id} ${d.verseRef}`).toBeGreaterThanOrEqual(0);
       // Ids are 1-based positions: /sloka/<id>.
       expect(corpus[index].id).toBe(index + 1);
       // A shared passage translation would preview a neighbouring verse.
-      expect(corpus[index].hindi_translation, n.verseRef).not.toMatch(/^\s*[।|]{1,2}\s*\d+\.\d+/);
+      expect(corpus[index].hindi_translation, d.verseRef).not.toMatch(/^\s*[।|]{1,2}\s*\d+\.\d+/);
     }
-    expect(ekadashiName("margashirsha", "krishna")?.verseRef).toBe("2.47");
-    const day = ekadashisForYear(2027).find((d) => d.nameEn === "Saphala Ekadashi");
+    expect(ekadashiDetails("saphala")?.verseRef).toBe("2.47");
+    const day = ekadashisForYear(2027).find((d) => d.id === "saphala");
     expect(day?.verse).toMatchObject({ id: 94, ref: "2.47" });
   }, 30_000);
 });
 
-/** [date, amanta month, paksha, name, sunrise] as the engine computes them. */
-type Row = [string, string, string, string, EkadashiDay["sunrise"]];
+/** [date, engine id, English name, Hindi name, purnimanta month, sunrises in the tithi]. */
+type Row = [string, string, string, string, string, EkadashiDay["sunrise"]];
 
-const row = (d: EkadashiDay): Row => [d.date, d.month, d.paksha, d.nameEn, d.sunrise];
+const row = (d: EkadashiDay): Row => [d.date, d.id, d.nameEn, d.nameHi, d.monthEn, d.sunrise];
 
-// A Gregorian year holds 24 or 25 Ekadashi tithis (rarely 26) whether or not
-// it has an adhika month: the adhika month renames two of them. 2026's
-// adhika Jyeshtha brings Padmini and Parama; Pausha Putrada and Saphala fall
-// on 2025-12-30 and 2027-01-03 instead. 2027 has Saphala at both ends.
+// A Gregorian year holds 24 or 25 Ekadashis (rarely 26) whether or not it
+// has an adhika month: the adhika month renames two of them. 2026's adhika
+// Jyeshtha brings Padmini and Parama; Pausha Putrada and Saphala fall on
+// 2025-12-30 and 2027-01-03 instead. 2027 has Saphala at both ends.
+// "none": a kshaya Ekadashi, kept on the day it runs; "two": kept on the
+// first of its two sunrises. Months are purnimanta, as /panchang names them.
 const EXPECTED_2026: Row[] = [
-  ["2026-01-14", "pausha", "krishna", "Shattila Ekadashi", "one"],
-  ["2026-01-29", "magha", "shukla", "Jaya Ekadashi", "one"],
-  ["2026-02-13", "magha", "krishna", "Vijaya Ekadashi", "one"],
-  ["2026-02-27", "phalguna", "shukla", "Amalaki Ekadashi", "one"],
-  ["2026-03-15", "phalguna", "krishna", "Papmochani Ekadashi", "one"],
-  ["2026-03-29", "chaitra", "shukla", "Kamada Ekadashi", "one"],
-  ["2026-04-13", "chaitra", "krishna", "Varuthini Ekadashi", "one"],
-  ["2026-04-27", "vaishakha", "shukla", "Mohini Ekadashi", "one"],
-  ["2026-05-13", "vaishakha", "krishna", "Apara Ekadashi", "one"],
-  ["2026-05-26", "jyeshtha", "shukla", "Padmini Ekadashi", "two"],
-  ["2026-06-11", "jyeshtha", "krishna", "Parama Ekadashi", "one"],
-  ["2026-06-25", "jyeshtha", "shukla", "Nirjala Ekadashi", "one"],
-  ["2026-07-10", "jyeshtha", "krishna", "Yogini Ekadashi", "none"],
-  ["2026-07-25", "ashadha", "shukla", "Devshayani Ekadashi", "one"],
-  ["2026-08-09", "ashadha", "krishna", "Kamika Ekadashi", "one"],
-  ["2026-08-23", "shravana", "shukla", "Shravana Putrada Ekadashi", "one"],
-  ["2026-09-07", "shravana", "krishna", "Aja Ekadashi", "one"],
-  ["2026-09-22", "bhadrapada", "shukla", "Parivartini Ekadashi", "one"],
-  ["2026-10-06", "bhadrapada", "krishna", "Indira Ekadashi", "one"],
-  ["2026-10-22", "ashvina", "shukla", "Papankusha Ekadashi", "one"],
-  ["2026-11-05", "ashvina", "krishna", "Rama Ekadashi", "one"],
-  ["2026-11-20", "kartika", "shukla", "Devutthana Ekadashi", "none"],
-  ["2026-12-04", "kartika", "krishna", "Utpanna Ekadashi", "one"],
-  ["2026-12-20", "margashirsha", "shukla", "Mokshada Ekadashi", "one"],
+  ["2026-01-14", "shattila", "Shattila Ekadashi", "षटतिला एकादशी", "Magha", "one"],
+  ["2026-01-29", "jaya", "Jaya Ekadashi", "जया एकादशी", "Magha", "one"],
+  ["2026-02-13", "vijaya", "Vijaya Ekadashi", "विजया एकादशी", "Phalguna", "one"],
+  ["2026-02-27", "amalaki", "Amalaki Ekadashi", "आमलकी एकादशी", "Phalguna", "one"],
+  ["2026-03-15", "papmochani", "Papmochani Ekadashi", "पापमोचनी एकादशी", "Chaitra", "one"],
+  ["2026-03-29", "kamada", "Kamada Ekadashi", "कामदा एकादशी", "Chaitra", "one"],
+  ["2026-04-13", "varuthini", "Varuthini Ekadashi", "वरूथिनी एकादशी", "Vaishakha", "one"],
+  ["2026-04-27", "mohini", "Mohini Ekadashi", "मोहिनी एकादशी", "Vaishakha", "one"],
+  ["2026-05-13", "apara", "Apara Ekadashi", "अपरा एकादशी", "Jyeshtha", "one"],
+  ["2026-05-26", "padmini", "Padmini Ekadashi", "पद्मिनी एकादशी", "Adhika Jyeshtha", "two"],
+  ["2026-06-11", "parama", "Parama Ekadashi", "परमा एकादशी", "Adhika Jyeshtha", "one"],
+  ["2026-06-25", "nirjala", "Nirjala Ekadashi", "निर्जला एकादशी", "Jyeshtha", "one"],
+  ["2026-07-10", "yogini", "Yogini Ekadashi", "योगिनी एकादशी", "Ashadha", "none"],
+  ["2026-07-25", "devshayani", "Devshayani Ekadashi", "देवशयनी एकादशी", "Ashadha", "one"],
+  ["2026-08-09", "kamika", "Kamika Ekadashi", "कामिका एकादशी", "Shravana", "one"],
+  [
+    "2026-08-23",
+    "shravana-putrada",
+    "Shravana Putrada Ekadashi",
+    "श्रावण पुत्रदा एकादशी",
+    "Shravana",
+    "one",
+  ],
+  ["2026-09-07", "aja", "Aja Ekadashi", "अजा एकादशी", "Bhadrapada", "one"],
+  ["2026-09-22", "parivartini", "Parivartini Ekadashi", "परिवर्तिनी एकादशी", "Bhadrapada", "one"],
+  ["2026-10-06", "indira", "Indira Ekadashi", "इंदिरा एकादशी", "Ashvina", "one"],
+  ["2026-10-22", "papankusha", "Papankusha Ekadashi", "पापांकुशा एकादशी", "Ashvina", "one"],
+  ["2026-11-05", "rama", "Rama Ekadashi", "रमा एकादशी", "Kartika", "one"],
+  ["2026-11-20", "devutthana", "Devutthana Ekadashi", "देवउठनी एकादशी", "Kartika", "none"],
+  ["2026-12-04", "utpanna", "Utpanna Ekadashi", "उत्पन्ना एकादशी", "Margashirsha", "one"],
+  ["2026-12-20", "mokshada", "Mokshada Ekadashi", "मोक्षदा एकादशी", "Margashirsha", "one"],
 ];
 
 const EXPECTED_2027: Row[] = [
-  ["2027-01-03", "margashirsha", "krishna", "Saphala Ekadashi", "one"],
-  ["2027-01-19", "pausha", "shukla", "Pausha Putrada Ekadashi", "one"],
-  ["2027-02-02", "pausha", "krishna", "Shattila Ekadashi", "one"],
-  ["2027-02-17", "magha", "shukla", "Jaya Ekadashi", "one"],
-  ["2027-03-03", "magha", "krishna", "Vijaya Ekadashi", "two"],
-  ["2027-03-18", "phalguna", "shukla", "Amalaki Ekadashi", "one"],
-  ["2027-04-02", "phalguna", "krishna", "Papmochani Ekadashi", "one"],
-  ["2027-04-17", "chaitra", "shukla", "Kamada Ekadashi", "one"],
-  ["2027-05-02", "chaitra", "krishna", "Varuthini Ekadashi", "one"],
-  ["2027-05-16", "vaishakha", "shukla", "Mohini Ekadashi", "one"],
-  ["2027-06-01", "vaishakha", "krishna", "Apara Ekadashi", "one"],
-  ["2027-06-14", "jyeshtha", "shukla", "Nirjala Ekadashi", "one"],
-  ["2027-06-30", "jyeshtha", "krishna", "Yogini Ekadashi", "one"],
-  ["2027-07-14", "ashadha", "shukla", "Devshayani Ekadashi", "one"],
-  ["2027-07-29", "ashadha", "krishna", "Kamika Ekadashi", "none"],
-  ["2027-08-12", "shravana", "shukla", "Shravana Putrada Ekadashi", "one"],
-  ["2027-08-28", "shravana", "krishna", "Aja Ekadashi", "one"],
-  ["2027-09-11", "bhadrapada", "shukla", "Parivartini Ekadashi", "one"],
-  ["2027-09-26", "bhadrapada", "krishna", "Indira Ekadashi", "one"],
-  ["2027-10-11", "ashvina", "shukla", "Papankusha Ekadashi", "one"],
-  ["2027-10-25", "ashvina", "krishna", "Rama Ekadashi", "one"],
-  ["2027-11-10", "kartika", "shukla", "Devutthana Ekadashi", "one"],
-  ["2027-11-24", "kartika", "krishna", "Utpanna Ekadashi", "one"],
-  ["2027-12-09", "margashirsha", "shukla", "Mokshada Ekadashi", "one"],
-  ["2027-12-23", "margashirsha", "krishna", "Saphala Ekadashi", "one"],
+  ["2027-01-03", "saphala", "Saphala Ekadashi", "सफला एकादशी", "Pausha", "one"],
+  [
+    "2027-01-19",
+    "pausha-putrada",
+    "Pausha Putrada Ekadashi",
+    "पौष पुत्रदा एकादशी",
+    "Pausha",
+    "one",
+  ],
+  ["2027-02-02", "shattila", "Shattila Ekadashi", "षटतिला एकादशी", "Magha", "one"],
+  ["2027-02-17", "jaya", "Jaya Ekadashi", "जया एकादशी", "Magha", "one"],
+  ["2027-03-03", "vijaya", "Vijaya Ekadashi", "विजया एकादशी", "Phalguna", "two"],
+  ["2027-03-18", "amalaki", "Amalaki Ekadashi", "आमलकी एकादशी", "Phalguna", "one"],
+  ["2027-04-02", "papmochani", "Papmochani Ekadashi", "पापमोचनी एकादशी", "Chaitra", "one"],
+  ["2027-04-17", "kamada", "Kamada Ekadashi", "कामदा एकादशी", "Chaitra", "one"],
+  ["2027-05-02", "varuthini", "Varuthini Ekadashi", "वरूथिनी एकादशी", "Vaishakha", "one"],
+  ["2027-05-16", "mohini", "Mohini Ekadashi", "मोहिनी एकादशी", "Vaishakha", "one"],
+  ["2027-06-01", "apara", "Apara Ekadashi", "अपरा एकादशी", "Jyeshtha", "one"],
+  ["2027-06-14", "nirjala", "Nirjala Ekadashi", "निर्जला एकादशी", "Jyeshtha", "one"],
+  ["2027-06-30", "yogini", "Yogini Ekadashi", "योगिनी एकादशी", "Ashadha", "one"],
+  ["2027-07-14", "devshayani", "Devshayani Ekadashi", "देवशयनी एकादशी", "Ashadha", "one"],
+  ["2027-07-29", "kamika", "Kamika Ekadashi", "कामिका एकादशी", "Shravana", "none"],
+  [
+    "2027-08-12",
+    "shravana-putrada",
+    "Shravana Putrada Ekadashi",
+    "श्रावण पुत्रदा एकादशी",
+    "Shravana",
+    "one",
+  ],
+  ["2027-08-28", "aja", "Aja Ekadashi", "अजा एकादशी", "Bhadrapada", "one"],
+  ["2027-09-11", "parivartini", "Parivartini Ekadashi", "परिवर्तिनी एकादशी", "Bhadrapada", "one"],
+  ["2027-09-26", "indira", "Indira Ekadashi", "इंदिरा एकादशी", "Ashvina", "one"],
+  ["2027-10-11", "papankusha", "Papankusha Ekadashi", "पापांकुशा एकादशी", "Ashvina", "one"],
+  ["2027-10-25", "rama", "Rama Ekadashi", "रमा एकादशी", "Kartika", "one"],
+  ["2027-11-10", "devutthana", "Devutthana Ekadashi", "देवउठनी एकादशी", "Kartika", "one"],
+  ["2027-11-24", "utpanna", "Utpanna Ekadashi", "उत्पन्ना एकादशी", "Margashirsha", "one"],
+  ["2027-12-09", "mokshada", "Mokshada Ekadashi", "मोक्षदा एकादशी", "Margashirsha", "one"],
+  ["2027-12-23", "saphala", "Saphala Ekadashi", "सफला एकादशी", "Pausha", "one"],
 ];
 
-describe("Ekadashis for a year (festival engine, New Delhi)", () => {
+describe("Ekadashis for a year (panchang engine, New Delhi)", () => {
   const { lat, lng } = EKADASHI_PLACE;
+  const isoDay = (date: string, delta: number) =>
+    new Date(Date.parse(`${date}T12:00:00Z`) + delta * 86_400_000).toISOString().slice(0, 10);
 
   it("computes under Swiss Ephemeris, for the /panchang sky", () => {
     ekadashisForYear(2026);
@@ -198,29 +227,33 @@ describe("Ekadashis for a year (festival engine, New Delhi)", () => {
     it(`lists ${expected.length} Ekadashis in ${year}, in order, without duplicates`, () => {
       const days = ekadashisForYear(year);
       expect(days.map(row)).toEqual(expected);
-      expect(days.length).toBeGreaterThanOrEqual(24);
-      expect(days.length).toBeLessThanOrEqual(26);
       for (let i = 1; i < days.length; i++) {
         expect(days[i].date > days[i - 1].date, days[i].date).toBe(true);
         // Every Ekadashi tithi is accounted for: the pakshas alternate.
         expect(days[i].paksha).not.toBe(days[i - 1].paksha);
       }
-      expect(new Set(days.map((d) => d.date)).size).toBe(days.length);
       for (const d of days) expect(d.date.startsWith(`${year}-`)).toBe(true);
     }, 30_000);
   }
 
+  it("prerenders 2028 too: 25 Ekadashis, Mokshada on Gita Jayanti 2028-11-27", () => {
+    const days = ekadashisForYear(2028);
+    expect(days).toHaveLength(25);
+    const mokshada = days.filter((d) => d.id === "mokshada");
+    expect(mokshada.map((d) => [d.date, d.gitaJayanti])).toEqual([["2028-11-27", true]]);
+  }, 30_000);
+
   it("names the adhika Jyeshtha of 2026 Padmini and Parama, and only it", () => {
     const adhika = [...ekadashisForYear(2026), ...ekadashisForYear(2027)].filter((d) => d.adhika);
-    expect(adhika.map((d) => [d.date, d.nameEn])).toEqual([
-      ["2026-05-26", "Padmini Ekadashi"],
-      ["2026-06-11", "Parama Ekadashi"],
+    expect(adhika.map((d) => [d.date, d.id, d.monthEn, d.monthHi])).toEqual([
+      ["2026-05-26", "padmini", "Adhika Jyeshtha", "अधिक ज्येष्ठ"],
+      ["2026-06-11", "parama", "Adhika Jyeshtha", "अधिक ज्येष्ठ"],
     ]);
   }, 30_000);
 
   it("puts Mokshada on Gita Jayanti: 2026-12-20 and 2027-12-09", () => {
     for (const year of [2026, 2027]) {
-      const mokshada = ekadashisForYear(year).filter((d) => d.nameEn === "Mokshada Ekadashi");
+      const mokshada = ekadashisForYear(year).filter((d) => d.id === "mokshada");
       expect(mokshada).toHaveLength(1);
       expect(mokshada[0].gitaJayanti).toBe(true);
       const gj = computeNextGitaJayanti(new Date(`${year}-11-01T00:00:00Z`));
@@ -232,40 +265,35 @@ describe("Ekadashis for a year (festival engine, New Delhi)", () => {
     ]);
   }, 60_000);
 
-  it("agrees with the panchang calendar on every sunrise Ekadashi", () => {
+  it("lists exactly the panchang calendar's Ekadashis: same days, ids and labels", () => {
     for (const year of [2026, 2027]) {
-      const calendar: string[] = [];
+      const calendar: string[][] = [];
       for (let m = 1; m <= 12; m++) {
         const month = `${year}-${String(m).padStart(2, "0")}`;
         const cal = computeMonthPanchang(month, lat, lng, EKADASHI_TZ);
-        calendar.push(...cal.observances.filter((o) => o.kind === "ekadashi").map((o) => o.date));
+        for (const o of cal.observances) {
+          if (o.kind === "ekadashi") calendar.push([o.date, o.ekadashiId!, o.label, o.labelHi]);
+        }
       }
-      // The calendar lists each sunrise; a "two" Ekadashi is there twice and
-      // a "none" one not at all.
-      const ours = ekadashisForYear(year).flatMap((d) =>
-        d.sunrise === "none" ? [] : d.secondDate ? [d.date, d.secondDate] : [d.date]
-      );
-      expect(ours.filter((d) => d.startsWith(`${year}-`))).toEqual(calendar);
+      const ours = ekadashisForYear(year).map((d) => [d.date, d.id, d.nameEn, d.nameHi]);
+      expect(ours).toEqual(calendar);
     }
   }, 120_000);
 
-  it("reports the tithi around each date as the daily panchang reads it", () => {
+  it("agrees with the daily panchang (/panchang) on the day, and on the days around it", () => {
     for (const d of [...ekadashisForYear(2026), ...ekadashisForYear(2027)]) {
       const p = computeDailyPanchang(d.date, lat, lng, EKADASHI_TZ);
+      const next = computeDailyPanchang(isoDay(d.date, 1), lat, lng, EKADASHI_TZ);
+      expect(p.ekadashi, d.date).toEqual({ id: d.id, nameEn: d.nameEn, nameHi: d.nameHi });
+      // Kept on one day only, even when the tithi holds at the next sunrise.
+      expect(next.ekadashi, d.date).toBeNull();
       if (d.sunrise === "none") {
-        // Dashami at sunrise, Dwadashi at the next: the tithi is in between.
-        const next = computeDailyPanchang(
-          new Date(Date.parse(`${d.date}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10),
-          lat,
-          lng,
-          EKADASHI_TZ
-        );
+        // Dashami at sunrise, Dwadashi at the next: the tithi runs in between.
         expect(p.tithiIndex % 15, d.date).toBe(9);
         expect(next.tithiIndex % 15, d.date).toBe(11);
         expect(d.tithiStartsAt?.startsWith(d.date)).toBe(true);
         expect(d.tithiStartsAt!).toBe(p.tithiEndsAt);
         expect(d.tithiEndsAt).toBeNull();
-        expect(d.gitaJayanti).toBe(false);
       } else {
         expect(p.isEkadashi, d.date).toBe(true);
         expect(d.tithiEndsAt).toBe(p.tithiEndsAt);
@@ -273,17 +301,23 @@ describe("Ekadashis for a year (festival engine, New Delhi)", () => {
           expect(Date.parse(d.tithiStartsAt)).toBeLessThan(Date.parse(p.sunrise!));
         }
         expect(Date.parse(d.tithiEndsAt!)).toBeGreaterThan(Date.parse(p.sunrise!));
-      }
-      if (d.sunrise === "two") {
-        const second = computeDailyPanchang(d.secondDate!, lat, lng, EKADASHI_TZ);
-        expect(second.tithiIndex).toBe(p.tithiIndex);
-      } else {
-        expect(d.secondDate).toBeNull();
+        // "two": the next sunrise is still in the tithi; "one": it is not.
+        expect(next.tithiIndex === p.tithiIndex, d.date).toBe(d.sunrise === "two");
+        if (d.sunrise === "two") {
+          expect(Date.parse(d.tithiEndsAt!)).toBeGreaterThan(Date.parse(next.sunrise!));
+        }
       }
     }
-    const padmini = ekadashisForYear(2026).find((d) => d.nameEn === "Padmini Ekadashi")!;
-    expect(padmini.secondDate).toBe("2026-05-27");
   }, 120_000);
+
+  it("keeps the kshaya Devutthana of 2026 on 2026-11-20, the day it runs", () => {
+    const devutthana = ekadashisForYear(2026).find((d) => d.id === "devutthana")!;
+    expect(devutthana.date).toBe("2026-11-20");
+    expect(devutthana.sunrise).toBe("none");
+    const p = computeDailyPanchang("2026-11-20", lat, lng, EKADASHI_TZ);
+    expect(p.isEkadashi).toBe(false);
+    expect(p.ekadashi?.id).toBe("devutthana");
+  }, 30_000);
 });
 
 describe("upcoming Ekadashis and year pages", () => {
@@ -306,10 +340,11 @@ describe("upcoming Ekadashis and year pages", () => {
     expect(data.next?.date).toBe("2027-01-03");
   }, 60_000);
 
-  it("keeps a two-sunrise Ekadashi upcoming through its second day", () => {
+  it("moves on the day after a two-sunrise Ekadashi, as /panchang does", () => {
     const vijaya = ekadashisForYear(2027).find((d) => d.date === "2027-03-03")!;
-    expect(isUpcomingEkadashi(vijaya, "2027-03-04")).toBe(true);
-    expect(isUpcomingEkadashi(vijaya, "2027-03-05")).toBe(false);
+    expect(vijaya.sunrise).toBe("two");
+    expect(isUpcomingEkadashi(vijaya, "2027-03-03")).toBe(true);
+    expect(isUpcomingEkadashi(vijaya, "2027-03-04")).toBe(false);
   }, 30_000);
 
   it("finds the next Ekadashi inside a year page's year", () => {
@@ -370,37 +405,32 @@ describe("page copy", () => {
       expect(hi[key], key).toMatch(DEVANAGARI);
       expect(placeholders(hi[key]), key).toEqual(placeholders(en[key]));
     }
-    for (const month of AMANTA_MONTHS) {
-      expect(LUNAR_MONTH_LABELS.hi[month]).toMatch(DEVANAGARI);
-      expect(LUNAR_MONTH_LABELS.en[month]).toMatch(/^[A-Z][a-z]+$/);
-    }
   });
 
-  it("states the amanta month and the purnimanta name lists quote", () => {
-    const utpanna = {
-      month: "kartika",
-      purnimantaMonth: "margashirsha",
-      paksha: "krishna",
-      adhika: false,
-    } as const;
+  it("names the month as /panchang does (purnimanta), with the amanta name for a krishna paksha", () => {
+    const days = ekadashisForYear(2026);
+    const utpanna = days.find((d) => d.id === "utpanna")!;
     expect(ekadashiMonthLine(utpanna, "en")).toBe(
-      "Krishna paksha of Kartika (Margashirsha in the North Indian purnimanta calendar)"
+      "Krishna paksha of Margashirsha (Kartika in amanta calendars)"
     );
-    expect(ekadashiMonthLine(utpanna, "hi")).toBe(
-      "कार्तिक कृष्ण पक्ष (उत्तर भारत के पूर्णिमांत पंचांग में मार्गशीर्ष)"
+    expect(ekadashiMonthLine(utpanna, "hi")).toBe("मार्गशीर्ष कृष्ण पक्ष (अमांत पंचांग में कार्तिक)");
+    const mokshada = days.find((d) => d.id === "mokshada")!;
+    expect(ekadashiMonthLine(mokshada, "en")).toBe("Shukla paksha of Margashirsha");
+    expect(ekadashiMonthLine(mokshada, "hi")).toBe("मार्गशीर्ष शुक्ल पक्ष");
+    const parama = days.find((d) => d.id === "parama")!;
+    expect(ekadashiMonthLine(parama, "en")).toBe(
+      "Krishna paksha of Adhika Jyeshtha, the extra lunar month"
     );
-    expect(
-      ekadashiMonthLine(
-        { month: "jyeshtha", purnimantaMonth: "jyeshtha", paksha: "shukla", adhika: true },
-        "en"
-      )
-    ).toBe("Shukla paksha of Adhika Jyeshtha, the extra lunar month");
+    expect(ekadashiMonthLine(parama, "hi")).toBe(
+      "अधिक ज्येष्ठ (अतिरिक्त चंद्र मास), कृष्ण पक्ष"
+    );
     expect(ekText("hi", "ctaVerse", { name: "सफला एकादशी" })).toBe("सफला एकादशी का श्लोक पढ़ें");
-  });
+  }, 30_000);
 
   it("says where traditions differ instead of prescribing", () => {
     const all = [...Object.values(en), ...Object.values(hi)].join(" ");
     expect(en.placeNote).toMatch(/Vaishnava/);
+    expect(en.mayDiffer).toMatch(/differ by a day/);
     expect(all).not.toMatch(/\bparana\b|\bmust\b|\bshould\b/i);
   });
 
@@ -495,8 +525,9 @@ describe("metadata and JSON-LD", () => {
       name: "सफला एकादशी, रविवार, 3 जनवरी 2027",
       url: "https://mindkshetra.in/hi/ekadashi/2027#ekadashi-2027-01-03",
     });
+    // A kshaya Ekadashi is listed like any other, on the day it runs.
     const kamika = list.itemListElement.find((i) => i.url.endsWith("2027-07-29"));
-    expect(kamika?.name).toBe("कामिका एकादशी (तिथि गुरुवार, 29 जुलाई 2027 को आरंभ)");
+    expect(kamika?.name).toBe("कामिका एकादशी, गुरुवार, 29 जुलाई 2027");
     const crumbs = graph[2] as { itemListElement: Array<{ name: string; item?: string }> };
     expect(crumbs.itemListElement.map((c) => c.item ?? c.name)).toEqual([
       "https://mindkshetra.in/hi",

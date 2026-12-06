@@ -45,10 +45,6 @@ type Props = {
 
 type Tx = (key: EkadashiCopyKey, vars?: Record<string, string | number>) => string;
 
-function dayWithWeekday(dateISO: string, lang: AppLang): string {
-  return `${formatWeekday(dateISO, lang)}, ${formatDayMonth(dateISO, lang)}`;
-}
-
 /** When the tithi runs, as far as the engine exposes it. */
 function tithiLine(day: EkadashiDay, lang: AppLang, tx: Tx): string | null {
   const start = day.tithiStartsAt ? formatTithiMoment(day.tithiStartsAt, lang) : null;
@@ -59,16 +55,13 @@ function tithiLine(day: EkadashiDay, lang: AppLang, tx: Tx): string | null {
   return null;
 }
 
-/** Where the sunrise rule does not settle a single day, say so plainly. */
-function sunriseLine(day: EkadashiDay, lang: AppLang, tx: Tx): string | null {
-  if (day.sunrise === "two" && day.secondDate) {
-    return tx("twoSunrises", {
-      first: dayWithWeekday(day.date, lang),
-      second: dayWithWeekday(day.secondDate, lang),
-    });
-  }
-  if (day.sunrise === "none") return tx("noSunrise");
-  return null;
+/**
+ * The engine keeps a tithi that holds at two sunrises on the first and one
+ * that meets none on the day it runs; almanacs that read it otherwise land a
+ * day apart, so those days say so plainly.
+ */
+function sunriseLine(day: EkadashiDay, tx: Tx): string | null {
+  return day.sunrise === "one" ? null : tx("mayDiffer");
 }
 
 /**
@@ -178,8 +171,8 @@ export default function EkadashiView({
           {tithiLine(featured, lang, tx) ? (
             <p className={`t-body2 mt-3 ${lead.body2}`}>{tithiLine(featured, lang, tx)}</p>
           ) : null}
-          {sunriseLine(featured, lang, tx) ? (
-            <p className={`t-body2 mt-1 ${lead.body2}`}>{sunriseLine(featured, lang, tx)}</p>
+          {sunriseLine(featured, tx) ? (
+            <p className={`t-body2 mt-1 ${lead.body2}`}>{sunriseLine(featured, tx)}</p>
           ) : null}
           {(hi ? featured.noteHi : featured.noteEn) ? (
             <p className={`t-body mt-4 text-[var(--text-soft)] ${lead.body}`}>
@@ -264,7 +257,7 @@ export default function EkadashiView({
               const note = hi ? day.noteHi : day.noteEn;
               const aka = hi ? day.alsoKnownAsHi : day.alsoKnownAsEn;
               const tithi = tithiLine(day, lang, tx);
-              const sunrise = sunriseLine(day, lang, tx);
+              const sunrise = sunriseLine(day, tx);
               return (
                 <li
                   key={day.date}
@@ -285,9 +278,6 @@ export default function EkadashiView({
                       {formatWeekday(day.date, lang)}
                     </p>
                     {isNext ? <p className="tag mt-2">{tx("nextTag")}</p> : null}
-                    {day.sunrise === "none" ? (
-                      <p className={`t-caption mt-2 ${lead.small}`}>{tx("noSunriseTag")}</p>
-                    ) : null}
                   </div>
                   <div className="min-w-0">
                     <h3 className={`t-section ${lead.title}`}>{ekadashiDayName(day, lang)}</h3>
