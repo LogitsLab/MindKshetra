@@ -2,6 +2,80 @@
 
 Deferred work, so it exists outside anyone's head.
 
+## After the 2.7.0 release (6 Dec 2026)
+
+What 2.7.0 ([CHANGELOG.md](CHANGELOG.md)) leaves to do, mostly the search
+and visibility work that needs an owner's hand.
+
+### Owner, this week
+
+- [ ] **Search engines.**
+  - Set `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION` on Vercel
+    Production and redeploy.
+  - Verify the site in Google Search Console and Bing Webmaster Tools.
+  - Submit `/sitemap.xml` and `/image-sitemap.xml`.
+  - Run `node scripts/indexnow-submit.mjs` once.
+- [ ] **New commentary.** If production reads verses from Supabase, run
+      `npm run db:seed` so the eight new commentaries show. They are 1.5,
+      1.6, 1.7, 1.13, 1.27, 1.47, 11.29 and 11.31; the dev database doesn't
+      have them either.
+- [ ] **Gita Jayanti outreach** before 14 Dec. Gita Jayanti is 20 Dec, and
+      `/gita-jayanti` is the page to share.
+- [ ] **GitHub repo settings.**
+  - Point the homepage at https://mindkshetra.in; it still says
+    mindkshetra.vercel.app.
+  - Add a description and topics (bhagavad-gita, vedic-astrology, panchang,
+    nextjs, hindi).
+
+### Listings and links
+
+- [ ] **Awesome lists.** Open the listing PRs to gopalindians/awesome-hinduism
+      and awesome-nextjs from GitHub's web editor.
+- [ ] **Store and social profiles.** The App Store, Play and Instagram pages
+      should link back to https://mindkshetra.in; the site's `sameAs`
+      already points at them.
+
+### Content review
+
+- [ ] **Ekadashi notes.** Cultural review of the names, notes and paired
+      verses in `data/ekadashi-names.json`.
+- [ ] **Varna paraphrases.** Review the plain-language paraphrases of 4.13
+      and 18.41–18.44 in `data/plain-words.json`.
+- [ ] **Held-out paraphrases.** Reword the 10 paraphrases kept out of
+      `open-data/` for following a translation too closely: 2.14, 2.27,
+      4.18, 9.26, 9.34, 10.20, 13.13, 15.7, 18.44 and 18.65. Then run
+      `npm run open-data`.
+- [ ] **More paraphrases.** Write them for the rest of the verses: 211 of
+      701 have one.
+
+### Code follow-ups
+
+- [ ] **Ekadashi checks.** Three places still decide "is today Ekadashi" by
+      the tithi at sunrise: the Ekadashi push (`lib/notifications/dispatch.ts`),
+      `lib/madhav/today.ts` and `lib/panchang-lore.ts`. Read
+      `DailyPanchang.observes` / `.ekadashi` instead, so they agree with the
+      calendar on Ekadashis that meet no sunrise, or meet two.
+- [ ] **Hindi page language.** `/hi` pages are served with `<html lang="en">`.
+      `app/hi/layout.tsx` sets `hi` before paint, but crawlers read the
+      server HTML.
+- [ ] **Theme and mood overlap.** Theme and mood pages cover the same
+      ground for anger, guilt, loneliness and anxiety. Cross-link them, or
+      pick a canonical.
+- [ ] **`data/slokas.json` fixes.** This file is eval-gated; run
+      `npm run eval`.
+  - 14.10's Hindi repeats "सत्त्वगुण".
+  - 1.22's English duplicates 1.21.
+  - 18.73 has "उवाचनष्टो".
+  - Some Hindi translations open with a passage marker.
+  - The Devanagari and IAST verse breaks disagree at 1.5/1.6 and 1.26–1.28.
+  - 26 Hindi commentaries fail `hasCommentary()`.
+- [ ] **Vercel deploy on `dev`.** Vercel's own Git deployment fails on `dev`
+      (c878dca), while the deploy-dev workflow that serves
+      mind-dev.logitslab.com passes. Read its logs; the project is in
+      Saksham's Vercel account.
+- [ ] **Short verse URLs (optional).** `/gita/2/47` style URLs that redirect
+      to `/sloka/<id>`.
+
 ## From the 2026-07-31 /autoplan review round (dev @ f59f0a2)
 
 Fix-now tasks live in `~/.gstack/projects/LogitsLab-MindKshetra/tasks-*-20260731*.jsonl`
