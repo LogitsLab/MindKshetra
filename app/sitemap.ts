@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { ekadashiPageYears } from "@/lib/ekadashi-years";
 import { hasHindiTwin, languageAlternates, toHindiPath } from "@/lib/i18n-routes";
 import { listJourneysByKind } from "@/lib/journeys/content";
 import { getAllMoods } from "@/lib/moods";
@@ -15,6 +16,9 @@ export const revalidate = 86400;
 
 /** Date the Gita Jayanti page's copy last changed; bump with it. */
 const GITA_JAYANTI_LAST_MODIFIED = "2026-12-06";
+
+/** Date the Ekadashi pages' copy or data/ekadashi-names.json last changed; bump with it. */
+const EKADASHI_LAST_MODIFIED = "2026-12-06";
 
 /** Date data/themes.json last changed; bump with it. */
 const THEMES_LAST_MODIFIED = "2026-12-06";
@@ -94,6 +98,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Hindi twin is added by withHindiTwins.
   const festivals = [
     { url: absoluteUrl("/gita-jayanti"), lastModified: GITA_JAYANTI_LAST_MODIFIED },
+    // The Ekadashi list and one page per year (this year and next, the same
+    // years app/ekadashi/[year] prerenders); Hindi twins added below.
+    ...["/ekadashi", ...ekadashiPageYears().map((year) => `/ekadashi/${year}`)].map(
+      (path) => ({ url: absoluteUrl(path), lastModified: EKADASHI_LAST_MODIFIED })
+    ),
   ];
 
   // One page per verse tag plus the index (data/themes.json).

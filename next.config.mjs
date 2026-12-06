@@ -114,6 +114,11 @@ const nextConfig = {
       // Gita Jayanti's date comes from the festival engine at render time.
       "/gita-jayanti": ["./ephemeris/**"],
       "/hi/gita-jayanti": ["./ephemeris/**"],
+      // So are the Ekadashi lists (lib/ekadashi.ts), on all four routes.
+      "/ekadashi": ["./ephemeris/**"],
+      "/ekadashi/[year]": ["./ephemeris/**"],
+      "/hi/ekadashi": ["./ephemeris/**"],
+      "/hi/ekadashi/[year]": ["./ephemeris/**"],
       "/api/votd/**": ["./ephemeris/**"],
       "/api/cron/votd-email": [
         "./ephemeris/**",
