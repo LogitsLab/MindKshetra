@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import type { AppLang } from "@/lib/i18n/dictionary";
+import { hasHindiTwin, languageAlternates, toHindiPath } from "@/lib/i18n-routes";
 import { absoluteUrl } from "@/lib/site";
 import { metaDescription } from "@/lib/sloka-utils";
 
@@ -24,8 +26,18 @@ type PageMetadataInput = {
   /** Page title; the root layout's template appends " · MindKshetra". */
   title: string;
   description: string;
-  /** Site path for the canonical and og:url, e.g. "/mood/anxious". */
+  /**
+   * Site path for the canonical and og:url, e.g. "/mood/anxious". For a page
+   * with a Hindi twin this is always the English path; `lang` picks which of
+   * the two the metadata is for.
+   */
   path: string;
+  /**
+   * "hi" for the Hindi twin at "/hi" + path. Pages whose path has a twin
+   * (lib/i18n-routes.ts) list both versions as hreflang alternates, with
+   * x-default on English, whichever language they are.
+   */
+  lang?: AppLang;
   image?: PageImage;
   type?: "website" | "article";
   /** Keep out of the index but let crawlers follow links. */
@@ -48,6 +60,7 @@ export function pageMetadata({
   title,
   description,
   path,
+  lang = "en",
   image = DEFAULT_OG_IMAGE,
   type = "website",
   noindex = false,
@@ -59,16 +72,23 @@ export function pageMetadata({
     height: image.height ?? 630,
     alt: image.alt,
   };
+  const hi = lang === "hi";
+  const canonical = hi ? toHindiPath(path) : path;
+  const twinned = hasHindiTwin(path);
   return {
     title: absoluteTitle ? { absolute: title } : title,
     description,
-    alternates: { canonical: path },
+    alternates: {
+      canonical,
+      ...(twinned ? { languages: languageAlternates(path) } : {}),
+    },
     ...(noindex ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       type,
-      url: path,
+      url: canonical,
       siteName: SITE_NAME,
-      locale: "en_IN",
+      locale: hi ? "hi_IN" : "en_IN",
+      ...(twinned ? { alternateLocale: [hi ? "en_IN" : "hi_IN"] } : {}),
       title,
       description,
       images: [ogImage],
@@ -157,6 +177,22 @@ export function verseSeoDescription(ref: string, translation: string): string {
   return `${lead}${metaDescription(translation, room)}${tail}`;
 }
 
+/**
+ * Hindi verse titles say it the way Hindi searches do ("गीता अध्याय 2 श्लोक
+ * 47 का अर्थ"): chapter and verse spelled out, then "meaning and
+ * explanation", which the page's Hindi commentary actually delivers.
+ */
+export function verseSeoTitleHi(chapter: number, verse: number): string {
+  return `भगवद्गीता अध्याय ${chapter} श्लोक ${verse}: अर्थ और व्याख्या`;
+}
+
+export function verseSeoDescriptionHi(ref: string, hindiTranslation: string): string {
+  const lead = `भगवद्गीता ${ref} का अर्थ: “`;
+  const tail = "” संस्कृत श्लोक, हिंदी अनुवाद, शब्दार्थ और व्याख्या सहित।";
+  const room = VERSE_DESCRIPTION_MAX - lead.length - tail.length;
+  return `${lead}${metaDescription(hindiTranslation, room)}${tail}`;
+}
+
 export function chapterSeoTitle(chapter: number, romanizedName: string): string {
   return `Bhagavad Gita Chapter ${chapter}: ${romanizedName}`;
 }
@@ -170,4 +206,24 @@ export function chapterSeoDescription(input: {
 }): string {
   const base = `Chapter ${input.chapter} of the Bhagavad Gita, ${input.romanizedName} (${input.name}): ${input.versesCount} verses in Sanskrit, Hindi and English with meaning.`;
   return metaDescription(input.moral ? `${base} ${input.moral}` : base, 160);
+}
+
+/** "भगवद्गीता अध्याय 2: सांख्ययोग" — the Sanskrit name, as Hindi readers cite it. */
+export function chapterSeoTitleHi(chapter: number, sanskritName: string): string {
+  return `भगवद्गीता अध्याय ${chapter}: ${sanskritName}`;
+}
+
+export function chapterSeoDescriptionHi(input: {
+  chapter: number;
+  sanskritName: string;
+  /** Hindi common title ("सांख्य का ज्ञान"). */
+  nameHi?: string;
+  versesCount: number;
+  moralHi?: string;
+}): string {
+  const name = input.nameHi
+    ? `${input.sanskritName} (${input.nameHi})`
+    : input.sanskritName;
+  const base = `भगवद्गीता का अध्याय ${input.chapter}, ${name}: संस्कृत, हिंदी और अंग्रेज़ी में ${input.versesCount} श्लोक, अर्थ सहित।`;
+  return metaDescription(input.moralHi ? `${base} ${input.moralHi}` : base, 160);
 }

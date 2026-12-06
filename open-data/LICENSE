@@ -1,0 +1,27 @@
+MindKshetra open data
+Copyright (c) 2026 MindKshetra (LogitsLab)
+
+The files in this directory (open-data/ in
+https://github.com/LogitsLab/MindKshetra) are licensed under the Creative
+Commons Attribution 4.0 International licence (CC BY 4.0).
+
+  Summary:     https://creativecommons.org/licenses/by/4.0/
+  Legal code:  https://creativecommons.org/licenses/by/4.0/legalcode
+
+The legal code is the licence; the summary is not a substitute for it.
+
+Scope. This licence covers only the files in this directory. The rest of
+the repository is distributed on its own terms: the application code under
+the GNU Affero General Public License v3.0 or later
+(https://github.com/LogitsLab/MindKshetra/blob/main/LICENSE). Third-party
+texts kept elsewhere in the repository, such as verse translations and
+commentaries, belong to their rights holders, are not part of this dataset
+and are not licensed by this file.
+
+Attribution. When you share these files, or material adapted from them,
+credit "MindKshetra (LogitsLab), https://mindkshetra.in", link to the
+licence and say whether you changed anything, as section 3(a) of the legal
+code requires.
+
+No warranty. The data is offered as-is, without warranties of any kind; see
+section 5 of the legal code.

@@ -7,7 +7,7 @@ import EmptyState from "@/components/EmptyState";
 import ChapterListenPlayer from "@/components/ChapterListenPlayer";
 import { MilestoneMark } from "@/components/MilestoneMarks";
 import SlokaCard from "@/components/SlokaCard";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage, useLocalizedHref } from "@/components/LanguageProvider";
 import {
   chapterMoral,
   chapterSubtitle,
@@ -62,6 +62,7 @@ export default function ChapterPageClient({
   onMarkUnitComplete,
 }: Props) {
   const { lang, t } = useLanguage();
+  const localize = useLocalizedHref();
   const showJump = slokas.length >= 40;
   const groups = groupByUnits(chapter, slokas);
   const completedSet = new Set(completedIds);
@@ -79,7 +80,7 @@ export default function ChapterPageClient({
   return (
     <div className="animate-fade">
       <Link
-        href="/explore"
+        href={localize("/explore")}
         className="text-sm text-[var(--text-muted)] transition hover:text-[var(--brass-soft)]"
       >
         {t("allChapters")}
@@ -156,7 +157,7 @@ export default function ChapterPageClient({
         </div>
         {onContinueHref ? (
           <Link
-            href={onContinueHref}
+            href={localize(onContinueHref)}
             className="mt-4 inline-flex min-h-11 items-center bg-[var(--brass)] px-4 py-2.5 text-sm font-medium text-[var(--on-brass)] transition hover:bg-[var(--brass-hover)]"
           >
             {t("continueReading")}
@@ -229,7 +230,7 @@ export default function ChapterPageClient({
                     </p>
                     {first ? (
                       <Link
-                        href={`/sloka/${first.id}#reflection`}
+                        href={localize(`/sloka/${first.id}#reflection`)}
                         className="mt-3 inline-flex text-sm text-[var(--brass-soft)] transition hover:text-[var(--brass)]"
                       >
                         {t("readUnitReflection")} →

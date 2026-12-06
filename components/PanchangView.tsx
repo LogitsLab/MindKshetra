@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { cityQuery, usePanchangCity } from "@/lib/panchang-city";
 import ImmersiveHero from "@/components/ImmersiveHero";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage, useLocalizedHref } from "@/components/LanguageProvider";
 import EmptyState from "@/components/EmptyState";
 import SpeakButton from "@/components/SpeakButton";
 import { SkeletonPanel } from "@/components/Skeleton";
@@ -27,6 +27,14 @@ export type DailyPanchang = {
   isEkadashi: boolean;
   isPurnima: boolean;
   isAmavasya: boolean;
+  // Optional: a payload cached before the server sent them has none.
+  moonrise?: string | null;
+  moonset?: string | null;
+  yogaEndsAt?: string | null;
+  karanaEndsAt?: string | null;
+  masa?: { nameEn: string; nameHi: string; adhika: boolean };
+  samvat?: { vikram: number; shaka: number };
+  ekadashi?: { id: string; nameEn: string; nameHi: string } | null;
   festivals?: Array<{
     id: string;
     labelEn: string;
@@ -75,6 +83,7 @@ export default function PanchangView({
   initialVotd = null,
 }: Props) {
   const { t, lang } = useLanguage();
+  const localize = useLocalizedHref();
   const [panchang, setPanchang] = useState<DailyPanchang | null>(
     initialPanchang
   );
@@ -166,8 +175,19 @@ export default function PanchangView({
     );
   }
 
-  const special = panchang.isEkadashi
-    ? t("panchangEkadashiToday").replace("{tithi}", panchang.tithi)
+  // The Ekadashi kept today by the engine's rule, as /ekadashi and the
+  // calendar list it: a tithi at two sunrises on the first day, one that meets
+  // no sunrise on the day it runs. A payload without the field (cached before
+  // it existed) falls back to the sunrise tithi.
+  const keepsEkadashi =
+    panchang.ekadashi !== undefined ? panchang.ekadashi !== null : panchang.isEkadashi;
+  const ekadashiName = panchang.ekadashi
+    ? lang === "hi"
+      ? panchang.ekadashi.nameHi
+      : panchang.ekadashi.nameEn
+    : panchang.tithi;
+  const special = keepsEkadashi
+    ? t("panchangEkadashiToday").replace("{tithi}", ekadashiName)
     : panchang.isPurnima
       ? t("panchangPurnimaToday")
       : panchang.isAmavasya
@@ -191,10 +211,43 @@ export default function PanchangView({
         value: `${panchang.nakshatra} · ${t("panchangPada")} ${panchang.pada}`,
         until: clockOf(panchang.nakshatraEndsAt),
       },
-      { label: t("astroYoga"), value: panchang.yoga },
-      { label: t("astroKarana"), value: panchang.karana },
+      {
+        label: t("astroYoga"),
+        value: panchang.yoga,
+        until: clockOf(panchang.yogaEndsAt ?? null),
+      },
+      {
+        label: t("astroKarana"),
+        value: panchang.karana,
+        until: clockOf(panchang.karanaEndsAt ?? null),
+      },
       { label: t("panchangVaar"), value: panchang.vaar },
     ];
+
+  const monthLine = panchang.masa
+    ? [
+        lang === "hi" ? panchang.masa.nameHi : panchang.masa.nameEn,
+        panchang.samvat
+          ? t("panchangSamvat").replace("{n}", String(panchang.samvat.vikram))
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : null;
+
+  // Moon times only when the server sent them (a cached older payload has
+  // no key at all; null means the Moon does not rise or set today).
+  const moonLine =
+    "moonrise" in panchang
+      ? [
+          panchang.moonrise
+            ? `${t("panchangMoonrise")} ${clockOf(panchang.moonrise)}`
+            : t("panchangNoMoonrise"),
+          panchang.moonset
+            ? `${t("panchangMoonset")} ${clockOf(panchang.moonset)}`
+            : t("panchangNoMoonset"),
+        ].join(" · ")
+      : null;
 
   return (
     <div className="life-hub pb-10">
@@ -211,14 +264,33 @@ export default function PanchangView({
               <span className="text-white/50"> · </span>
               {panchang.nakshatra}
             </p>
+            {monthLine ? (
+              <p className="mt-1 text-sm text-white/70">{monthLine}</p>
+            ) : null}
             {special ? (
-              <p className="mt-2 text-sm text-[var(--brass-soft)]">{special}</p>
+              <p className="mt-2 text-sm text-[var(--brass-soft)]">
+                {special}
+                {keepsEkadashi ? (
+                  <>
+                    {" "}
+                    <Link
+                      href={localize("/ekadashi")}
+                      className="underline underline-offset-4 hover:text-white"
+                    >
+                      {lang === "hi" ? "एकादशी की सभी तिथियाँ" : "All Ekadashi dates"} →
+                    </Link>
+                  </>
+                ) : null}
+              </p>
             ) : null}
             <p className="mt-3 text-sm text-white/60">
               {t("panchangSunrise")} {clockOf(panchang.sunrise) ?? "—"}
               {" · "}
               {t("panchangSunset")} {clockOf(panchang.sunset) ?? "—"}
             </p>
+            {moonLine ? (
+              <p className="mt-1 text-sm text-white/60">{moonLine}</p>
+            ) : null}
           </div>
         }
         actions={
@@ -248,6 +320,17 @@ export default function PanchangView({
               <p className="mt-3 max-w-2xl text-[15px] font-light leading-relaxed text-[var(--text-muted)]">
                 {festivalStory}
               </p>
+            ) : null}
+            {festival.id === "gita-jayanti" ? (
+              <Link
+                href={localize("/gita-jayanti")}
+                className="mt-4 inline-block text-sm text-[var(--brass-soft)] underline-offset-4 hover:underline"
+              >
+                {lang === "hi"
+                  ? "18 दिन की गीता पाठ योजना"
+                  : "The 18-day Gita reading plan"}{" "}
+                →
+              </Link>
             ) : null}
           </div>
         ) : null}
@@ -285,7 +368,7 @@ export default function PanchangView({
               recitationOnly
             />
             <Link
-              href={`/sloka/${votd.id}`}
+              href={localize(`/sloka/${votd.id}`)}
               className="text-sm text-[var(--brass-soft)] hover:underline"
             >
               {t("homeFeaturedDetail")} →
@@ -310,7 +393,7 @@ export default function PanchangView({
               </p>
               {limb.until ? (
                 <p className="mt-3 text-xs text-[var(--text-muted)]">
-                  {t("panchangUntil")} {limb.until}
+                  {t("panchangUntilTime").replace("{time}", limb.until)}
                 </p>
               ) : (
                 <p className="mt-3 text-xs text-[var(--text-muted)]">&nbsp;</p>
@@ -322,6 +405,7 @@ export default function PanchangView({
 
       <p className="mt-10 max-w-2xl text-sm font-light text-[var(--text-muted)]">
         {t("panchangConvention")}
+        {panchang.masa ? ` ${t("panchangMonthConvention")}` : ""}
       </p>
       <p className="mt-6 text-sm text-[var(--text-muted)]">
         <Link

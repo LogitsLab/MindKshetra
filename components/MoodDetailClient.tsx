@@ -3,7 +3,7 @@
 import Link from "next/link";
 import EmptyState from "@/components/EmptyState";
 import SlokaCard from "@/components/SlokaCard";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage, useLocalizedHref } from "@/components/LanguageProvider";
 import { moodLabel } from "@/lib/mood-utils";
 import { getMoodVisual } from "@/lib/moodVisuals";
 import type { Mood, Sloka } from "@/lib/types";
@@ -11,8 +11,10 @@ import type { Mood, Sloka } from "@/lib/types";
 type Props = {
   mood: Mood;
   slokas: Sloka[];
-  /** Search-facing H1 ("Bhagavad Gita verses for anxiety"), English UI only. */
+  /** Search-facing H1 ("Bhagavad Gita verses for anxiety") for the English UI. */
   heading?: string;
+  /** The same in Hindi ("चिंता के लिए भगवद्गीता के श्लोक"), for the Hindi UI. */
+  headingHi?: string;
   /** Matching seven-day path, e.g. "anxiety-7". */
   pathId?: string;
   /** Show the helplines link (moods where someone may be struggling). */
@@ -23,10 +25,13 @@ export default function MoodDetailClient({
   mood,
   slokas,
   heading,
+  headingHi,
   pathId,
   showCare = false,
 }: Props) {
   const { lang, t } = useLanguage();
+  const localize = useLocalizedHref();
+  const searchHeading = lang === "hi" ? headingHi : heading;
   const label = moodLabel(mood, lang);
   const visual = getMoodVisual(mood);
   const prompt =
@@ -37,7 +42,7 @@ export default function MoodDetailClient({
   return (
     <div className="animate-fade">
       <Link
-        href="/mood"
+        href={localize("/mood")}
         className="text-sm text-[var(--text-muted)] transition hover:text-[var(--brass-soft)]"
       >
         {t("allMoods")}
@@ -63,11 +68,11 @@ export default function MoodDetailClient({
           </div>
           {/* The label stays as the eyebrow; the H1 says what the page is, in
               the words people search with. */}
-          {heading && lang !== "hi" ? (
+          {searchHeading ? (
             <p className="eyebrow text-[var(--brass-soft)]">{label}</p>
           ) : null}
           <h1 className="font-display text-4xl font-semibold text-[var(--text)] sm:text-5xl">
-            {heading && lang !== "hi" ? heading : label}
+            {searchHeading ?? label}
           </h1>
           <p className="mt-2 text-[var(--text-muted)]">
             {slokas.length > 0

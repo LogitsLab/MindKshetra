@@ -1,0 +1,138 @@
+{
+  "_comment": "What the engine does not say about each Ekadashi: other common names, a short note and one paired Gita verse. NEEDS CULTURAL REVIEW: a reviewer should confirm every alternate name, note and verse pairing before this is treated as authoritative. Names and dates are never stored here: lib/astrology/masa.ts names every Ekadashi (ekadashiFor) and lib/ekadashi.ts takes the dates from the panchang engine. A wrong note is worse than none, so an entry's note should be removed rather than guessed.",
+  "_fields": "Keys are the engine's Ekadashi ids (ekadashiFor in lib/astrology/masa.ts), the 24 of the year plus padmini and parama for an adhika month; test/ekadashi.test.ts checks there is exactly one entry per engine id. alsoKnownAsEn/Hi: other common names, only where widely used. noteEn/noteHi: one original, neutral line, only where the fact is well established; omitted otherwise. verseRef: one Gita verse (chapter.verse in data/slokas.json) that suits a quiet day of reading; page links resolve it to /sloka/<id>.",
+  "ekadashis": {
+    "kamada": {
+      "noteEn": "The name means ‘one who fulfils wishes’.",
+      "noteHi": "इसके नाम का अर्थ है ‘कामनाएँ पूरी करने वाली’।",
+      "verseRef": "2.70"
+    },
+    "varuthini": {
+      "verseRef": "9.22"
+    },
+    "mohini": {
+      "noteEn": "Named after Mohini, the form Vishnu takes at the churning of the ocean.",
+      "noteHi": "समुद्र मंथन के समय विष्णु के मोहिनी रूप के नाम पर।",
+      "verseRef": "7.14"
+    },
+    "apara": {
+      "alsoKnownAsEn": ["Achala Ekadashi"],
+      "alsoKnownAsHi": ["अचला एकादशी"],
+      "verseRef": "12.13"
+    },
+    "nirjala": {
+      "alsoKnownAsEn": ["Bhimseni Ekadashi"],
+      "alsoKnownAsHi": ["भीमसेनी एकादशी"],
+      "noteEn": "The name means ‘without water’. Its other name, Bhimseni, recalls Bhima of the Mahabharata.",
+      "noteHi": "नाम का अर्थ है ‘बिना जल के’। इसका दूसरा नाम, भीमसेनी, महाभारत के भीम की याद दिलाता है।",
+      "verseRef": "2.59"
+    },
+    "yogini": {
+      "verseRef": "6.47"
+    },
+    "devshayani": {
+      "alsoKnownAsEn": ["Ashadhi Ekadashi", "Harishayani Ekadashi"],
+      "alsoKnownAsHi": ["आषाढ़ी एकादशी", "हरिशयनी एकादशी"],
+      "noteEn": "Tradition marks it as the start of Vishnu's four-month rest, Chaturmas. In Maharashtra it is Ashadhi Ekadashi, the day of the Pandharpur pilgrimage.",
+      "noteHi": "परंपरा में इस दिन से विष्णु का चार महीने का शयन, चातुर्मास, आरंभ होता है। महाराष्ट्र में यह आषाढ़ी एकादशी है, पंढरपुर यात्रा का दिन।",
+      "verseRef": "6.35"
+    },
+    "kamika": {
+      "verseRef": "2.71"
+    },
+    "shravana-putrada": {
+      "alsoKnownAsEn": ["Pavitra Ekadashi"],
+      "alsoKnownAsHi": ["पवित्रा एकादशी"],
+      "noteEn": "One of the two Putrada Ekadashis of the year; the other falls in Pausha.",
+      "noteHi": "वर्ष की दो पुत्रदा एकादशियों में से एक; दूसरी पौष में आती है।",
+      "verseRef": "14.4"
+    },
+    "aja": {
+      "verseRef": "2.20"
+    },
+    "parivartini": {
+      "alsoKnownAsEn": ["Parsva Ekadashi"],
+      "alsoKnownAsHi": ["पार्श्व एकादशी"],
+      "noteEn": "Tradition holds that Vishnu turns over in his rest on this day, hence Parivartini, ‘the turning’.",
+      "noteHi": "परंपरा के अनुसार इस दिन विष्णु शयन में करवट बदलते हैं, इसीलिए इसका नाम परिवर्तिनी है।",
+      "verseRef": "6.26"
+    },
+    "indira": {
+      "noteEn": "It falls in Pitru Paksha, the fortnight of remembering one's ancestors.",
+      "noteHi": "यह पितृ पक्ष में आती है, पूर्वजों को स्मरण करने के पखवाड़े में।",
+      "verseRef": "2.22"
+    },
+    "papankusha": {
+      "noteEn": "It follows Vijayadashami (Dussehra), the tenth day of the same fortnight.",
+      "noteHi": "यह उसी पक्ष की दशमी, विजयादशमी (दशहरा), के बाद आती है।",
+      "verseRef": "4.36"
+    },
+    "rama": {
+      "noteEn": "It falls in the fortnight that ends with Diwali.",
+      "noteHi": "यह उस पखवाड़े में आती है जिसका समापन दीपावली पर होता है।",
+      "verseRef": "12.8"
+    },
+    "devutthana": {
+      "alsoKnownAsEn": ["Dev Uthani Ekadashi", "Prabodhini Ekadashi"],
+      "alsoKnownAsHi": ["देवोत्थान एकादशी", "प्रबोधिनी एकादशी"],
+      "noteEn": "Tradition holds that Vishnu wakes on this day, ending Chaturmas; in many homes Tulsi Vivah follows.",
+      "noteHi": "परंपरा के अनुसार इस दिन विष्णु जागते हैं और चातुर्मास पूरा होता है; कई घरों में इसके बाद तुलसी विवाह होता है।",
+      "verseRef": "2.69"
+    },
+    "utpanna": {
+      "noteEn": "Tradition tells of Ekadashi, as a goddess, arising from Vishnu on this day, hence Utpanna, ‘the one who arose’.",
+      "noteHi": "परंपरा कहती है कि इसी दिन एकादशी देवी विष्णु से प्रकट हुईं, इसीलिए इसका नाम उत्पन्ना है।",
+      "verseRef": "6.5"
+    },
+    "mokshada": {
+      "noteEn": "The same tithi is Gita Jayanti, the anniversary of the Bhagavad Gita.",
+      "noteHi": "यही तिथि गीता जयंती भी है, भगवद्गीता के प्राकट्य का दिन।",
+      "verseRef": "18.66"
+    },
+    "saphala": {
+      "noteEn": "Saphala means ‘fruitful’.",
+      "noteHi": "सफला का अर्थ है ‘फल देने वाली’।",
+      "verseRef": "2.47"
+    },
+    "pausha-putrada": {
+      "noteEn": "One of the two Putrada Ekadashis of the year; the other falls in Shravana.",
+      "noteHi": "वर्ष की दो पुत्रदा एकादशियों में से एक; दूसरी श्रावण में आती है।",
+      "verseRef": "7.10"
+    },
+    "shattila": {
+      "noteEn": "Named for six traditional uses of sesame (til) on this day.",
+      "noteHi": "इस दिन तिल के छह पारंपरिक उपयोगों के कारण इसे षटतिला कहते हैं।",
+      "verseRef": "17.20"
+    },
+    "jaya": {
+      "verseRef": "6.7"
+    },
+    "vijaya": {
+      "verseRef": "6.6"
+    },
+    "amalaki": {
+      "alsoKnownAsEn": ["Rangbhari Ekadashi"],
+      "alsoKnownAsHi": ["रंगभरी एकादशी"],
+      "noteEn": "Named after the amla (amalaki) tree. In Varanasi it is also Rangbhari Ekadashi, which opens the Holi festivities there.",
+      "noteHi": "आँवले (आमलकी) के वृक्ष के नाम पर। वाराणसी में यह रंगभरी एकादशी भी है, जिससे वहाँ होली के उत्सव शुरू होते हैं।",
+      "verseRef": "9.26"
+    },
+    "papmochani": {
+      "noteEn": "The name means ‘one who frees from wrongdoing’.",
+      "noteHi": "नाम का अर्थ है ‘पापों से मुक्त करने वाली’।",
+      "verseRef": "9.30"
+    },
+    "padmini": {
+      "alsoKnownAsEn": ["Kamala Ekadashi"],
+      "alsoKnownAsHi": ["कमला एकादशी"],
+      "noteEn": "It comes only in an adhika (extra) lunar month, about once in three years.",
+      "noteHi": "यह केवल अधिक मास में आती है, लगभग तीन वर्ष में एक बार।",
+      "verseRef": "5.10"
+    },
+    "parama": {
+      "noteEn": "It comes only in an adhika (extra) lunar month, about once in three years.",
+      "noteHi": "यह केवल अधिक मास में आती है, लगभग तीन वर्ष में एक बार।",
+      "verseRef": "15.6"
+    }
+  }
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage, useLocalizedHref } from "@/components/LanguageProvider";
 import { getChapterMeta } from "@/lib/chapters";
 import type { Sloka } from "@/lib/types";
 import { formatVerseRef } from "@/lib/sloka-utils";
@@ -21,6 +21,7 @@ export default function SlokaCard({
   completed = false,
 }: Props) {
   const { lang, t } = useLanguage();
+  const localize = useLocalizedHref();
   const translation =
     lang === "hi" ? sloka.hindi_translation : sloka.english_translation;
   const meaningRaw =
@@ -32,7 +33,7 @@ export default function SlokaCard({
 
   return (
     <Link
-      href={`/sloka/${sloka.id}`}
+      href={localize(`/sloka/${sloka.id}`)}
       className={`surface group block p-5 transition hover:translate-x-0.5 ${
         completed ? "border-[var(--brass)]/35" : ""
       }`}
