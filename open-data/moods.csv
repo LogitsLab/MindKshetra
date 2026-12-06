@@ -1,0 +1,19 @@
+id,name_en,name_hi,tags,url,url_hi
+anxious,Anxious,चिंतित,anxiety_fear;overwhelm_burnout;control_of_mind,https://mindkshetra.in/mood/anxious,https://mindkshetra.in/hi/mood/anxious
+sad,Sad,उदास,grief_loss;loneliness;gratitude_contentment,https://mindkshetra.in/mood/sad,https://mindkshetra.in/hi/mood/sad
+angry,Angry,क्रोधित,anger;control_of_mind;relationships_conflict,https://mindkshetra.in/mood/angry,https://mindkshetra.in/hi/mood/angry
+confused,Confused,उलझन में,confusion_decision;purpose_meaning;duty_responsibility,https://mindkshetra.in/mood/confused,https://mindkshetra.in/hi/mood/confused
+grieving,Grieving,शोक में,grief_loss;impermanence_mortality;equanimity,https://mindkshetra.in/mood/grieving,https://mindkshetra.in/hi/mood/grieving
+lonely,Lonely,अकेला,loneliness;devotion_surrender;purpose_meaning,https://mindkshetra.in/mood/lonely,https://mindkshetra.in/hi/mood/lonely
+overwhelmed,Overwhelmed,अभिभूत,overwhelm_burnout;action_without_attachment;equanimity,https://mindkshetra.in/mood/overwhelmed,https://mindkshetra.in/hi/mood/overwhelmed
+guilty,Guilty,दोषी,guilt;duty_responsibility;action_without_attachment,https://mindkshetra.in/mood/guilty,https://mindkshetra.in/hi/mood/guilty
+jealous,Jealous,ईर्ष्यालु,jealousy_comparison;ego_pride;detachment,https://mindkshetra.in/mood/jealous,https://mindkshetra.in/hi/mood/jealous
+unmotivated,Unmotivated,निष्क्रिय,unmotivated;courage;duty_responsibility;low_self_worth,https://mindkshetra.in/mood/unmotivated,https://mindkshetra.in/hi/mood/unmotivated
+fearful,Fearful,भयभीत,anxiety_fear;courage;hope,https://mindkshetra.in/mood/fearful,https://mindkshetra.in/hi/mood/fearful
+hopeful,Hopeful,आशावान,hope;gratitude_contentment;purpose_meaning,https://mindkshetra.in/mood/hopeful,https://mindkshetra.in/hi/mood/hopeful
+grateful,Grateful,कृतज्ञ,gratitude_contentment;devotion_surrender;equanimity,https://mindkshetra.in/mood/grateful,https://mindkshetra.in/hi/mood/grateful
+big-decision,Facing a big decision,बड़े निर्णय पर,confusion_decision;duty_responsibility;courage,https://mindkshetra.in/mood/big-decision,https://mindkshetra.in/hi/mood/big-decision
+conflict,Going through conflict,संघर्ष में,relationships_conflict;anger;equanimity,https://mindkshetra.in/mood/conflict,https://mindkshetra.in/hi/mood/conflict
+failure,Feeling like a failure,असफलता का भाव,low_self_worth;courage;action_without_attachment,https://mindkshetra.in/mood/failure,https://mindkshetra.in/hi/mood/failure
+purpose,Searching for purpose,उद्देश्य खोजते,purpose_meaning;duty_responsibility;devotion_surrender;courage,https://mindkshetra.in/mood/purpose,https://mindkshetra.in/hi/mood/purpose
+happy,Happy,प्रसन्न,gratitude_contentment;equanimity;detachment,https://mindkshetra.in/mood/happy,https://mindkshetra.in/hi/mood/happy
