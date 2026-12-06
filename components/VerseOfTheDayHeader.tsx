@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import LocalizedPageHeader from "@/components/LocalizedPageHeader";
 import { useLanguage } from "@/components/LanguageProvider";
 
@@ -17,13 +18,34 @@ export default function VerseOfTheDayHeader({
   verseRef,
   preview,
   nakshatra = null,
+  reelUrl = null,
 }: {
   verseRef: string;
   /** First lines of the Sanskrit, already split. */
   preview: string[];
   nakshatra?: string | null;
+  /** Where today's short video is published; it exists from the morning. */
+  reelUrl?: string | null;
 }) {
   const { lang, t } = useLanguage();
+  const [reelReady, setReelReady] = useState(false);
+
+  // The morning render publishes the video; before that the URL 404s, so the
+  // link appears only once it answers.
+  useEffect(() => {
+    if (!reelUrl) return;
+    let alive = true;
+    fetch(reelUrl, { method: "HEAD" })
+      .then((res) => {
+        if (alive && res.ok) setReelReady(true);
+      })
+      .catch(() => {
+        /* no link */
+      });
+    return () => {
+      alive = false;
+    };
+  }, [reelUrl]);
 
   return (
     <LocalizedPageHeader
@@ -39,12 +61,24 @@ export default function VerseOfTheDayHeader({
           {t("votdNakshatraNote").replace("{nakshatra}", nakshatra)}
         </p>
       ) : null}
-      <Link
-        href="/madhav"
-        className="mt-4 inline-block text-sm text-[var(--brass-soft)] hover:underline"
-      >
-        {t("askMadhavVerse")} →
-      </Link>
+      <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+        <Link
+          href="/madhav"
+          className="inline-block text-sm text-[var(--brass-soft)] hover:underline"
+        >
+          {t("askMadhavVerse")} →
+        </Link>
+        {reelReady && reelUrl ? (
+          <a
+            href={reelUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-block text-sm text-[var(--brass-soft)] hover:underline"
+          >
+            {t("votdWatchReel")} →
+          </a>
+        ) : null}
+      </div>
     </LocalizedPageHeader>
   );
 }

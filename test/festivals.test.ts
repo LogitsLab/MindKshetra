@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   computeMonthPanchang,
+  festivalsForDailyPanchang,
   loadFestivalRules,
   matchFestivalRules,
   resolveAmantaMonth,
@@ -37,6 +38,74 @@ describe("named festival rules", () => {
     expect(gita).toBeTruthy();
     expect(gita!.label).toBe("Gita Jayanti");
   }, 60_000);
+});
+
+describe("named lunar days", () => {
+  it("names Ekadashis, Purnima and Amavasya in English and Hindi", () => {
+    const cal = computeMonthPanchang("2025-12", DELHI.lat, DELHI.lng, DELHI.tz);
+    const ek = cal.observances.filter((o) => o.kind === "ekadashi");
+    expect(ek.map((o) => o.ekadashiId)).toEqual([
+      "mokshada",
+      "saphala",
+      "pausha-putrada",
+    ]);
+    expect(ek[0].label).toBe("Mokshada Ekadashi");
+    expect(ek[0].labelHi).toBe("मोक्षदा एकादशी");
+    const purnima = cal.observances.find((o) => o.kind === "purnima")!;
+    expect(purnima.label).toBe("Margashirsha Purnima");
+    expect(purnima.labelHi).toBe("मार्गशीर्ष पूर्णिमा");
+    // Every observance carries a Hindi label.
+    expect(cal.observances.every((o) => o.labelHi.length > 0)).toBe(true);
+    expect(cal.lunarMonths.map((m) => m.nameEn)).toEqual([
+      "Margashirsha",
+      "Pausha",
+    ]);
+  }, 30_000);
+
+  it("keeps two Ekadashis a fortnight apart across a year, none lost", () => {
+    // Kshaya Ekadashis (2026-07-10, 2026-11-20) used to vanish; repeated ones
+    // (2026-05-26/27) used to be listed twice.
+    const dates: string[] = [];
+    for (let m = 1; m <= 12; m++) {
+      const cal = computeMonthPanchang(
+        `2026-${String(m).padStart(2, "0")}`,
+        DELHI.lat,
+        DELHI.lng,
+        DELHI.tz
+      );
+      for (const o of cal.observances) {
+        if (o.kind === "ekadashi") dates.push(o.date);
+      }
+    }
+    // A civil year holds 24 or 25; 2026's include the adhika Padmini and Parama.
+    expect(dates).toHaveLength(24);
+    for (let i = 1; i < dates.length; i++) {
+      const gap = (Date.parse(dates[i]) - Date.parse(dates[i - 1])) / 86_400_000;
+      expect(gap).toBeGreaterThanOrEqual(12);
+      expect(gap).toBeLessThanOrEqual(17);
+    }
+    expect(dates).toContain("2026-07-10");
+    expect(dates).toContain("2026-11-20");
+    expect(dates.filter((d) => d.startsWith("2026-05-2"))).toEqual(["2026-05-26"]);
+  }, 60_000);
+
+  it("keeps festivals out of the adhika month", () => {
+    const may = computeMonthPanchang("2026-05", DELHI.lat, DELHI.lng, DELHI.tz);
+    const june = computeMonthPanchang("2026-06", DELHI.lat, DELHI.lng, DELHI.tz);
+    expect(may.lunarMonths.some((m) => m.adhika)).toBe(true);
+    const adhikaDays = [...may.observances, ...june.observances].filter(
+      (o) => o.date >= "2026-05-17" && o.date <= "2026-06-15"
+    );
+    expect(adhikaDays.some((o) => o.kind === "festival")).toBe(false);
+    expect(
+      adhikaDays.filter((o) => o.kind === "ekadashi").map((o) => o.ekadashiId)
+    ).toEqual(["padmini", "parama"]);
+  }, 30_000);
+
+  it("finds the day's festivals from the same rule as the month", () => {
+    const p = computeDailyPanchang("2026-12-20", DELHI.lat, DELHI.lng, DELHI.tz);
+    expect(festivalsForDailyPanchang(p).map((f) => f.id)).toEqual(["gita-jayanti"]);
+  });
 });
 
 describe("computeMonthPanchang", () => {

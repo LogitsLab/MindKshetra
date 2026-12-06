@@ -71,10 +71,11 @@ describe("next Gita Jayanti (festival engine, New Delhi)", () => {
   }, 60_000);
 
   // 16 Nov 2028: the sun enters Vrischika after sunrise but before the new
-  // moon, so the engine (which names the amanta month from the sunrise sun on
-  // the amavasya day) labels the Margashirsha lunation Kartika and finds no
-  // Gita Jayanti in 2028. By the new-moon instant it is 2028-11-27.
-  it.todo("finds Gita Jayanti 2028 on 2028-11-27 once months are named at the new moon");
+  // moon. Months are named from the sun at the new moon (lib/astrology/masa.ts),
+  // so that lunation is Margashirsha and Gita Jayanti falls on 2028-11-27.
+  it("finds Gita Jayanti 2028 on 2028-11-27 (sun changes sign on the amavasya day)", () => {
+    expect(computeNextGitaJayanti(new Date("2028-10-01T00:00:00Z")).date).toBe("2028-11-27");
+  }, 60_000);
 
   it("restates the festival rule the page copy describes", () => {
     const rule = loadFestivalRules().find((r) => r.id === "gita-jayanti");
@@ -114,7 +115,10 @@ describe("fallback when the engine fails", () => {
     expect(mod.nextGitaJayanti(new Date("2027-12-01T00:00:00Z"))?.date).toBe(
       "2027-12-09"
     );
-    expect(mod.nextGitaJayanti(new Date("2028-03-01T00:00:00Z"))).toBeNull();
+    expect(mod.nextGitaJayanti(new Date("2028-03-01T00:00:00Z"))?.date).toBe(
+      "2028-11-27"
+    );
+    expect(mod.nextGitaJayanti(new Date("2029-03-01T00:00:00Z"))).toBeNull();
     expect(errors).toHaveBeenCalled();
   });
 });

@@ -414,7 +414,7 @@ export async function festivalMarksForNow(now: Date): Promise<FestivalMark[]> {
   const ianaTz = resolveIanaTz(DELHI_LAT, DELHI_LNG);
   const date = localDayInTz(ianaTz, now);
   const panchang = computeDailyPanchang(date, DELHI_LAT, DELHI_LNG, ianaTz);
-  const festivals = festivalsForDailyPanchang(panchang, DELHI_LAT, DELHI_LNG);
+  const festivals = festivalsForDailyPanchang(panchang);
   const marks: FestivalMark[] = [];
   for (const f of festivals) {
     marks.push({
@@ -428,8 +428,8 @@ export async function festivalMarksForNow(now: Date): Promise<FestivalMark[]> {
   if (panchang.isEkadashi) {
     marks.push({
       id: "ekadashi",
-      labelEn: panchang.tithi || "Ekadashi",
-      labelHi: panchang.tithi || "एकादशी",
+      labelEn: panchang.ekadashi?.nameEn ?? "Ekadashi",
+      labelHi: panchang.ekadashi?.nameHi ?? "एकादशी",
       isEkadashi: true,
       deepLink: "/panchang",
     });
