@@ -50,8 +50,7 @@ export async function GET(request: NextRequest) {
           .slice(0, 7);
 
   // v2: observances may include kind "festival" from data/festivals.json.
-  // v3: lunar months named at the new moon, no festivals in an adhika month
-  // (a v2 month could hold a wrong or missing festival for its 7-day TTL).
+  // v3: named Ekadashis, Hindi labels, lunar months, kshaya/vriddhi tithis.
   const cacheKey = `panchang:cal:v3:${month}:${lat.toFixed(1)}:${lng.toFixed(1)}`;
 
   try {

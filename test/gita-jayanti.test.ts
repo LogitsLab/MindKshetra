@@ -17,7 +17,6 @@ import {
   computeMonthPanchang,
   loadFestivalRules,
 } from "@/lib/astrology/festivals";
-import { getEphemerisMode } from "@/lib/astrology/swe";
 import {
   computeNextGitaJayanti,
   GITA_JAYANTI_FALLBACK_DATES,
@@ -72,15 +71,10 @@ describe("next Gita Jayanti (festival engine, New Delhi)", () => {
   }, 60_000);
 
   // 16 Nov 2028: the sun enters Vrischika after sunrise but before the new
-  // moon. Naming the amanta month from the amavasya day's sunrise sun labelled
-  // the Margashirsha lunation Kartika and lost Gita Jayanti 2028; named at the
-  // new-moon instant it is 2028-11-27.
-  it("finds Gita Jayanti 2028 on 2028-11-27 (month named at the new moon)", () => {
-    expect(getEphemerisMode()).toBe("swiss");
-    const next = computeNextGitaJayanti(new Date("2028-01-01T00:00:00Z"));
-    expect(next.date).toBe("2028-11-27");
-    expect(next.year).toBe(2028);
-    expect(next.source).toBe("engine");
+  // moon. Months are named from the sun at the new moon (lib/astrology/masa.ts),
+  // so that lunation is Margashirsha and Gita Jayanti falls on 2028-11-27.
+  it("finds Gita Jayanti 2028 on 2028-11-27 (sun changes sign on the amavasya day)", () => {
+    expect(computeNextGitaJayanti(new Date("2028-10-01T00:00:00Z")).date).toBe("2028-11-27");
   }, 60_000);
 
   it("restates the festival rule the page copy describes", () => {

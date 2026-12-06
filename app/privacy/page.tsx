@@ -84,6 +84,14 @@ export default function PrivacyPage() {
             member/chart.
           </li>
           <li>
+            <span className="text-[var(--text)]">Panchang city (optional).</span>{" "}
+            If you use your current location, your browser or phone gives an
+            approximate position once. It is rounded to about 11 km, kept only on
+            your device, and sent with panchang requests like any city you pick;
+            the app may ask the phone&apos;s own geocoder for the city&apos;s name.
+            Location is never tracked in the background.
+          </li>
+          <li>
             <span className="text-[var(--text)]">Email preferences.</span> Whether
             you receive Verse of the Day emails (on by default until you turn
             them off).

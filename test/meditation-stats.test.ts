@@ -52,6 +52,8 @@ describe("ad hoc meditation ids", () => {
   it("resolves silent presets and sleep beds", () => {
     expect(adHocMeditationSession("silent-10")?.duration_minutes).toBe(10);
     expect(adHocMeditationSession("silent-7")).toBeNull();
+    expect(adHocMeditationSession("silent-60")?.duration_minutes).toBe(60);
+    expect(adHocMeditationSession("silent-90")).toBeNull();
     expect(adHocMeditationSession("sleep-bed-holizna-rain-15")?.audio_url).toContain(
       "holizna-rain-sleep.m4a"
     );
