@@ -29,9 +29,15 @@ import type { AppLang } from "@/lib/i18n/dictionary";
  * server instance, so metadata and page share one computation.
  */
 
-/** This year and the next, as of the build. */
+/**
+ * This year, the next and the one after, as of the build. Pages link only
+ * this year and the next, but on 1 January the "next" year moves on while
+ * the prerendered set (dynamicParams = false) does not; building one more
+ * year keeps that link from 404ing until the next deploy.
+ */
 export function ekadashiStaticParams(now: Date = new Date()): { year: string }[] {
-  return ekadashiPageYears(now).map((year) => ({ year: String(year) }));
+  const [year] = ekadashiPageYears(now);
+  return [year, year + 1, year + 2].map((y) => ({ year: String(y) }));
 }
 
 /** "2027" → 2027; anything else → null (the page 404s). */

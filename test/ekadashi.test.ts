@@ -325,6 +325,15 @@ describe("upcoming Ekadashis and year pages", () => {
     expect(ekadashiToday(new Date("2026-12-31T20:00:00Z"))).toBe("2027-01-01");
     expect(ekadashiPageYears(new Date("2026-12-31T20:00:00Z"))).toEqual([2027, 2028]);
   });
+
+  it("prerenders one year ahead, so the year linked after 1 January exists", async () => {
+    const { ekadashiStaticParams } = await import("@/components/festival/ekadashiRoutes");
+    const built = ekadashiStaticParams(new Date("2026-12-06T06:30:00Z")).map((p) => p.year);
+    expect(built).toEqual(["2026", "2027", "2028"]);
+    // Pages served after New Year, before the next deploy, link these years.
+    const linked = ekadashiPageYears(new Date("2026-12-31T20:00:00Z")).map(String);
+    for (const year of linked) expect(built).toContain(year);
+  });
 });
 
 describe("when the engine fails", () => {
