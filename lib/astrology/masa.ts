@@ -160,11 +160,11 @@ const KRISHNA_EKADASHI: Record<LunarMonthId, [string, string, string]> = {
   ashadha: ["yogini", "Yogini", "योगिनी"],
   shravana: ["kamika", "Kamika", "कामिका"],
   bhadrapada: ["aja", "Aja", "अजा"],
-  ashvina: ["indira", "Indira", "इन्दिरा"],
+  ashvina: ["indira", "Indira", "इंदिरा"],
   kartika: ["rama", "Rama", "रमा"],
   margashirsha: ["utpanna", "Utpanna", "उत्पन्ना"],
   pausha: ["saphala", "Saphala", "सफला"],
-  magha: ["shattila", "Shattila", "षट्तिला"],
+  magha: ["shattila", "Shattila", "षटतिला"],
   phalguna: ["vijaya", "Vijaya", "विजया"],
 };
 
