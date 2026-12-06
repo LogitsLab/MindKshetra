@@ -17,6 +17,7 @@
     "qa:passages": "node scripts/assert-passage-coverage.cjs",
     "qa:astrology": "node scripts/qa-astrology-golden.cjs",
     "fetch:ephe": "node scripts/fetch-ephe.cjs",
+    "open-data": "node scripts/build-open-data.mjs",
     "db:migrate": "node scripts/apply-migrations.cjs",
     "db:seed": "node scripts/seed-slokas.cjs && node scripts/seed-stories.cjs",
     "db:embeddings": "node scripts/seed-embeddings.cjs",
