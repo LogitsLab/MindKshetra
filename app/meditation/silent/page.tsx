@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata: Metadata = pageMetadata({
   title: "Silent meditation timer",
   description:
-    "A quiet timer with a start bell, optional interval bells, and an end bell. Presets from 5 to 45 minutes.",
+    "A quiet timer with a start bell, optional interval bells, and an end bell. Presets from 5 to 60 minutes.",
   path: "/meditation/silent",
 });
 

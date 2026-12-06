@@ -16,6 +16,14 @@ import type {
   SignId,
 } from "@/lib/astrology/types";
 
+type Ingress = {
+  planet: PlanetId;
+  sign: SignId;
+  nextSign: SignId;
+  at: string;
+  retrograde: boolean;
+};
+
 type ChartSource =
   | { kind: "member"; id: string; name: string }
   | { kind: "incognito"; sessionId: string; birth?: ChartPayload["birth"] };
@@ -54,11 +62,38 @@ export default function TransitsClient() {
   const [chart, setChart] = useState<ChartPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [ingresses, setIngresses] = useState<Ingress[] | null>(null);
 
   const labelPlanet = (id: string) =>
     PLANET_LABELS[id as PlanetId]?.[L] ?? id;
   const labelSign = (s: string | null | undefined) =>
     s ? SIGN_LABELS[s as SignId]?.[L] ?? s : "—";
+
+  // The sky's next sign changes are the same for everyone, chart or not.
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/astrology/ingresses")
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error())))
+      .then((data: { ingresses?: Ingress[] }) => {
+        if (alive) setIngresses(data.ingresses ?? []);
+      })
+      .catch(() => {
+        /* the section stays hidden */
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const ingressDate = (iso: string) => {
+    const d = new Date(iso);
+    const sameYear = d.getFullYear() === new Date().getFullYear();
+    return new Intl.DateTimeFormat(L === "hi" ? "hi-IN" : "en-IN", {
+      day: "numeric",
+      month: L === "hi" ? "long" : "short",
+      ...(sameYear ? {} : { year: "numeric" }),
+    }).format(d);
+  };
 
   useEffect(() => {
     let alive = true;
@@ -305,6 +340,46 @@ export default function TransitsClient() {
           )}
         </>
       )}
+
+      {ingresses?.length ? (
+        <section className="mt-12 border-t border-[var(--hairline)] pt-8">
+          <h2 className="font-display text-2xl text-[var(--text)]">
+            {L === "hi" ? "आगे के गोचर" : "Coming up"}
+          </h2>
+          <p className="mt-2 text-sm text-[var(--text-muted)]">
+            {L === "hi"
+              ? "हर ग्रह अगली राशि में कब जाता है (चन्द्र को छोड़कर, जो हर ढाई दिन में राशि बदलता है)।"
+              : "When each planet moves into its next sign (all but the Moon, which changes sign every two and a half days)."}
+          </p>
+          <ul className="mt-4">
+            {ingresses.map((g) => (
+              <li
+                key={g.planet}
+                className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--hairline)] py-2 text-sm"
+              >
+                <span className="text-[var(--text)]">
+                  {L === "hi"
+                    ? `${labelPlanet(g.planet)} ${labelSign(g.nextSign)} में`
+                    : `${labelPlanet(g.planet)} into ${labelSign(g.nextSign)}`}
+                  {g.retrograde && g.planet !== "rahu" && g.planet !== "ketu" ? (
+                    <span className="text-[var(--text-muted)]">
+                      {L === "hi" ? " · वक्री" : " · retrograde"}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="tabular-nums text-[var(--text-muted)]">
+                  {ingressDate(g.at)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-[var(--text-muted)]">
+            {L === "hi"
+              ? "राहु और केतु स्पष्ट राहु (ट्रू नोड) से गिने गए हैं, जैसे यहाँ की कुंडलियों में; मध्यम राहु वाले पंचांग कुछ सप्ताह भिन्न हो सकते हैं। केवल जानकारी के लिए।"
+              : "Rahu and Ketu follow the true node, as charts here do; almanacs that use the mean node can differ by a few weeks. Informational only."}
+          </p>
+        </section>
+      ) : null}
     </main>
   );
 }

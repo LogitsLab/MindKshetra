@@ -49,7 +49,7 @@ function todaysPanchang(): DailyPanchang | null {
     const panchang = computeDailyPanchang(date, DEFAULT_LAT, DEFAULT_LNG, ianaTz);
     return {
       ...panchang,
-      festivals: festivalsForDailyPanchang(panchang, DEFAULT_LAT, DEFAULT_LNG),
+      festivals: festivalsForDailyPanchang(panchang),
     };
   } catch (err) {
     console.warn(

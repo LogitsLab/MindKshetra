@@ -50,16 +50,11 @@ export type GitaJayantiDate = {
  * Engine results recorded for the fallback, for New Delhi. Used only when the
  * engine throws (an ephemeris failure); never in place of a working engine.
  * test/gita-jayanti.test.ts checks every entry against the engine.
- *
- * 2028 is deliberately absent: the engine finds no Gita Jayanti that year.
- * Its amanta month is named from the sun at the amavasya day's sunrise, and on
- * 16 Nov 2028 the sun enters Vrischika after sunrise but before the new moon,
- * so the Margashirsha lunation is labelled Kartika. Fix that in
- * lib/astrology/festivals.ts, not by adding a date here.
  */
 export const GITA_JAYANTI_FALLBACK_DATES: readonly string[] = [
   "2026-12-20",
   "2027-12-09",
+  "2028-11-27",
 ];
 
 /** Long enough to reach the next year's Margashirsha from any day. */
@@ -88,26 +83,32 @@ export function computeNextGitaJayanti(
   for (let i = 0; i < SEARCH_HORIZON_DAYS; i++) {
     const date = start.plus({ days: i }).toISODate()!;
     const p = computeDailyPanchang(date, place.lat, place.lng, ianaTz);
-    // Cheap filter first: resolving the lunar month walks back to the last
-    // amavasya, so only days on the rule's tithi pay for it.
-    if (
-      pakshaOf(p.tithiIndex) !== rule.paksha ||
-      tithiNumberOf(p.tithiIndex) !== rule.tithi
-    ) {
-      continue;
-    }
-    const hit = festivalsForDailyPanchang(p, place.lat, place.lng).some(
-      (f) => f.id === GITA_JAYANTI_ID
+    // A day keeps the tithis in `observes`: its sunrise tithi, plus one that
+    // starts and ends before the next sunrise. Filter on those before asking
+    // the festival matcher, which reads the lunar month of each.
+    const onRuleTithi = p.observes.some(
+      (o) =>
+        pakshaOf(o.tithiIndex) === rule.paksha &&
+        tithiNumberOf(o.tithiIndex) === rule.tithi
     );
+    if (!onRuleTithi) continue;
+    const hit = festivalsForDailyPanchang(p).some((f) => f.id === GITA_JAYANTI_ID);
     if (!hit) continue;
 
-    // The tithi began when the day before's sunrise tithi ended, provided
-    // that tithi was the one just before it (a skipped Dashami would make
-    // that end time the end of Navami instead).
+    // Times are shown only when the Ekadashi is this day's sunrise tithi. It
+    // began when the day before's sunrise tithi ended, provided that tithi was
+    // the one just before it (a skipped Dashami would make that end time the
+    // end of Navami instead). A tithi that touches no sunrise gets no times
+    // rather than the neighbouring tithi's.
+    const atSunrise =
+      pakshaOf(p.tithiIndex) === rule.paksha &&
+      tithiNumberOf(p.tithiIndex) === rule.tithi;
     const prevDate = start.plus({ days: i - 1 }).toISODate()!;
     const prev = computeDailyPanchang(prevDate, place.lat, place.lng, ianaTz);
     const tithiStartsAt =
-      (prev.tithiIndex + 1) % 30 === p.tithiIndex ? prev.tithiEndsAt : null;
+      atSunrise && (prev.tithiIndex + 1) % 30 === p.tithiIndex
+        ? prev.tithiEndsAt
+        : null;
 
     return {
       date: p.date,
@@ -115,7 +116,7 @@ export function computeNextGitaJayanti(
       ianaTz,
       source: "engine",
       tithiStartsAt,
-      tithiEndsAt: p.tithiEndsAt,
+      tithiEndsAt: atSunrise ? p.tithiEndsAt : null,
     };
   }
   throw new Error(`No Gita Jayanti within ${SEARCH_HORIZON_DAYS} days`);

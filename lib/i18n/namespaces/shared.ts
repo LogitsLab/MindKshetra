@@ -29,6 +29,7 @@ export const en = {
   /* {nakshatra} is substituted at the call site, the same placeholder idiom
      the panchang strings use. */
   votdNakshatraNote: "Chosen for today’s Moon in {nakshatra}",
+  votdWatchReel: "Watch today’s short video",
   votdUnavailable: "Today’s verse isn’t ready",
   votdUnavailableBody:
     "The verse rotates once a day. Explore the chapters in the meantime, all 701 are here.",
@@ -70,6 +71,7 @@ export const hi: Record<keyof typeof en, string> = {
   errorRetry: "फिर प्रयास करें",
   votdEyebrow: "आज का श्लोक",
   votdNakshatraNote: "आज चंद्रमा {nakshatra} में, उसी के अनुसार चुना गया",
+  votdWatchReel: "आज का छोटा वीडियो देखें",
   votdUnavailable: "आज का श्लोक अभी तैयार नहीं",
   votdUnavailableBody:
     "श्लोक दिन में एक बार बदलता है। तब तक अध्याय देखें, सभी 701 श्लोक यहीं हैं।",
