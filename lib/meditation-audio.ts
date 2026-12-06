@@ -24,7 +24,7 @@ export function sleepTrackById(id: string): SleepTrack | null {
   return tracks.find((t) => t.id === id) ?? null;
 }
 
-const SILENT_MINUTES = [5, 10, 15, 20, 30, 45] as const;
+const SILENT_MINUTES = [5, 10, 15, 20, 30, 45, 60] as const;
 
 /** Stable ids the complete API can resolve without a course day. */
 export function adHocMeditationSession(sessionId: string): MeditationSession | null {
