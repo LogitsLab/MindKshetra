@@ -37,6 +37,8 @@ export const HINDI_TWIN_ROUTES: readonly TwinRoute[] = [
   { pattern: "/panchang", live: true },
   { pattern: "/verse-of-the-day", live: true },
   { pattern: "/gita-jayanti", live: true },
+  { pattern: "/ekadashi", live: true },
+  { pattern: "/ekadashi/[year]", live: true },
   { pattern: "/theme", live: true },
   { pattern: "/theme/[slug]", live: true },
 ];

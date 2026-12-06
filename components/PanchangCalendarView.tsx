@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { cityQuery, usePanchangCity } from "@/lib/panchang-city";
 import ImmersiveHero from "@/components/ImmersiveHero";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage, useLocalizedHref } from "@/components/LanguageProvider";
 import EmptyState from "@/components/EmptyState";
 import { SkeletonPanel } from "@/components/Skeleton";
 
@@ -31,6 +31,12 @@ type Observance = {
 const FESTIVAL_PAGES: Record<string, string> = {
   "gita-jayanti": "/gita-jayanti",
 };
+
+/** The page an observance links to: its festival's, or the Ekadashi list. */
+function observancePage(o: Observance): string | undefined {
+  if (o.festivalId) return FESTIVAL_PAGES[o.festivalId];
+  return o.kind === "ekadashi" ? "/ekadashi" : undefined;
+}
 
 type MonthPayload = {
   month: string;
@@ -75,6 +81,7 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export default function PanchangCalendarView() {
   const { t, lang } = useLanguage();
+  const localize = useLocalizedHref();
   const { city, isDefault } = usePanchangCity();
   const [month, setMonth] = useState(currentMonthStamp);
   const [data, setData] = useState<MonthPayload | null>(null);
@@ -226,9 +233,9 @@ export default function PanchangCalendarView() {
                     key={`${o.date}-${o.kind}-${o.label}`}
                     className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--hairline)] py-2"
                   >
-                    {o.festivalId && FESTIVAL_PAGES[o.festivalId] ? (
+                    {observancePage(o) ? (
                       <Link
-                        href={FESTIVAL_PAGES[o.festivalId]}
+                        href={localize(observancePage(o)!)}
                         className="font-display text-[var(--brass-soft)] underline-offset-4 hover:underline"
                       >
                         {lang === "hi" ? o.labelHi ?? o.label : o.label} →

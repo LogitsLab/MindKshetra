@@ -151,6 +151,13 @@ export function formatFestivalDate(dateISO: string, lang: AppLang): string {
   return `${WEEKDAYS[lang][weekday]}, ${p.d} ${MONTHS[lang][p.m - 1]} ${p.y}`;
 }
 
+/** "2026-12-20" → "Sunday" / "रविवार". */
+export function formatWeekday(dateISO: string, lang: AppLang): string {
+  const p = parts(dateISO);
+  if (!p) return "";
+  return WEEKDAYS[lang][new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay()];
+}
+
 /** "20 December" / "20 दिसंबर" (no weekday, no year). */
 export function formatDayMonth(dateISO: string, lang: AppLang): string {
   const p = parts(dateISO);
