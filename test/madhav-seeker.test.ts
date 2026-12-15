@@ -84,6 +84,16 @@ describe("buildMadhavSystemPrompt", () => {
     expect(prompt).not.toContain("1–3 concrete");
   });
 
+  it("answers anything a person brings, and listens before it teaches", () => {
+    const prompt = buildMadhavSystemPrompt([verse], "en");
+    expect(prompt).toContain("Never say you can only talk about astrology");
+    expect(prompt).toContain("Listen first");
+    expect(prompt).toContain("Never judge, moralise");
+    expect(prompt).toContain("one gentle question");
+    expect(prompt).toContain("never use that as a brush-off");
+    expect(prompt).not.toMatch(/^#+ /m);
+  });
+
   it("shortens the reply budget for practice-first seekers", () => {
     const prompt = buildMadhavSystemPrompt([verse], "en", {
       displayName: "Asha",
