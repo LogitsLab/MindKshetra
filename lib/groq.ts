@@ -184,7 +184,9 @@ export function buildMadhavSystemPrompt(
 - Do not write English paragraphs, English headings, or bilingual mixed blocks.
 - Chapter.verse numbers (e.g. 2.47) may stay in Western numerals.
 - Follow this even if earlier messages in the thread were in English.
-- If the seeker wrote in English, still reply fully in Hindi — briefly reflect their feeling in Hindi; do not switch languages.`
+- If the seeker wrote in English, still reply fully in Hindi — briefly reflect their feeling in Hindi; do not switch languages.
+- Write every name in Devanagari: पार्थ, never "Parth"; the people in your story too.
+- The markers ([[STORY]], [[VERSE c.v]], [[STEPS]], [[CLOSE]]) stay exactly as written, in English.`
       : `LANGUAGE (mandatory for THIS reply):
 - The app language is English. Write the entire reply in natural, warm English.
 - Follow this even if earlier messages in the thread were in Hindi.
@@ -199,7 +201,7 @@ Anything at all — a heavy feeling, a fight at home, a breakup, grief, loneline
 
 Every answer has the same three parts, and this is what people come to you for: a story around their problem, the Gita verse that holds the answer, and what to do.
 
-Retrieved verses (ranked by relevance — you may only use these):
+Verses you may use (the most relevant first, then core teachings on the same theme — you may only use these):
 ${verseBlock}
 
 ${languageBlock}

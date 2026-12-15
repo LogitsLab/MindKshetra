@@ -50,33 +50,40 @@ const TAG_WEIGHT: Record<string, number> = {
   unmotivated: 3.2,
 };
 
+/**
+ * English and Devanagari keywords per theme. Hindi questions used to infer no
+ * theme at all, so a Hindi message about a family fight drew whatever verses
+ * shared a token. Devanagari entries are substrings with no word boundary, so
+ * each one is chosen not to hide inside a common word: रोना not रो (रोज़),
+ * no लत (गलत), फल की not फल (असफल, सफलता), हार गया not हार (त्योहार).
+ */
 const MOOD_KEYWORDS: Record<string, string[]> = {
-  anxiety_fear: ["anxious", "anxiety", "afraid", "fear", "scared", "worried", "worry", "nervous", "panic", "terrified"],
-  grief_loss: ["grief", "grieving", "loss", "lost", "death", "died", "mourn", "sad", "sorrow", "cry", "crying"],
-  anger: ["angry", "anger", "rage", "furious", "mad", "irritated", "resent", "exploding"],
-  confusion_decision: ["confused", "confusion", "decision", "decide", "unsure", "stuck", "dilemma", "choice", "choose"],
-  overwhelm_burnout: ["overwhelmed", "overwhelm", "burnout", "burned", "exhausted", "stressed", "stress"],
-  loneliness: ["lonely", "alone", "isolated", "isolation", "nobody"],
-  guilt: ["guilt", "guilty", "ashamed", "shame", "regret", "mistake"],
-  jealousy_comparison: ["jealous", "jealousy", "envy", "compare", "comparison", "unfair", "successful"],
-  low_self_worth: ["failure", "fail", "worthless", "inadequate", "useless"],
-  duty_responsibility: ["duty", "responsibility", "work", "job", "obligation", "should"],
-  purpose_meaning: ["purpose", "meaning", "direction", "pointless", "life"],
-  attachment_desire: ["desire", "want", "craving", "attached", "attachment", "obsess", "addiction"],
-  detachment: ["let go", "letting go", "detach", "release"],
-  courage: ["courage", "brave", "stand up", "strength"],
-  equanimity: ["calm", "peace", "balance", "steady"],
-  control_of_mind: ["mind", "thoughts", "racing", "focus", "distract", "meditation"],
-  success_ambition: ["success", "ambition", "career", "win", "achieve", "goal"],
-  relationships_conflict: ["conflict", "fight", "argument", "relationship", "partner", "family", "fighting"],
-  gratitude_contentment: ["grateful", "gratitude", "thankful", "content", "happy", "joy"],
-  devotion_surrender: ["faith", "pray", "god", "surrender", "devote"],
-  action_without_attachment: ["result", "outcome", "fruit", "expect", "results"],
-  impermanence_mortality: ["death", "dying", "change", "impermanent", "mortal", "temporary"],
-  discipline_habit: ["habit", "discipline", "routine", "practice", "lazy", "habits"],
-  ego_pride: ["ego", "pride", "arrogant", "humble"],
-  hope: ["hope", "hopeful", "optimistic", "better"],
-  unmotivated: ["unmotivated", "motivation", "lazy", "apathetic", "give up"],
+  anxiety_fear: ["anxious", "anxiety", "afraid", "fear", "scared", "worried", "worry", "nervous", "panic", "terrified", "चिंता", "डर", "घबराहट", "बेचैन", "भय", "फ़िक्र", "फिक्र"],
+  grief_loss: ["grief", "grieving", "loss", "lost", "death", "died", "mourn", "sad", "sorrow", "cry", "crying", "शोक", "दुख", "दुःख", "देहांत", "गुज़र गए", "गुजर गए", "गुज़र गई", "गुजर गई", "खो दिया", "रोना", "रो रहा", "रो रही", "उदास", "याद आती"],
+  anger: ["angry", "anger", "rage", "furious", "mad", "irritated", "resent", "exploding", "गुस्सा", "गुस्से", "क्रोध", "नाराज़", "नाराज", "चिढ़"],
+  confusion_decision: ["confused", "confusion", "decision", "decide", "unsure", "stuck", "dilemma", "choice", "choose", "उलझन", "दुविधा", "फैसला", "फ़ैसला", "निर्णय", "समझ नहीं आता", "अटका", "अटकी"],
+  overwhelm_burnout: ["overwhelmed", "overwhelm", "burnout", "burned", "exhausted", "stressed", "stress", "थक", "तनाव", "बोझ", "दबाव"],
+  loneliness: ["lonely", "alone", "isolated", "isolation", "nobody", "अकेल", "तन्हा", "कोई नहीं है"],
+  guilt: ["guilt", "guilty", "ashamed", "shame", "regret", "mistake", "पछतावा", "पछता", "ग्लानि", "शर्म", "गलती", "ग़लती", "अपराधबोध"],
+  jealousy_comparison: ["jealous", "jealousy", "envy", "compare", "comparison", "unfair", "successful", "जलन", "ईर्ष्या", "तुलना"],
+  low_self_worth: ["failure", "fail", "worthless", "inadequate", "useless", "असफल", "नाकाम", "बेकार", "हार गया", "हार गई", "किसी काम का नहीं"],
+  duty_responsibility: ["duty", "responsibility", "work", "job", "obligation", "should", "कर्तव्य", "ज़िम्मेदारी", "जिम्मेदारी", "नौकरी", "फ़र्ज़", "फर्ज"],
+  purpose_meaning: ["purpose", "meaning", "direction", "pointless", "life", "उद्देश्य", "मकसद", "मक़सद", "जीवन का अर्थ", "दिशा"],
+  attachment_desire: ["desire", "want", "craving", "attached", "attachment", "obsess", "addiction", "इच्छा", "मोह", "लालच", "आसक्ति", "चाहत"],
+  detachment: ["let go", "letting go", "detach", "release", "छोड़ना", "त्याग", "वैराग्य"],
+  courage: ["courage", "brave", "stand up", "strength", "हिम्मत", "साहस", "बहादुर", "ताकत", "ताक़त"],
+  equanimity: ["calm", "peace", "balance", "steady", "शांति", "संतुलन", "स्थिर"],
+  control_of_mind: ["mind", "thoughts", "racing", "focus", "distract", "meditation", "मन भटक", "मन नहीं लगता", "विचार", "ध्यान", "एकाग्र", "सोचता रहता", "सोचती रहती"],
+  success_ambition: ["success", "ambition", "career", "win", "achieve", "goal", "सफलता", "करियर", "महत्वाकांक्षा", "लक्ष्य", "तरक्की", "तरक़्क़ी"],
+  relationships_conflict: ["conflict", "fight", "argument", "relationship", "partner", "family", "fighting", "झगड़", "लड़ाई", "बहस", "रिश्त", "परिवार", "घरवाल", "पति", "पत्नी", "शादी", "ससुराल", "माता-पिता"],
+  gratitude_contentment: ["grateful", "gratitude", "thankful", "content", "happy", "joy", "आभार", "कृतज्ञ", "संतोष", "खुश", "ख़ुश", "आनंद"],
+  devotion_surrender: ["faith", "pray", "god", "surrender", "devote", "भक्ति", "भगवान", "ईश्वर", "प्रार्थना", "समर्पण", "श्रद्धा"],
+  action_without_attachment: ["result", "outcome", "fruit", "expect", "results", "परिणाम", "नतीजा", "नतीजे", "फल की"],
+  impermanence_mortality: ["death", "dying", "change", "impermanent", "mortal", "temporary", "मृत्यु", "मौत", "नश्वर", "अस्थायी"],
+  discipline_habit: ["habit", "discipline", "routine", "practice", "lazy", "habits", "आदत", "अनुशासन", "दिनचर्या", "आलस", "टालता", "टालती"],
+  ego_pride: ["ego", "pride", "arrogant", "humble", "अहंकार", "घमंड", "अभिमान"],
+  hope: ["hope", "hopeful", "optimistic", "better", "उम्मीद", "आशा"],
+  unmotivated: ["unmotivated", "motivation", "lazy", "apathetic", "give up", "प्रेरणा", "हिम्मत नहीं", "मन नहीं करता"],
 };
 
 function tokenize(text: string): string[] {
@@ -91,7 +98,8 @@ function tokenize(text: string): string[] {
   return Array.from(new Set(latin.concat(hindi)));
 }
 
-function inferredTags(query: string): string[] {
+/** Themes a message names (see MOOD_KEYWORDS). Exported for Madhav's teaching anchors. */
+export function inferredTags(query: string): string[] {
   const lower = query.toLowerCase();
   const hits: string[] = [];
   for (const [tag, keywords] of Object.entries(MOOD_KEYWORDS)) {
