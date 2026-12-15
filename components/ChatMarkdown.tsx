@@ -1,48 +1,62 @@
 import { Fragment, type ReactNode } from "react";
 
-/** Escape text for safe embedding; we render React nodes, not HTML strings. */
-function renderInline(text: string, keyPrefix: string): ReactNode[] {
-  const nodes: ReactNode[] = [];
-  // **bold** then *italic* (non-greedy); leave unmatched markers as-is
-  const pattern = /\*\*([^*]+)\*\*|\*([^*]+)\*/g;
-  let last = 0;
-  let match: RegExpExecArray | null;
-  let i = 0;
-
-  while ((match = pattern.exec(text)) !== null) {
-    if (match.index > last) {
-      nodes.push(
-        <Fragment key={`${keyPrefix}-t-${i++}`}>
-          {text.slice(last, match.index)}
-        </Fragment>
-      );
+/**
+ * Inline emphasis for streamed replies. **bold** first (it may contain a
+ * single *), then *italic* inside the plain stretches. A ** still waiting for
+ * its closing pair while a reply streams is hidden rather than shown raw —
+ * raw asterisks in chat were the bug this replaces.
+ */
+export function inlineSegments(
+  text: string
+): Array<{ kind: "text" | "bold" | "italic"; text: string }> {
+  let line = text;
+  const pairs = line.match(/\*\*/g)?.length ?? 0;
+  if (pairs % 2 === 1) {
+    const at = line.lastIndexOf("**");
+    line = line.slice(0, at) + line.slice(at + 2);
+  }
+  const out: Array<{ kind: "text" | "bold" | "italic"; text: string }> = [];
+  const italics = (chunk: string) => {
+    const re = /\*([^\s*](?:[^*\n]*?[^\s*])?)\*/g;
+    let last = 0;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(chunk)) !== null) {
+      if (m.index > last) out.push({ kind: "text", text: chunk.slice(last, m.index) });
+      out.push({ kind: "italic", text: m[1] });
+      last = re.lastIndex;
     }
-    if (match[1] != null) {
-      nodes.push(
-        <strong
-          key={`${keyPrefix}-b-${i++}`}
-          className="font-semibold text-[var(--text)]"
-        >
-          {match[1]}
+    if (last < chunk.length) out.push({ kind: "text", text: chunk.slice(last) });
+  };
+  const bold = /\*\*(.+?)\*\*/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = bold.exec(line)) !== null) {
+    if (m.index > last) italics(line.slice(last, m.index));
+    out.push({ kind: "bold", text: m[1].replace(/\*([^*]+)\*/g, "$1") });
+    last = bold.lastIndex;
+  }
+  if (last < line.length) italics(line.slice(last));
+  return out;
+}
+
+function renderInline(text: string, keyPrefix: string): ReactNode[] {
+  return inlineSegments(text).map((seg, i) => {
+    if (seg.kind === "bold") {
+      return (
+        <strong key={`${keyPrefix}-b-${i}`} className="font-semibold text-[var(--text)]">
+          {seg.text}
         </strong>
       );
-    } else if (match[2] != null) {
-      nodes.push(
-        <em key={`${keyPrefix}-i-${i++}`} className="italic text-[var(--text)]">
-          {match[2]}
+    }
+    if (seg.kind === "italic") {
+      return (
+        <em key={`${keyPrefix}-i-${i}`} className="italic text-[var(--text)]">
+          {seg.text}
         </em>
       );
     }
-    last = match.index + match[0].length;
-  }
-
-  if (last < text.length) {
-    nodes.push(
-      <Fragment key={`${keyPrefix}-t-${i++}`}>{text.slice(last)}</Fragment>
-    );
-  }
-
-  return nodes;
+    return <Fragment key={`${keyPrefix}-t-${i}`}>{seg.text}</Fragment>;
+  });
 }
 
 function renderLine(line: string, keyPrefix: string): ReactNode {

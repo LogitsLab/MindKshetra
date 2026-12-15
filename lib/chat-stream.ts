@@ -19,6 +19,8 @@ export type ChatStreamEvent =
   | { type: "reading"; content: string }
   | { type: "chartContext"; content: string }
   | { type: "citations"; citations: ChatCitation[] }
+  /** The verse Madhav chose, as soon as he chooses it (the card's data). */
+  | { type: "verse"; verse: ChatCitation }
   | { type: "token"; content: string }
   | { type: "replace"; content: string }
   | { type: "error"; error: string }
@@ -27,6 +29,8 @@ export type ChatStreamEvent =
 export type ChatCitation = {
   id: number;
   ref: string;
+  /** The verse in Devanagari, for Madhav's verse card. */
+  sanskrit?: string;
   english: string;
   hindi?: string;
 };
@@ -71,6 +75,8 @@ export type ChatRequestBody = {
   memberId?: string;
   chartSessionId?: string;
   birth?: Record<string, unknown>;
+  /** "sections": draw Madhav's three-part card (lib/madhav/reply-format.ts). */
+  format?: "sections" | "prose";
 };
 
 export async function postChat(
