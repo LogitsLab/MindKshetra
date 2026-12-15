@@ -425,11 +425,14 @@ export async function festivalMarksForNow(now: Date): Promise<FestivalMark[]> {
       deepLink: await festivalDeepLinkFor(f.verseRef),
     });
   }
-  if (panchang.isEkadashi) {
+  // The Ekadashi kept today, not the tithi at sunrise: one push for a
+  // two-sunrise Ekadashi (on its first day) and one for an Ekadashi that meets
+  // no sunrise. See lib/astrology/keeps-ekadashi.ts.
+  if (panchang.ekadashi) {
     marks.push({
       id: "ekadashi",
-      labelEn: panchang.ekadashi?.nameEn ?? "Ekadashi",
-      labelHi: panchang.ekadashi?.nameHi ?? "एकादशी",
+      labelEn: panchang.ekadashi.nameEn,
+      labelHi: panchang.ekadashi.nameHi,
       isEkadashi: true,
       deepLink: "/panchang",
     });

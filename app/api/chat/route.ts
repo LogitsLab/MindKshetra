@@ -14,6 +14,7 @@ import {
   createGroqCompletion,
   stripThinkBlocks,
 } from "@/lib/groq";
+import { wantsChartReading } from "@/lib/madhav/chart-intent";
 import { loadMadhavSeeker, madhavMaxTokens } from "@/lib/madhav/seeker";
 import { clientKey, rateLimit } from "@/lib/rateLimit";
 import { warnIfRedisMissing } from "@/lib/redis";
@@ -252,19 +253,24 @@ export async function POST(request: NextRequest) {
 
   // ── Chart path vs Madhav path ──────────────────────────────────────────────
   //
-  //   chart linked    ──▶ detailed Jyotish answer only (no Gita verses / Madhav)
-  //   no chart linked ──▶ Madhav + retrieved shlokas (unchanged)
+  //   chart linked + chart question ──▶ detailed Jyotish answer (no Gita verses)
+  //   chart linked + anything else  ──▶ Madhav + retrieved shlokas
+  //   no chart linked               ──▶ Madhav + retrieved shlokas
   //
   // Astrology chat used to be merged into a two-voice reply (short chart epigraph
   // + Gita teaching). Users asking about a chart were getting scripture instead
-  // of a full reading. Chart requests stay on the astrology prompt.
+  // of a full reading, so chart questions stay on the astrology prompt. But a
+  // linked chart used to capture every message, and that prompt declines
+  // anything off-chart: someone who had once asked about their chart could no
+  // longer bring Madhav a hard day. wantsChartReading decides per message.
   //
   // lib/astrology/* is imported DYNAMICALLY and only when a chart is actually
-  // requested — it reaches the native `sweph` addon.
-  const wantsChart = Boolean(body.memberId || body.chartSessionId || body.birth);
-  const chart = await loadChartForChat(body);
+  // needed — it reaches the native `sweph` addon.
+  const chartLinked = Boolean(body.memberId || body.chartSessionId || body.birth);
+  const chartAsk = chartLinked && wantsChartReading(messages);
+  const chart = chartAsk ? await loadChartForChat(body) : null;
 
-  if (wantsChart && !chart) {
+  if (chartAsk && !chart) {
     return new Response(JSON.stringify({ error: "Chart not found" }), {
       status: 404,
       headers: { "Content-Type": "application/json" },
