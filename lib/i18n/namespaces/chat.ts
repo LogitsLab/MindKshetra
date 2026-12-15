@@ -46,6 +46,10 @@ export const en = {
   incognito: "Incognito",
   incognitoOn: "Incognito on",
   incognitoHint: "This chat is not saved to history.",
+  replyStory: "A story for you",
+  replyVerse: "Krishna says",
+  replySteps: "What to do",
+  replyOpenVerse: "Read the verse",
   chartInviteTitle: "Want a full chart reading?",
   chartInviteBody:
     "Astrology is separate from Madhav. Cast a birth chart for dashas, houses, and detailed Jyotish answers, without Gita verses mixed in.",
@@ -99,4 +103,8 @@ export const hi: Record<keyof typeof en, string> = {
   incognito: "गुप्त मोड",
   incognitoOn: "गुप्त मोड चालू",
   incognitoHint: "यह वार्ता इतिहास में नहीं सहेजी जाएगी।",
+  replyStory: "आपके लिए एक कहानी",
+  replyVerse: "कृष्ण कहते हैं",
+  replySteps: "क्या करें",
+  replyOpenVerse: "श्लोक पढ़ें",
 };

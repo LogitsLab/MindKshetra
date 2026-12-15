@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { madhavReplyAsProse } from "@/lib/madhav/reply-format";
 import { createClient } from "@/lib/supabase/server";
 import { isDbContentEnabled } from "@/lib/content/source";
 import { getSlokasByIds } from "@/lib/slokas";
@@ -172,7 +173,7 @@ export async function listChatSessions(
         firstUserBySession.set(sid, m.content);
       }
     } else if (typeof m.content === "string" && m.content.trim()) {
-      lastReplyBySession.set(sid, m.content);
+      lastReplyBySession.set(sid, madhavReplyAsProse(m.content));
       const cited = Array.isArray(m.cited_sloka_ids) ? (m.cited_sloka_ids as number[]) : [];
       if (!firstCiteBySession.has(sid) && cited.length) {
         firstCiteBySession.set(sid, cited[0]);

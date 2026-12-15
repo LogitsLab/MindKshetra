@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import {
+  extractCitedRefs,
   mentionedRetrievedVerses,
   verifyAndFixCitations,
 } from "@/lib/cite";
@@ -15,13 +16,20 @@ import {
   stripThinkBlocks,
 } from "@/lib/groq";
 import { wantsChartReading } from "@/lib/madhav/chart-intent";
+import {
+  normalizeReplyMarkdown,
+  parseMadhavReply,
+  serializeMadhavReply,
+  toProse,
+  withoutPartialMarker,
+} from "@/lib/madhav/reply-format";
 import { loadMadhavSeeker, madhavMaxTokens } from "@/lib/madhav/seeker";
 import { clientKey, rateLimit } from "@/lib/rateLimit";
 import { warnIfRedisMissing } from "@/lib/redis";
 import { buildRetrievalQuery, retrieveSlokas } from "@/lib/retrieve";
-import { formatVerseRef } from "@/lib/slokas";
+import { formatVerseRef, getSlokaById, getSlokaByRef } from "@/lib/slokas";
 import { getAuthUserId } from "@/lib/supabase/server";
-import type { ChatMessage } from "@/lib/types";
+import type { ChatMessage, Sloka } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,7 +51,15 @@ type ChatBody = {
   sessionId?: string;
   chatSessionId?: string;
   incognito?: boolean;
-  /** Chart linkage. When present, reply is astrology-only (no Gita verses). */
+  /**
+   * "sections": the client draws Madhav's three-part card and gets the marked
+   * text (lib/madhav/reply-format.ts). Anything else gets the same reply as
+   * prose — the app builds already in the stores never send it.
+   */
+  format?: "sections" | "prose";
+  /** The verse the person opened Madhav from ("Ask Madhav about this verse"). */
+  slokaId?: number;
+  /** Chart linkage. A chart question gets an astrology-only reply (no Gita verses). */
   memberId?: string;
   chartSessionId?: string;
   birth?: Record<string, unknown>;
@@ -306,12 +322,21 @@ export async function POST(request: NextRequest) {
 
       try {
         const retrievalQuery = buildRetrievalQuery(messages);
-        const [cited, seeker] = await Promise.all([
+        const [retrieved, pinned, seeker] = await Promise.all([
           retrieveSlokas(retrievalQuery || lastUser.content, 5),
+          versesAskedAbout(body.slokaId, lastUser.content),
           loadMadhavSeeker(userId),
         ]);
+        // A verse the person asked about by name is always on Madhav's shelf;
+        // retrieval alone used to miss it, and he may only cite the shelf.
+        const cited = [
+          ...pinned,
+          ...retrieved.filter((s) => !pinned.some((p) => p.id === s.id)),
+        ].slice(0, Math.max(5, pinned.length));
         const systemPrompt = buildMadhavSystemPrompt(cited, language, seeker);
         const maxTokens = madhavMaxTokens(seeker);
+        const wantsSections = body.format === "sections";
+        const retrievedByRef = new Map(cited.map((s) => [formatVerseRef(s), s]));
 
         const history = messages
           .filter((m) => m.role === "user" || m.role === "assistant")
@@ -326,6 +351,39 @@ export async function POST(request: NextRequest) {
           ...history,
         ];
 
+        // What this client is shown: the marked text for the card, or the same
+        // reply as prose. Both only ever grow at the end while streaming
+        // (test/madhav-reply-format.test.ts), so tokens go out as deltas; a
+        // change anywhere else goes out as a replace.
+        const view = (visible: string, streaming: boolean) =>
+          wantsSections
+            ? streaming
+              ? withoutPartialMarker(visible)
+              : visible
+            : toProse(parseMadhavReply(visible, { streaming }), language);
+        let shown = "";
+        const show = (next: string) => {
+          if (next === shown) return;
+          if (next.startsWith(shown)) {
+            send({ type: "token", content: next.slice(shown.length) });
+          } else {
+            send({ type: "replace", content: next });
+          }
+          shown = next;
+        };
+        // The verse card fills in as soon as the verse is chosen, not at the end.
+        let verseSent: string | null = null;
+        const announceVerse = (visible: string) => {
+          if (verseSent) return;
+          const verse = parseMadhavReply(visible, { streaming: true }).find(
+            (sec) => sec.kind === "verse" && sec.ref
+          );
+          const sloka = verse?.ref ? retrievedByRef.get(verse.ref) : undefined;
+          if (!sloka) return;
+          verseSent = verse!.ref!;
+          send({ type: "verse", verse: citationFor(sloka) });
+        };
+
         const groqRes = await createGroqChatStream(promptMessages, {
           max_tokens: maxTokens,
         });
@@ -337,7 +395,6 @@ export async function POST(request: NextRequest) {
         const upstream = groqRes.body.getReader();
         let sseBuffer = "";
         let rawAssistant = "";
-        let visibleSent = "";
 
         while (true) {
           const { done, value } = await upstream.read();
@@ -367,57 +424,35 @@ export async function POST(request: NextRequest) {
 
             rawAssistant += token;
             const visible = stripThinkBlocks(rawAssistant);
-            if (visible.length > visibleSent.length) {
-              const delta = visible.slice(visibleSent.length);
-              visibleSent = visible;
-              send({ type: "token", content: delta });
-            }
+            show(view(visible, true));
+            announceVerse(visible);
           }
         }
 
-        let finalVisible = stripThinkBlocks(rawAssistant);
-        if (finalVisible.length > visibleSent.length) {
-          send({
-            type: "token",
-            content: finalVisible.slice(visibleSent.length),
-          });
-          visibleSent = finalVisible;
-        }
-
-        if (!visibleSent.trim()) {
+        let finalRaw = stripThinkBlocks(rawAssistant);
+        if (!finalRaw.trim()) {
           const fallback = await createGroqCompletion(promptMessages, {
             max_tokens: maxTokens,
           });
-          if (fallback) {
-            send({ type: "token", content: fallback });
-            visibleSent = fallback;
-          }
+          if (fallback) finalRaw = stripThinkBlocks(fallback);
         }
 
-        if (visibleSent.trim()) {
-          const fixed = verifyAndFixCitations(visibleSent, cited);
-          if (fixed !== visibleSent) {
-            send({ type: "replace", content: fixed });
-            visibleSent = fixed;
-          }
+        if (finalRaw.trim()) {
+          const reply = finalizeMadhavReply(finalRaw, cited);
+          if (reply.verse) announceVerse(reply.canonical);
+          show(wantsSections ? reply.canonical : toProse(reply.sections, language));
 
-          const used = mentionedRetrievedVerses(visibleSent, cited, 2);
-          send({
-            type: "citations",
-            citations: used.map((s) => ({
-              id: s.id,
-              ref: formatVerseRef(s),
-              english: s.english_translation,
-              hindi: s.hindi_translation,
-            })),
-          });
+          const used = reply.verse
+            ? [reply.verse]
+            : mentionedRetrievedVerses(reply.prose, cited, 2);
+          send({ type: "citations", citations: used.map(citationFor) });
 
           if (sessionId) {
             await saveChatMessage(sessionId, "user", lastUser.content);
             await saveChatMessage(
               sessionId,
               "assistant",
-              visibleSent,
+              reply.canonical,
               used.map((s) => s.id)
             );
           }
@@ -448,7 +483,8 @@ export async function POST(request: NextRequest) {
 }
 
 const ASTROLOGY_CHAT_TEMPERATURE = 0.4;
-const ASTROLOGY_CHAT_MAX_TOKENS = 1200;
+/** Room for a 120–200 word reading in Hindi (Devanagari costs more tokens). */
+const ASTROLOGY_CHAT_MAX_TOKENS = 900;
 
 async function streamAstrologyReply(args: {
   chart: NonNullable<Awaited<ReturnType<typeof loadChartForChat>>>;
@@ -584,9 +620,11 @@ async function streamAstrologyReply(args: {
               `[chat] astrology reply: ${verified.violations.length} unverifiable claim(s) dropped`
             );
           }
-          if (verified.text !== visibleSent) {
-            send({ type: "replace", content: verified.text });
-            visibleSent = verified.text;
+          // Stray *emphasis* showed up as raw asterisks in chat.
+          const tidy = normalizeReplyMarkdown(verified.text);
+          if (tidy !== visibleSent) {
+            send({ type: "replace", content: tidy });
+            visibleSent = tidy;
           }
 
           if (sessionId) {
@@ -621,4 +659,59 @@ async function streamAstrologyReply(args: {
   });
 
   return new Response(readable, { headers: SSE_HEADERS });
+}
+
+/** The verse card's data: original Devanagari plus both translations. */
+function citationFor(s: Sloka) {
+  return {
+    id: s.id,
+    ref: formatVerseRef(s),
+    sanskrit: s.sanskrit_devanagari,
+    english: s.english_translation,
+    hindi: s.hindi_translation,
+  };
+}
+
+/**
+ * The reply as it will be stored and shown: markdown the renderers cannot
+ * draw is tidied, the verse part keeps its card only when its chapter.verse
+ * was retrieved for this message, and any other invented chapter.verse is
+ * stripped from the text.
+ */
+function finalizeMadhavReply(raw: string, retrieved: Sloka[]) {
+  const allowed = new Map(retrieved.map((s) => [formatVerseRef(s), s]));
+  const sections = parseMadhavReply(normalizeReplyMarkdown(raw)).map((sec) => {
+    const text = verifyAndFixCitations(sec.text, retrieved);
+    if (sec.kind === "verse" && sec.ref && !allowed.has(sec.ref)) {
+      return { ...sec, text, ref: undefined };
+    }
+    return { ...sec, text };
+  });
+  const verseRef = sections.find((sec) => sec.kind === "verse" && sec.ref)?.ref;
+  const canonical = serializeMadhavReply(sections);
+  return {
+    sections: parseMadhavReply(canonical),
+    canonical,
+    prose: toProse(parseMadhavReply(canonical), /[\u0900-\u097F]/.test(canonical) ? "hi" : "en"),
+    verse: verseRef ? allowed.get(verseRef) : undefined,
+  };
+}
+
+/**
+ * The verses this message asks about: the one Madhav was opened from
+ * (slokaId) and any chapter.verse the person typed ("what does 2.47 mean?").
+ */
+async function versesAskedAbout(slokaId: unknown, text: string): Promise<Sloka[]> {
+  const out: Sloka[] = [];
+  const id = Number(slokaId);
+  if (Number.isInteger(id) && id > 0) {
+    const s = await getSlokaById(id).catch(() => undefined);
+    if (s) out.push(s);
+  }
+  for (const ref of extractCitedRefs(text).slice(0, 2)) {
+    const [chapter, verse] = ref.split(".").map(Number);
+    const s = await getSlokaByRef(chapter, verse).catch(() => undefined);
+    if (s && !out.some((x) => x.id === s.id)) out.push(s);
+  }
+  return out;
 }

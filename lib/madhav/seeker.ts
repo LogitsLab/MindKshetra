@@ -52,15 +52,15 @@ export function formatSeekerPromptBlock(
   const style = seeker?.guidanceStyle;
   if (style === "practice_first") {
     parts.push(
-      `They asked for practice-first guidance. Lead with one concrete thing they can do now (japa on the beads, a sit, or breath) that fits their minutes. Bring in a retrieved verse only if it changes what they should do today — not as decoration. Keep the whole reply well under 180 words. Offer one practice for today, not a week's programme.`
+      `They asked for practice-first guidance: keep the story to three or four sentences and make the steps the heart of the reply — japa on the beads, a sit, or breath that fits their minutes. Keep the whole reply well under 230 words. One day's practice, not a week's programme.`
     );
   } else if (style === "gita_first") {
     parts.push(
-      `They asked for Gita-first guidance. When a verse earns its place, lead with one retrieved verse and what it means for their situation. Before or after it, tell a short personalised story that mirrors *their* life so they can recognise themselves. Offer a practice only if it lands naturally at the end. Keep the whole reply under ~220 words.`
+      `They asked for Gita-first guidance: give the verse part a little more room — what it says and how it reads their situation — and keep the steps to two. Keep the whole reply under ~300 words.`
     );
   } else if (style === "balanced") {
     parts.push(
-      `They asked for balanced guidance: a short personalised story, one Gita teaching, then one short sit, japa, or breath that fits their minutes. Keep the whole reply under ~220 words.`
+      `They asked for balanced guidance: story, verse and steps in equal measure, with one short sit, japa, or breath among the steps that fits their minutes. Keep the whole reply under ~300 words.`
     );
   }
 
@@ -71,15 +71,19 @@ export function replyLengthLine(
   seeker: MadhavSeekerContext | null | undefined
 ): string {
   return seeker?.guidanceStyle === "practice_first"
-    ? "Keep the whole reply well under 180 words."
-    : "Keep the whole reply under ~220 words.";
+    ? "Keep the whole reply well under 230 words."
+    : "Keep the whole reply under ~300 words.";
 }
 
-/** Hard cap on the Madhav (non-chart) completion. Room for a story, not an essay. */
+/**
+ * Hard cap on the Madhav (non-chart) completion: room for the story, the verse
+ * and the steps, not an essay. Devanagari costs several times the tokens of
+ * English, so the cap is sized for a Hindi reply.
+ */
 export function madhavMaxTokens(
   seeker: MadhavSeekerContext | null | undefined
 ): number {
-  return seeker?.guidanceStyle === "practice_first" ? 480 : 700;
+  return seeker?.guidanceStyle === "practice_first" ? 850 : 1100;
 }
 
 export async function loadMadhavSeeker(

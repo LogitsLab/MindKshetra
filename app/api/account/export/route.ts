@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { madhavReplyAsProse } from "@/lib/madhav/reply-format";
 import { requireSupabase } from "@/lib/supabase/require";
 import { getAuthUserId, createClient } from "@/lib/supabase/server";
 import { getSlokasByIds } from "@/lib/slokas";
@@ -134,7 +135,12 @@ export async function GET() {
   const messagesBySession = new Map<string, object[]>();
   for (const { session_id, ...message } of allMessages ?? []) {
     const list = messagesBySession.get(session_id) ?? [];
-    list.push(message);
+    // Madhav's replies are stored with the card's markers; export reads as prose.
+    list.push(
+      typeof message.content === "string"
+        ? { ...message, content: madhavReplyAsProse(message.content) }
+        : message
+    );
     messagesBySession.set(session_id, list);
   }
 

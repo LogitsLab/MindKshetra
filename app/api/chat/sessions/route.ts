@@ -7,6 +7,7 @@ import {
   renameChatSession,
 } from "@/lib/chat-store";
 import { jsonGetSlokaById } from "@/lib/content/json";
+import { madhavReplyAsProse } from "@/lib/madhav/reply-format";
 import { formatVerseRef } from "@/lib/sloka-utils";
 import { getAuthUserId } from "@/lib/supabase/server";
 
@@ -18,15 +19,24 @@ export async function GET(request: NextRequest) {
 
   if (sessionId) {
     const rows = await getChatSession(sessionId);
+    // Replies are stored in Madhav's marked three-part form. Clients that draw
+    // the card ask for it with ?format=sections; everyone else (the app builds
+    // already in the stores) gets the same reply as prose.
+    const wantsSections = request.nextUrl.searchParams.get("format") === "sections";
     // Reopened conversations show the verses each reply named, as live ones do.
     const messages = rows.map((m) => ({
       ...m,
+      content:
+        m.role === "assistant" && !wantsSections && typeof m.content === "string"
+          ? madhavReplyAsProse(m.content)
+          : m.content,
       citations: (Array.isArray(m.cited_sloka_ids) ? m.cited_sloka_ids : [])
         .map((id) => jsonGetSlokaById(id))
         .filter((x): x is NonNullable<typeof x> => Boolean(x))
         .map((x) => ({
           id: x.id,
           ref: formatVerseRef(x),
+          sanskrit: x.sanskrit_devanagari,
           english: x.english_translation,
           hindi: x.hindi_translation,
         })),

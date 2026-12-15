@@ -66,7 +66,7 @@ describe("formatSeekerPromptBlock", () => {
     expect(block).toContain("Inner Peace, Stress Relief");
     expect(block).toContain("about 10 minutes");
     expect(block).toContain("practice-first");
-    expect(block).toContain("well under 180 words");
+    expect(block).toContain("well under 230 words");
     expect(block).toMatch(/10-minute practice/);
   });
 });
@@ -76,10 +76,12 @@ describe("buildMadhavSystemPrompt", () => {
     const prompt = buildMadhavSystemPrompt([verse], "en");
     expect(prompt).toContain("2.47");
     expect(prompt).toContain("The seeker's name is Parth");
-    expect(prompt).toContain("under ~220 words");
+    expect(prompt).toContain("under ~300 words");
     expect(prompt).toContain("personalised story");
-    expect(prompt).toContain("never on every reply");
-    expect(prompt).toContain("Citing none is allowed");
+    expect(prompt).toContain("[[STORY]]");
+    expect(prompt).toContain("[[VERSE c.v]]");
+    expect(prompt).toContain("[[STEPS]]");
+    expect(prompt).toContain("ONLY cite verses from the retrieved list");
     expect(prompt).toContain("I understand how you feel");
     expect(prompt).not.toContain("1–3 concrete");
   });
@@ -92,6 +94,9 @@ describe("buildMadhavSystemPrompt", () => {
     expect(prompt).toContain("one gentle question");
     expect(prompt).toContain("never use that as a brush-off");
     expect(prompt).not.toMatch(/^#+ /m);
+    // The model copies the prompt's own emphasis; *this* is what leaked as
+    // raw asterisks in chat.
+    expect(prompt).not.toMatch(/(^|[^*])\*[^\s*][^*\n]*\*(?!\*)/);
   });
 
   it("shortens the reply budget for practice-first seekers", () => {
@@ -102,14 +107,14 @@ describe("buildMadhavSystemPrompt", () => {
       dailyTimeMinutes: 10,
     });
     expect(prompt).toContain("name in the world is Asha");
-    expect(prompt).toContain("well under 180 words");
-    expect(prompt).not.toMatch(/Keep the whole reply under ~220 words\./);
+    expect(prompt).toContain("well under 230 words");
+    expect(prompt).not.toMatch(/Keep the whole reply under ~300 words\./);
   });
 });
 
 describe("madhavMaxTokens", () => {
   it("caps Madhav so a reply cannot become an essay", () => {
-    expect(madhavMaxTokens(null)).toBe(700);
+    expect(madhavMaxTokens(null)).toBe(1100);
     expect(
       madhavMaxTokens({
         displayName: "",
@@ -117,7 +122,7 @@ describe("madhavMaxTokens", () => {
         guidanceStyle: "practice_first",
         dailyTimeMinutes: 10,
       })
-    ).toBe(480);
+    ).toBe(850);
   });
 });
 

@@ -16,7 +16,8 @@ import { CHAT_SESSION_KEY } from "@/components/AuthProvider";
 
 /** des/D8 — "invited once, never nagged". Dismissal survives reloads. */
 const CHART_INVITE_KEY = "mindkshetra-chart-invite-dismissed";
-import ChatMarkdown from "@/components/ChatMarkdown";
+import MadhavReply from "@/components/madhav/MadhavReply";
+import { madhavReplyAsProse, parseMadhavReply } from "@/lib/madhav/reply-format";
 import SpeakButton from "@/components/SpeakButton";
 import { postChat, readChatStream } from "@/lib/chat-stream";
 import { fillName } from "@/lib/madhav/today";
@@ -27,6 +28,7 @@ const INCOGNITO_KEY = "mindkshetra-chat-incognito";
 type Citation = {
   id: number;
   ref: string;
+  sanskrit?: string;
   english: string;
   hindi?: string;
 };
@@ -36,6 +38,8 @@ type UiMessage = {
   role: "user" | "assistant";
   content: string;
   citations?: Citation[];
+  /** The verse on Madhav's card, sent as soon as he chooses it. */
+  verse?: Citation;
   /**
    * Chart epigraph (des/D2). One or two sentences, rendered ABOVE the teaching
    * in display type at full contrast — not muted, not italic. The first draft
@@ -187,7 +191,9 @@ export default function ChatWindow({
   const restoreSession = useCallback(
     async (id: string, isCancelled: () => boolean = () => false) => {
       try {
-        const res = await fetch(`/api/chat/sessions?sessionId=${encodeURIComponent(id)}`);
+        const res = await fetch(
+          `/api/chat/sessions?sessionId=${encodeURIComponent(id)}&format=sections`
+        );
         if (!res.ok || isCancelled()) return false;
         const data = (await res.json()) as {
           messages?: Array<{ role: "user" | "assistant"; content: string; citations?: Citation[] }>;
@@ -453,6 +459,7 @@ export default function ChatWindow({
         const res = await postChat(
           {
             language: lang,
+            format: "sections",
             incognito: incognito || undefined,
             chatSessionId: incognito ? undefined : sessionId ?? undefined,
             messages: nextMessages
@@ -485,6 +492,11 @@ export default function ChatWindow({
               prev.map((m) =>
                 m.id === assistantId ? { ...m, chartContext: ctx } : m
               )
+            );
+          } else if (payload.type === "verse" && payload.verse) {
+            const verse = payload.verse;
+            setMessages((prev) =>
+              prev.map((m) => (m.id === assistantId ? { ...m, verse } : m))
             );
           } else if (payload.type === "citations" && payload.citations) {
             citations = payload.citations;
@@ -1129,7 +1141,7 @@ export default function ChatWindow({
                    both would slide an astrologer's technical claim straight into
                    Krishna's voice with no audible seam. */
                 <SpeakButton
-                  text={msg.content}
+                  text={madhavReplyAsProse(msg.content, lang)}
                   lang={lang}
                   listenLabel={t("ttsListen")}
                   stopLabel={t("ttsStop")}
@@ -1149,7 +1161,11 @@ export default function ChatWindow({
               {msg.content ? (
                 msg.role === "assistant" ? (
                   <div>
-                    <ChatMarkdown content={msg.content} />
+                    <MadhavReply
+                      content={msg.content}
+                      verses={[...(msg.verse ? [msg.verse] : []), ...(msg.citations ?? [])]}
+                      streaming={streamingThis}
+                    />
                     {streamingThis ? (
                       <span
                         className="stream-caret ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[0.12em] bg-[var(--brass-soft)] align-text-bottom"
@@ -1188,7 +1204,10 @@ export default function ChatWindow({
               msg.citations &&
               msg.citations.length > 0 && (
                 <div className="mt-4 space-y-3">
-                  {msg.citations.slice(0, 3).map((c) => (
+                  {msg.citations
+                    .filter((c) => !cardVerseRefs(msg.content).has(c.ref))
+                    .slice(0, 3)
+                    .map((c) => (
                     <Link
                       key={c.id}
                       href={`/sloka/${c.id}`}
@@ -1387,5 +1406,14 @@ export default function ChatWindow({
         </aside>
       ) : null}
     </div>
+  );
+}
+
+/** Verses already drawn on the reply's card, so the list below skips them. */
+function cardVerseRefs(content: string): Set<string> {
+  return new Set(
+    parseMadhavReply(content)
+      .filter((sec) => sec.kind === "verse" && sec.ref)
+      .map((sec) => sec.ref as string)
   );
 }
