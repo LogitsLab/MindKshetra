@@ -15,6 +15,7 @@ import {
   createGroqCompletion,
   stripThinkBlocks,
 } from "@/lib/groq";
+import { anchorRefsFor } from "@/lib/madhav/anchors";
 import { wantsChartReading } from "@/lib/madhav/chart-intent";
 import {
   normalizeReplyMarkdown,
@@ -327,12 +328,16 @@ export async function POST(request: NextRequest) {
           versesAskedAbout(body.slokaId, lastUser.content),
           loadMadhavSeeker(userId),
         ]);
-        // A verse the person asked about by name is always on Madhav's shelf;
-        // retrieval alone used to miss it, and he may only cite the shelf.
-        const cited = [
-          ...pinned,
-          ...retrieved.filter((s) => !pinned.some((p) => p.id === s.id)),
-        ].slice(0, Math.max(5, pinned.length));
+        // The shelf Madhav may cite: the verse the person asked about by name
+        // (retrieval alone used to miss it), the retrieved verses, then up to
+        // three core teaching verses for the themes the message names, so the
+        // verse his reply is built around is a teaching, not a stray match.
+        const anchors = await versesByRefs(anchorRefsFor(retrievalQuery || lastUser.content));
+        const cited: Sloka[] = [];
+        for (const s of [...pinned, ...retrieved, ...anchors]) {
+          if (!cited.some((c) => c.id === s.id)) cited.push(s);
+        }
+        cited.splice(Math.max(8, pinned.length));
         const systemPrompt = buildMadhavSystemPrompt(cited, language, seeker);
         const maxTokens = madhavMaxTokens(seeker);
         const wantsSections = body.format === "sections";
@@ -708,10 +713,18 @@ async function versesAskedAbout(slokaId: unknown, text: string): Promise<Sloka[]
     const s = await getSlokaById(id).catch(() => undefined);
     if (s) out.push(s);
   }
-  for (const ref of extractCitedRefs(text).slice(0, 2)) {
+  for (const s of await versesByRefs(extractCitedRefs(text).slice(0, 2))) {
+    if (!out.some((x) => x.id === s.id)) out.push(s);
+  }
+  return out;
+}
+
+async function versesByRefs(refs: string[]): Promise<Sloka[]> {
+  const out: Sloka[] = [];
+  for (const ref of refs) {
     const [chapter, verse] = ref.split(".").map(Number);
     const s = await getSlokaByRef(chapter, verse).catch(() => undefined);
-    if (s && !out.some((x) => x.id === s.id)) out.push(s);
+    if (s) out.push(s);
   }
   return out;
 }
