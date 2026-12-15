@@ -52,12 +52,17 @@ const ASTRO_EN = new RegExp(
     "\\blagna\\b",
     "\\bnakshatras?\\b",
     "\\bnavamsa\\b",
-    "\\bd(?:9|10)\\b",
     "\\bretrograde\\b",
     "\\b(?:mangal|kaal ?sarp|pitra) dosh(?:a)?\\b",
     "\\bmuhurat\\b",
     "\\bgemstones?\\b",
     "\\bmy stars\\b",
+    "\\b(?:bhadra|budhaditya|chandra-?mangal|gaja ?kesari|hamsa|kemadruma|malavya|raja?|ruchaka|sasa|shasha|dhana|neecha ?bhanga|vipa?reeta|viparita|parivartana|panch(?:a)? ?mahapurush(?:a)?) yoga\\b",
+    "\\bkaal ?sarp\\b",
+    "\\bkp\\b",
+    "\\bsub-?lords?\\b",
+    "\\bvargas?\\b",
+    "\\bd(?:[1-9]|1[0-2]|60)\\b",
   ].join("|"),
   "i"
 );
@@ -93,6 +98,8 @@ const ASTRO_HI = new RegExp(
       "मुहूर्त",
       "(?:मंगल|मांगलिक|कालसर्प|पितृ) दोष",
       "रत्न(?!ा)",
+      "सब-? ?लॉर्ड",
+      "के\\.? ?पी\\.?(?![\\u0900-\\u097F])",
     ].join("|") +
     ")",
   "i"
@@ -118,6 +125,14 @@ const FEELING =
 const GITA_OR_PRACTICE =
   /\b(gita|geeta|verse|shloka|sloka|krishna|arjuna|madhav|dharma|karma yoga|bhakti|meditat|japa|mantra|pray|prayer|bhagavad)\b|गीता|श्लोक|कृष्ण|अर्जुन|माधव|धर्म|भक्ति|ध्यान|जप|मंत्र|प्रार्थना/i;
 
+/**
+ * "This period", "this month", "this year": with a chart open these ask what
+ * the running period holds — the chart screens' own starters ("What is this
+ * period asking of me?", "Why does this year feel heavy?") are worded so.
+ */
+const CHART_TIME =
+  /\b(?:this|next|coming|current) (?:period|phase|month|months|year|years|season|cycle)\b|(?<![\u0900-\u097F])(?:यह|इस|अगले|आने वाले|आने वाला|वर्तमान) (?:दौर|समय|महीने|महीना|साल|वर्ष|अवधि)/i;
+
 /** Thanks and sign-offs get a word from Madhav, not another reading. */
 const GRATITUDE =
   /^(?:ok(?:ay)?[, ]*)?(?:thanks?|thank you|thx|great|nice|got it|okay thanks|bye|good night)\b|धन्यवाद|शुक्रिया|बहुत अच्छा/i;
@@ -136,6 +151,9 @@ export function isChartQuestion(text: string): boolean {
   if (!t) return false;
   if (hasAstroTerm(t)) return true;
   if (GITA_OR_PRACTICE.test(t)) return false;
+  // A short question about the running period is a chart question even when
+  // it names a feeling; a long story that mentions a year is not.
+  if (CHART_TIME.test(t) && wordCount(t) <= 10) return true;
   if (FEELING.test(t)) return false;
   if (LIFE_AREAS.test(t) && PREDICTIVE.test(t)) return true;
   // "Career?" / "and marriage" with a chart open is a request for that area.

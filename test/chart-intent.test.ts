@@ -45,6 +45,39 @@ describe("isChartQuestion", () => {
     expect(isChartQuestion(text)).toBe(false);
   });
 
+  // The chart screens' own starters (web ChartHub/AstroChat, app madhav.tsx).
+  it.each([
+    "What is this period asking of me?",
+    "Where should I put my effort this month?",
+    "Why does this year feel heavy?",
+    "यह दशा मुझसे क्या माँगती है?",
+    "इस महीने मैं अपना प्रयास कहाँ लगाऊँ?",
+    "यह साल भारी क्यों लगता है?",
+    "As of 2026-12-15, what is my Saturn mahadasha asking of me?",
+    "What can this chart tell me without a birth time?",
+    "How does career read in this chart, with citations?",
+    "What does Gajakesari Yoga mean in this chart specifically?",
+    "Gajakesari Yoga का यहाँ क्या अर्थ है?",
+    "करियर इस कुंडली में कैसे दिखता है?",
+    "2026-12-15 को शनि महादशा मेरे लिए क्या खोल रही है?",
+    "Explain my KP sub-lord on the 7th",
+    "सातवें भाव के के.पी. सब-लॉर्ड समझाएँ",
+    "What does this Lagna mean?",
+    "इस लग्न का क्या अर्थ है?",
+    "What does this varga add to the Lagna chart?",
+    "What is this dasha asking of me?",
+    "What is my current dasha asking of me right now?",
+    "How should I read relationships from this chart?",
+  ])("routes the chart starter %j to the chart", (text) => {
+    expect(isChartQuestion(text)).toBe(true);
+  });
+
+  it("does not read a long story that mentions a year as a chart question", () => {
+    expect(
+      isChartQuestion("This year has been so hard since the divorce and I feel broken most nights")
+    ).toBe(false);
+  });
+
   it("names the chart over a feeling: the person asked for it", () => {
     expect(isChartQuestion("I'm anxious — what does my chart say about this year?")).toBe(true);
   });
