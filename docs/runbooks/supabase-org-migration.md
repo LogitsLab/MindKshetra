@@ -3,6 +3,11 @@
 Clean cutover into org **MindKshetra** (`delcnnkybmiabotarcnv`). No user-data
 import. Old Logitslab free projects were paused to free the 2-project limit.
 
+> **Update 2026-12-16 — MindKshetra-dev (`awqvyohcdxamkacwlsnq`) was retired.**
+> MindKshetra-prod is now the only project; the `dev` branch, mind-dev and
+> local development all point at it. The record below is left as it happened
+> on 2026-08-06. See `docs/dev-environment.md` for the current setup.
+
 ## New projects
 
 | Role | Name | Ref | Region |
