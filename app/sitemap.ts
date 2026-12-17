@@ -89,6 +89,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/wallpapers",
     "/community",
     "/care",
+    "/guru",
     "/support",
     "/privacy",
   ].map((path) => ({ url: absoluteUrl(path), lastModified: CONTENT_LAST_MODIFIED }));
