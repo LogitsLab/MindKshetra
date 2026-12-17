@@ -251,6 +251,7 @@ export default function Nav() {
                 <MenuRow href="/wallpapers" icon="lotus" label={hi ? "वॉलपेपर" : "Wallpapers"} />
               </div>
               <div className="list-group mt-4">
+                <MenuRow href="/guru" icon="lotus" label={hi ? "मेरे गुरु" : "My Guru"} />
                 <MenuRow href="/support" icon="diya" label={hi ? "दान" : "Dāna"} />
                 <MenuRow href="/privacy" icon="shield" label={hi ? "निजता, सीधे शब्दों में" : "Privacy, plainly"} />
                 <MenuRow href="/care" icon="heart" label={hi ? "देखभाल और हेल्पलाइन" : "Care and helplines"} />
