@@ -95,6 +95,9 @@ export default function SiteFooter() {
             <Link className="v3-footer__link" href="/support">
               {tr("Help and about", "सहायता और परिचय")}
             </Link>
+            <Link className="v3-footer__link" href="/guru">
+              {tr("My Guru", "मेरे गुरु")}
+            </Link>
             <Link className="v3-footer__link" href="/privacy">
               {tr("Privacy, plainly", "निजता, सीधे शब्दों में")}
             </Link>

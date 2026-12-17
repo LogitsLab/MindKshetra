@@ -44,14 +44,19 @@ export default function GuruClient() {
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(to bottom, rgba(7,9,15,0.45) 0%, rgba(7,9,15,0) 30%, rgba(7,9,15,0.5) 70%, var(--void) 100%)",
+              // Fixed dark, not var(--void): the painting is dark in both
+              // themes, so fading to the light-theme page colour would put
+              // the invocation on cream and lose it.
+              "linear-gradient(to bottom, rgba(7,9,15,0.45) 0%, rgba(7,9,15,0) 30%, rgba(7,9,15,0.62) 72%, rgba(7,9,15,0.94) 100%)",
           }}
         />
         <div className="absolute inset-x-0 bottom-10 text-center">
           {/* Sanskrit: never uppercased, never letter-spaced. */}
           <p
             lang="sa"
-            className="font-devanagari text-[clamp(1.3rem,3vw,1.9rem)] leading-[1.6] text-[var(--brass-soft)]"
+            // #e2c45a, not var(--brass-soft): this text sits on the painting,
+            // not on the page, so it must not follow the theme.
+            className="font-devanagari text-[clamp(1.3rem,3vw,1.9rem)] leading-[1.6] text-[#e2c45a]"
           >
             {INVOCATION}
           </p>
