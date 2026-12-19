@@ -35,12 +35,21 @@ import {
  * button. Leaving early does not: the invitation stands until it is taken.
  */
 export default function GuruStory({ onClose }: { onClose: () => void }) {
+  const showing = useModalSlot("guru-story", true);
+  if (!showing || typeof document === "undefined") return null;
+  // The dialog is a separate component so its hooks mount with the DOM it
+  // needs. Run in this one, useDialogFocus fired on the first render -- while
+  // the slot was still unclaimed and this returned null -- so it focused a
+  // close button that did not exist yet, and never ran again.
+  return createPortal(<GuruStoryDialog onClose={onClose} />, document.body);
+}
+
+function GuruStoryDialog({ onClose }: { onClose: () => void }) {
   const { t, lang } = useLanguage();
   const localize = useLocalizedHref();
   const [i, setI] = useState(0);
   const card = useRef<HTMLElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
-  const showing = useModalSlot("guru-story", true);
 
   const go = useCallback((next: number) => {
     const n = clampSlide(next);
@@ -61,12 +70,10 @@ export default function GuruStory({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [i, go]);
 
-  if (!showing || typeof document === "undefined") return null;
-
   const slide = GURU_SLIDES[i];
   const last = i === GURU_SLIDE_COUNT - 1;
 
-  return createPortal(
+  return (
     <div
       className="guru-story"
       role="dialog"
@@ -151,7 +158,11 @@ export default function GuruStory({ onClose }: { onClose: () => void }) {
 
           {slide.closing ? (
             <>
-              <Link href={localize("/guru")} className="btn btn-primary guru-story__cta">
+              <Link
+                href={localize("/guru")}
+                onClick={onClose}
+                className="btn btn-primary guru-story__cta"
+              >
                 {t("guruSlide4Cta")} &rarr;
               </Link>
               <p className="guru-story__fine" lang={lang}>
@@ -161,7 +172,6 @@ export default function GuruStory({ onClose }: { onClose: () => void }) {
           ) : null}
         </div>
       </article>
-    </div>,
-    document.body
+    </div>
   );
 }

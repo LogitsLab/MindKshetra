@@ -36,9 +36,13 @@ export default function GuruButton() {
     setUnseen(!readGuruSeen());
   }, []);
 
+  // Only a story watched to the end clears the dot. Dismissing early leaves
+  // the invitation standing, which is what the dot is for -- and the header
+  // survives client navigation, so clearing it here would hide it for the
+  // rest of the visit even though nothing was written.
   const close = useCallback(() => {
     setOpen(false);
-    setUnseen(false);
+    setUnseen(!readGuruSeen());
   }, []);
 
   return (
@@ -46,7 +50,10 @@ export default function GuruButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={t("guruButtonLabel")}
+        // The accessible name has to carry the unseen state: aria-label
+        // replaces the element's contents, so a visually hidden span inside
+        // is never announced.
+        aria-label={unseen ? `${t("guruButtonLabel")} (${t("guruUnseen")})` : t("guruButtonLabel")}
         aria-haspopup="dialog"
         className="guru-btn"
       >
@@ -58,7 +65,6 @@ export default function GuruButton() {
           className="guru-btn__face"
         />
         {unseen ? <span className="guru-btn__dot" aria-hidden="true" /> : null}
-        {unseen ? <span className="sr-only">{t("guruUnseen")}</span> : null}
       </button>
       {open ? <GuruStory onClose={close} /> : null}
     </>
