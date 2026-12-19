@@ -1987,16 +1987,21 @@ html[lang="hi"] .t-label { line-height: 22px; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Desktop up to 1279px: the five sections, the flute switch, language,
-   light/dark and You only fit when search folds to its icon (its name stays
-   for screen readers) and the parts sit a little closer. Checked at every
-   width from 1024 to 1440, in both languages. */
+/* Desktop up to 1279px: the five sections, the flute switch, Om Swami,
+   language, light/dark and You only fit when search folds to its icon (its
+   name stays for screen readers) and the parts sit a little closer. Checked
+   at every width from 1024 to 1440, in both languages.
+
+   The Om Swami button added 56px to this row, which pushed You past the
+   right edge between about 1005 and 1080 -- measured, not guessed. The gap
+   drops 14 to 10 (9 gaps, 36px) and the nav links 10 to 8 (five links, two
+   sides, 20px), which buys 56px back. */
 @media (min-width: 1024px) and (max-width: 1279px) {
   .v3-header__inner {
-    gap: 14px;
+    gap: 10px;
   }
   .v3-nav a {
-    padding: 0 10px;
+    padding: 0 8px;
   }
   .v3-search {
     flex: none;
