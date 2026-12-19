@@ -2855,11 +2855,335 @@ body:has(#mobile-menu) .ask-madhav {
 
 /* Landing hero veil: from the left on desktop (words left, Krishna right);
    from the foot on a phone (Krishna above the words). */
+/* The hero used to stop on a hard line: its veil ended at an opaque dark, and
+   the page ground began. The extra layer (listed first, so it paints over the
+   directional veil) carries the picture down into --void instead, which flips
+   with the theme while the painting itself stays dark in both. */
 .landing-veil {
-  background: linear-gradient(180deg, rgba(7, 9, 15, 0.05) 0%, rgba(7, 9, 15, 0.35) 38%, rgba(7, 9, 15, 0.92) 70%);
+  background:
+    linear-gradient(180deg, rgba(7, 9, 15, 0) 76%, var(--void) 100%),
+    linear-gradient(180deg, rgba(7, 9, 15, 0.05) 0%, rgba(7, 9, 15, 0.35) 38%, rgba(7, 9, 15, 0.80) 70%);
 }
 @media (min-width: 1024px) {
   .landing-veil {
-    background: linear-gradient(90deg, rgba(7, 9, 15, 0.86) 0%, rgba(7, 9, 15, 0.55) 42%, rgba(7, 9, 15, 0.08) 75%);
+    background:
+      linear-gradient(180deg, rgba(7, 9, 15, 0) 78%, var(--void) 100%),
+      linear-gradient(90deg, rgba(7, 9, 15, 0.86) 0%, rgba(7, 9, 15, 0.55) 42%, rgba(7, 9, 15, 0.08) 75%);
   }
+}
+/* The bleed needs its own height, or it runs up behind the buttons and the
+   brass link stops passing contrast on the morning paper. The words are
+   centred in the content box, so padding below moves the fade, not them. */
+.landing-hero {
+  padding-bottom: 96px;
+}
+@media (min-width: 1024px) {
+  .landing-hero {
+    padding-bottom: 150px;
+  }
+}
+
+/* ---- Full-bleed page hero -------------------------------------------------
+   A page that opens with a hero lets the painting run to the window edges and
+   up behind the header, instead of sitting as a framed picture inside the
+   content column. Opting in is structural rather than a list of routes: a page
+   gets this by using `page-hero-full`, so nobody has to remember a list.
+
+   The selector is deliberately depth-agnostic. An earlier version insisted the
+   hero was main's first child; real pages wrap it two <div>s deep
+   (main > .animate-fade > .life-hub > hero), so it silently never matched and
+   the header stayed opaque. `page-hero-full` is only ever put on a hero that
+   opens a page, so matching it anywhere in <main> is both simpler and true. */
+main:has(.page-hero-full) {
+  padding-top: 0;
+  min-height: 100dvh;
+}
+
+/* Whatever wrappers sit between <main> and the hero carry their own top
+   padding, which would reopen the gap the rule above just closed. Target the
+   wrappers that actually hold the hero, not main's first child: on pages with
+   JSON-LD the first child is a <script>, which is why an earlier version of
+   this left a 40px band above the painting on the festival page. */
+main:has(.page-hero-full) > :has(.page-hero-full),
+main:has(.page-hero-full) :has(> .page-hero-full) {
+  padding-top: 0;
+  margin-top: 0;
+}
+
+.page-hero-full {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  border: 0;
+  border-radius: 0;
+  /* The header is over the painting, so the hero's own words start below it. */
+  padding-top: 76px;
+}
+
+@media (max-width: 1023px) {
+  .page-hero-full {
+    padding-top: 56px;
+  }
+}
+
+/* The header over a painting: no bar of its own, night inks, and a scrim so
+   the words keep their contrast against whatever the image happens to be. */
+body:has(main .page-hero-full) .v3-header {
+  position: fixed;
+  left: 0;
+  right: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  --text: var(--on-media);
+  --text-soft: var(--on-media-muted);
+  --text-muted: var(--on-media-muted);
+  --brass-soft: var(--on-painting-brass);
+  color: var(--on-media);
+}
+
+body:has(main .page-hero-full) .v3-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(7, 9, 15, 0.78) 0%,
+    rgba(7, 9, 15, 0.34) 62%,
+    rgba(7, 9, 15, 0) 100%
+  );
+  pointer-events: none;
+}
+
+body:has(main .page-hero-full) .v3-header__inner {
+  position: relative;
+  z-index: 1;
+}
+
+/* Over a painting the search field's --field background disappears into the
+   scrim and "Search the Gita" drops under contrast. It carries its own
+   backdrop here rather than borrowing the page's. */
+body:has(main .page-hero-full) .v3-search {
+  background: rgba(7, 9, 15, 0.52);
+  box-shadow: inset 0 0 0 1px rgba(246, 243, 236, 0.20);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--on-media-muted);
+}
+
+/* The header's pill controls keep their own light backgrounds, which over a
+   painting means near-white text on near-white pills — in morning paper
+   "Sign in" vanished completely. Over a hero they take the same dark,
+   translucent backdrop as the search field, so every control on the bar reads
+   as one set against the image rather than against the page it left behind. */
+body:has(main .page-hero-full) .v3-header__inner .btn,
+body:has(main .page-hero-full) .v3-header__inner .avatar,
+body:has(main .page-hero-full) .v3-header__inner .flute-switch__btn,
+body:has(main .page-hero-full) .v3-header__inner .theme-switch__track {
+  background: rgba(7, 9, 15, 0.52);
+  box-shadow: inset 0 0 0 1px rgba(246, 243, 236, 0.20);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--on-media);
+  border-color: rgba(246, 243, 236, 0.20);
+}
+
+/* The knob has to stay visible against that darker track. */
+body:has(main .page-hero-full) .v3-header__inner .theme-switch__knob {
+  background: var(--on-media);
+  color: #07090f;
+}
+
+/* ---------------------------------------------------------------------------
+   Om Swami: the header button and the four-slide story.
+
+   The button is 42x42 to match the account control. It is a rounded rectangle
+   rather than a circle so it does not read as a second avatar beside the round
+   account control, and it carries no brass edge: brass is reserved for the
+   next step on a screen, and the home hero painting sits directly below it.
+   --------------------------------------------------------------------------- */
+.guru-btn {
+  position: relative;
+  display: inline-block;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 12px;
+  background: #140f0a;
+  box-shadow: inset 0 0 0 1px rgba(246, 243, 236, 0.3);
+  overflow: visible;
+}
+.guru-btn__face {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+.guru-btn__dot {
+  position: absolute;
+  right: -2px;
+  top: -2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--brass);
+  box-shadow: 0 0 0 2px var(--void);
+}
+
+.guru-story {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.guru-story__scrim {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(7, 9, 15, 0.82);
+  cursor: default;
+}
+.guru-story__card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  overflow: hidden;
+  background: var(--void);
+  color: var(--on-media, #f6f3ec);
+}
+@media (min-width: 640px) {
+  .guru-story__card {
+    width: 390px;
+    height: min(844px, 92vh);
+    border-radius: 26px;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65);
+  }
+}
+.guru-story__art {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: 50% 20%;
+}
+.guru-story__veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(7, 9, 15, 0.6) 0%,
+    rgba(7, 9, 15, 0.18) 24%,
+    rgba(7, 9, 15, 0.84) 56%,
+    rgba(7, 9, 15, 0.98) 100%
+  );
+}
+.guru-story__pips {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 16px;
+  display: flex;
+  gap: 4px;
+  z-index: 3;
+}
+.guru-story__pips span {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(246, 243, 236, 0.26);
+}
+.guru-story__pips span[data-on] {
+  background: var(--brass-soft);
+}
+.guru-story__close {
+  position: absolute;
+  right: 8px;
+  top: 26px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+  line-height: 1;
+  color: rgba(246, 243, 236, 0.82);
+}
+/* Tap zones: under the text, above the art. */
+.guru-story__zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+}
+.guru-story__zone--prev {
+  left: 0;
+  width: 32%;
+}
+.guru-story__zone--next {
+  right: 0;
+  width: 68%;
+}
+.guru-story__body {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 28px;
+  z-index: 2;
+  pointer-events: none;
+}
+.guru-story__body a {
+  pointer-events: auto;
+}
+.guru-story__mantra {
+  font-family: var(--font-devanagari), serif;
+  font-size: 29px;
+  line-height: 48px;
+  color: var(--brass-soft);
+}
+.guru-story__gloss {
+  margin-top: 3px;
+  font-size: 14px;
+  line-height: 22px;
+  color: rgba(246, 243, 236, 0.8);
+}
+.guru-story__name {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 34px;
+  line-height: 43px;
+  font-weight: 600;
+}
+.guru-story__title {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 25px;
+  line-height: 34px;
+  font-weight: 600;
+}
+.guru-story__closing {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 40px;
+  line-height: 52px;
+  font-weight: 600;
+  color: var(--brass-soft);
+}
+.guru-story__text {
+  margin-top: 9px;
+  font-size: 14px;
+  line-height: 22px;
+  color: rgba(246, 243, 236, 0.86);
+}
+.guru-story__cta {
+  margin-top: 16px;
+}
+.guru-story__fine {
+  margin-top: 12px;
+  font-size: 11px;
+  line-height: 17px;
+  color: rgba(246, 243, 236, 0.6);
 }

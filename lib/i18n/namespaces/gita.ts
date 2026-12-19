@@ -204,6 +204,21 @@ export const en = {
   chapterListenLoading: "Checking chapter audio…",
   chapterListenUnavailable:
     "Chapter audio is not available on this device yet.",
+  chapterTranslationEyebrow: "Hear the chapter in your language",
+  chapterTranslationBlurb:
+    "The whole chapter recited in Sanskrit with spoken English translation, in one sitting.",
+  chapterTranslationBlurbChanting:
+    "The whole chapter chanted in Sanskrit, with English translation — shorter than the spoken reading.",
+  chapterTranslationPlay: "Play chapter audio",
+  chapterTranslationMinutes: "{n} min",
+  chapterTranslationCredit: "Recorded by {name} \u00b7 plays on YouTube.",
+  chapterTranslationPrivacy:
+    "Press play and YouTube's player loads, with its own cookies.",
+  chapterTranslationFrameTitle: "Chapter audio player",
+  chapterTranslationOpen: "Open on YouTube",
+  chapterTranslationSoon: "Recording on the way",
+  chapterTranslationSoonBlurb:
+    "Chapters 1 to 10 are recorded so far. The rest follow as they are released.",
   moodEyebrow: "Match the field to your state",
   moodTitle: "Mood",
   moodIntro: "Name how you feel. We’ll gather verses that speak to that place.",
@@ -420,6 +435,21 @@ export const hi: Record<keyof typeof en, string> = {
   chapterListenReady: "संस्कृत में सुनने को {n} श्लोक तैयार",
   chapterListenLoading: "अध्याय ऑडियो जाँच रहे हैं…",
   chapterListenUnavailable: "इस डिवाइस पर अध्याय ऑडियो अभी उपलब्ध नहीं।",
+  chapterTranslationEyebrow: "अध्याय अपनी भाषा में सुनें",
+  chapterTranslationBlurb:
+    "पूरा अध्याय — संस्कृत पाठ के साथ बोला गया हिन्दी अनुवाद, एक ही बैठक में।",
+  chapterTranslationBlurbChanting:
+    "पूरा अध्याय संस्कृत में गाया गया, अनुवाद अंग्रेज़ी में — बोले गए पाठ से छोटा।",
+  chapterTranslationPlay: "अध्याय ऑडियो चलाएँ",
+  chapterTranslationMinutes: "{n} मिनट",
+  chapterTranslationCredit: "{name} द्वारा रिकॉर्ड \u00b7 यूट्यूब पर चलता है।",
+  chapterTranslationPrivacy:
+    "चलाते ही यूट्यूब का प्लेयर लोड होता है, अपनी कुकीज़ के साथ।",
+  chapterTranslationFrameTitle: "अध्याय ऑडियो प्लेयर",
+  chapterTranslationOpen: "यूट्यूब पर खोलें",
+  chapterTranslationSoon: "रिकॉर्डिंग जल्द ही",
+  chapterTranslationSoonBlurb:
+    "अभी पहले दस अध्याय रिकॉर्ड हुए हैं। बाकी जैसे-जैसे आते जाएँगे, जुड़ते रहेंगे।",
   moodEyebrow: "अपनी अवस्था से क्षेत्र मिलाएँ",
   moodTitle: "मनोदशा",
   moodIntro: "कैसा महसूस हो रहा है, बताएँ। हम उससे जुड़े श्लोक लाएँगे।",

@@ -8,7 +8,7 @@ import { useLanguage, useLocalizedHref } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { Icon, type IconName } from "@/components/Icon";
 import { AppearanceControl, ThemeSwitch } from "@/components/ThemeProvider";
-import FluteSwitch from "@/components/flute/FluteSwitch";
+import GuruButton from "@/components/guru/GuruButton";
 import { toEnglishPath, twinPath } from "@/lib/i18n-routes";
 
 /**
@@ -171,7 +171,10 @@ export default function Nav() {
             <span className="v3-search__label">{hi ? "गीता में खोजें" : "Search the Gita"}</span>
           </Link>
 
-          <FluteSwitch />
+          {/* The flute lived here. It keeps its full control in Account
+              settings (FluteSettings); this row has no room to add one --
+              22px between the search pill and this slot on a 1440 viewport. */}
+          <GuruButton />
 
           {switchHref ? (
             <Link
@@ -251,6 +254,7 @@ export default function Nav() {
                 <MenuRow href="/wallpapers" icon="lotus" label={hi ? "वॉलपेपर" : "Wallpapers"} />
               </div>
               <div className="list-group mt-4">
+                <MenuRow href="/guru" icon="lotus" label={hi ? "मेरे गुरु" : "My Guru"} />
                 <MenuRow href="/support" icon="diya" label={hi ? "दान" : "Dāna"} />
                 <MenuRow href="/privacy" icon="shield" label={hi ? "निजता, सीधे शब्दों में" : "Privacy, plainly"} />
                 <MenuRow href="/care" icon="heart" label={hi ? "देखभाल और हेल्पलाइन" : "Care and helplines"} />

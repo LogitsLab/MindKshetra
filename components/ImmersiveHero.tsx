@@ -28,7 +28,7 @@ export default function ImmersiveHero({
   compact?: boolean;
 }) {
   return (
-    <section className="med-hub__hero relative mb-12 overflow-hidden border border-[var(--line)]">
+    <section className="med-hub__hero page-hero-full relative mb-12 overflow-hidden">
       <Image
         src={image}
         alt=""
@@ -39,7 +39,11 @@ export default function ImmersiveHero({
       />
       <div className="med-hub__hero-scrim absolute inset-0" aria-hidden />
       <div
-        className={`relative z-10 flex flex-col justify-end px-6 py-8 sm:px-10 sm:py-10 lg:px-12 ${
+        /* Full-bleed now, so the hero's own words must land on the same grid
+           as the page content below it — the container maths here mirrors
+           <main> exactly. Without this the title sat at 48 and everything
+           under it at 120. */
+        className={`relative z-10 mx-auto flex w-full max-w-[1248px] flex-col justify-end px-5 py-8 sm:px-6 sm:py-10 ${
           compact
             ? "min-h-[18rem] sm:min-h-[20rem]"
             : "min-h-[22rem] sm:min-h-[26rem]"
