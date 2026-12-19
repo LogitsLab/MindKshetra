@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useLanguage } from "@/components/LanguageProvider";
+import { INVOCATION } from "@/lib/guru-story";
 
 /**
  * /guru — gratitude, not a profile. The dedication comes first and the
@@ -12,7 +13,6 @@ import { useLanguage } from "@/components/LanguageProvider";
  * uppercased and letter-spaced, which breaks Devanagari conjuncts, and the
  * invocation has to sit in the hero.
  */
-const INVOCATION = "ॐ गुरुवे नमः";
 const OS_ME = "https://os.me";
 
 export default function GuruClient() {

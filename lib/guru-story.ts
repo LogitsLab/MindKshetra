@@ -28,8 +28,12 @@ export const GURU_SLIDES: readonly GuruSlide[] = [
 export const GURU_SLIDE_COUNT = GURU_SLIDES.length;
 
 /** Where his own writing lives. The app links out rather than reproducing it. */
-/** Sanskrit, identical in both languages -- a constant, as GuruClient has it. */
-export const INVOCATION = "ॐ गुरवे नमः";
+/**
+ * Sanskrit, identical in both languages. GuruClient imports this rather
+ * than keeping its own copy: the slides and the page it opens must show the
+ * same invocation, and two constants is how they stop doing so.
+ */
+export const INVOCATION = "ॐ गुरुवे नमः";
 
 export const OM_SWAMI_URL = "https://os.me";
 
