@@ -8,6 +8,7 @@ import { useLanguage, useLocalizedHref } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { Icon, type IconName } from "@/components/Icon";
 import { AppearanceControl, ThemeSwitch } from "@/components/ThemeProvider";
+import FluteSwitch from "@/components/flute/FluteSwitch";
 import GuruButton from "@/components/guru/GuruButton";
 import { toEnglishPath, twinPath } from "@/lib/i18n-routes";
 
@@ -171,10 +172,17 @@ export default function Nav() {
             <span className="v3-search__label">{hi ? "गीता में खोजें" : "Search the Gita"}</span>
           </Link>
 
-          {/* The flute lived here. It keeps its full control in Account
-              settings (FluteSettings); this row has no room to add one --
-              22px between the search pill and this slot on a 1440 viewport. */}
-          <GuruButton />
+          <FluteSwitch />
+
+          {/* Both controls fit: the header's free space is 140px at 1440,
+              98px at 1024 and 54-60px from 640 up, against the 56px a
+              control needs. Below 640 it is 48px -- the width at which the
+              theme switch already drops out -- so the Guru button hides
+              there and the menu's "My Guru" row carries it instead. The
+              flute keeps its slot at every width, as it always had. */}
+          <span className="hidden sm:contents">
+            <GuruButton />
+          </span>
 
           {switchHref ? (
             <Link
