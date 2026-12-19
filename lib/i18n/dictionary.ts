@@ -9,6 +9,7 @@ import * as sangha from "@/lib/i18n/namespaces/sangha";
 import * as meditation from "@/lib/i18n/namespaces/meditation";
 import * as wallpapers from "@/lib/i18n/namespaces/wallpapers";
 import * as pranayama from "@/lib/i18n/namespaces/pranayama";
+import * as guru from "@/lib/i18n/namespaces/guru";
 
 /**
  * i18n entry point.
@@ -47,6 +48,7 @@ export const dictionary = {
     ...support.en,
     ...sangha.en,
     ...meditation.en,
+    ...guru.en,
     ...wallpapers.en,
     ...pranayama.en,
   },
@@ -60,6 +62,7 @@ export const dictionary = {
     ...support.hi,
     ...sangha.hi,
     ...meditation.hi,
+    ...guru.hi,
     ...wallpapers.hi,
     ...pranayama.hi,
   },

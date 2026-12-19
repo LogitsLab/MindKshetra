@@ -2993,3 +2993,197 @@ body:has(main .page-hero-full) .v3-header__inner .theme-switch__knob {
   background: var(--on-media);
   color: #07090f;
 }
+
+/* ---------------------------------------------------------------------------
+   Om Swami: the header button and the four-slide story.
+
+   The button is 42x42 to match the account control. It is a rounded rectangle
+   rather than a circle so it does not read as a second avatar beside the round
+   account control, and it carries no brass edge: brass is reserved for the
+   next step on a screen, and the home hero painting sits directly below it.
+   --------------------------------------------------------------------------- */
+.guru-btn {
+  position: relative;
+  display: inline-block;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 12px;
+  background: #140f0a;
+  box-shadow: inset 0 0 0 1px rgba(246, 243, 236, 0.3);
+  overflow: visible;
+}
+.guru-btn__face {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+.guru-btn__dot {
+  position: absolute;
+  right: -2px;
+  top: -2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--brass);
+  box-shadow: 0 0 0 2px var(--void);
+}
+
+.guru-story {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.guru-story__scrim {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(7, 9, 15, 0.82);
+  cursor: default;
+}
+.guru-story__card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  overflow: hidden;
+  background: var(--void);
+  color: var(--on-media, #f6f3ec);
+}
+@media (min-width: 640px) {
+  .guru-story__card {
+    width: 390px;
+    height: min(844px, 92vh);
+    border-radius: 26px;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65);
+  }
+}
+.guru-story__art {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: 50% 20%;
+}
+.guru-story__veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(7, 9, 15, 0.6) 0%,
+    rgba(7, 9, 15, 0.18) 24%,
+    rgba(7, 9, 15, 0.84) 56%,
+    rgba(7, 9, 15, 0.98) 100%
+  );
+}
+.guru-story__pips {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 16px;
+  display: flex;
+  gap: 4px;
+  z-index: 3;
+}
+.guru-story__pips span {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(246, 243, 236, 0.26);
+}
+.guru-story__pips span[data-on] {
+  background: var(--brass-soft);
+}
+.guru-story__close {
+  position: absolute;
+  right: 8px;
+  top: 26px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+  line-height: 1;
+  color: rgba(246, 243, 236, 0.82);
+}
+/* Tap zones: under the text, above the art. */
+.guru-story__zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+}
+.guru-story__zone--prev {
+  left: 0;
+  width: 32%;
+}
+.guru-story__zone--next {
+  right: 0;
+  width: 68%;
+}
+.guru-story__body {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 28px;
+  z-index: 2;
+  pointer-events: none;
+}
+.guru-story__body a {
+  pointer-events: auto;
+}
+.guru-story__mantra {
+  font-family: var(--font-devanagari), serif;
+  font-size: 29px;
+  line-height: 48px;
+  color: var(--brass-soft);
+}
+.guru-story__gloss {
+  margin-top: 3px;
+  font-size: 14px;
+  line-height: 22px;
+  color: rgba(246, 243, 236, 0.8);
+}
+.guru-story__name {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 34px;
+  line-height: 43px;
+  font-weight: 600;
+}
+.guru-story__title {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 25px;
+  line-height: 34px;
+  font-weight: 600;
+}
+.guru-story__closing {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 40px;
+  line-height: 52px;
+  font-weight: 600;
+  color: var(--brass-soft);
+}
+.guru-story__text {
+  margin-top: 9px;
+  font-size: 14px;
+  line-height: 22px;
+  color: rgba(246, 243, 236, 0.86);
+}
+.guru-story__cta {
+  margin-top: 16px;
+}
+.guru-story__fine {
+  margin-top: 12px;
+  font-size: 11px;
+  line-height: 17px;
+  color: rgba(246, 243, 236, 0.6);
+}
