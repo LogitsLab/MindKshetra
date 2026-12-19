@@ -2,9 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo } from "react";
 import EmptyState from "@/components/EmptyState";
-import ChapterListenPlayer from "@/components/ChapterListenPlayer";
 import ChapterTranslationAudio from "@/components/ChapterTranslationAudio";
 import { MilestoneMark } from "@/components/MilestoneMarks";
 import SlokaCard from "@/components/SlokaCard";
@@ -68,10 +66,6 @@ export default function ChapterPageClient({
   const groups = groupByUnits(chapter, slokas);
   const completedSet = new Set(completedIds);
   const doneCount = slokas.filter((s) => completedSet.has(s.id)).length;
-  const verseNumbers = useMemo(
-    () => slokas.map((s) => s.verse_number),
-    [slokas]
-  );
   const summaryText = chapterSummary(meta, lang);
   const summaryParts = summaryText
     ? summaryText.split(/\n\n+/).map((p) => p.trim()).filter(Boolean)
@@ -163,12 +157,6 @@ export default function ChapterPageClient({
           >
             {t("continueReading")}
           </Link>
-        ) : null}
-        {verseNumbers.length > 0 ? (
-          <ChapterListenPlayer
-            chapter={chapter}
-            verseNumbers={verseNumbers}
-          />
         ) : null}
         <ChapterTranslationAudio chapter={chapter} />
       </header>
