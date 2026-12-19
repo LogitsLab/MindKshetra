@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import EmptyState from "@/components/EmptyState";
 import ChapterListenPlayer from "@/components/ChapterListenPlayer";
+import ChapterTranslationAudio from "@/components/ChapterTranslationAudio";
 import { MilestoneMark } from "@/components/MilestoneMarks";
 import SlokaCard from "@/components/SlokaCard";
 import { useLanguage, useLocalizedHref } from "@/components/LanguageProvider";
@@ -169,6 +170,7 @@ export default function ChapterPageClient({
             verseNumbers={verseNumbers}
           />
         ) : null}
+        <ChapterTranslationAudio chapter={chapter} />
       </header>
 
       {showJump && (

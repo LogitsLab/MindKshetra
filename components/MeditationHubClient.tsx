@@ -15,6 +15,7 @@ import {
 } from "@/lib/meditation-stats";
 import { Icon } from "@/components/Icon";
 import JourneyTiles from "@/components/practice/JourneyTiles";
+import PracticeSwitch from "@/components/practice/PracticeSwitch";
 import { sleepTracks } from "@/lib/meditation-audio";
 import {
   SITTING_COURSE_ID,
@@ -119,6 +120,8 @@ export default function MeditationHubClient({
   const { user } = useAuth();
   const [progress, setProgress] = useState<Progress | null>(null);
   const [showAll, setShowAll] = useState(false);
+  // Practice's two halves are two routes now, so there is no view state here
+  // at all: PracticeSwitch links to them and the browser keeps the rest.
   const program = initialCatalog.program;
   const dailies = initialCatalog.dailies;
 
@@ -313,6 +316,9 @@ export default function MeditationHubClient({
     <div className="med-hub pb-16">
       <h1 className="t-page pt-6 lg:pt-10">{tr("Practice", "अभ्यास")}</h1>
 
+      <PracticeSwitch />
+
+
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_330px] lg:gap-14">
         <div className="min-w-0">
           {/* Continue your course: the one primary action on this screen. */}
@@ -363,12 +369,34 @@ export default function MeditationHubClient({
             </div>
           </section>
 
-          <h2 className="t-section mb-3.5 mt-10">{tr("Tools", "साधन")}</h2>
-          <div className="grid grid-cols-2 gap-3">
+          {/* Learning to sit is a library of long talks, not a view of today's
+              practice, so it is a page you go to rather than a tab you flip.
+              A quiet row: the brass on this screen stays on the next sit. */}
+          <Link
+            href="/meditation/learn"
+            className="mt-4 flex items-center gap-4 rounded-2xl border border-[var(--line)] bg-[var(--field)] p-4 transition hover:bg-[var(--surface-hover)]"
+          >
+            <span className="flex-grow">
+              <span className="t-body block font-medium text-[var(--text)]">
+                {tr(
+                  "Learn meditation from Guruji Om Swami",
+                  "गुरुजी ओम स्वामी से ध्यान सीखें"
+                )}
+              </span>
+              <span className="t-body2 mt-0.5 block text-[var(--text-muted)]">
+                {tr("Eleven talks, in order", "ग्यारह वार्ताएँ, क्रम में")}
+              </span>
+            </span>
+            <span aria-hidden="true" className="text-[var(--brass-soft)]">
+              →
+            </span>
+          </Link>
+
+          <h2 className="t-section mb-3.5 mt-10">{tr("Other ways", "अन्य तरीके")}</h2>
+          <div className="grid grid-cols-3 gap-3">
             {[
               { href: "/meditation/silent", icon: "timer" as const, en: "Silent sit", hi: "मौन बैठक", subEn: `A timer and a bell · ${againMin} min`, subHi: `टाइमर और घंटी · ${againMin} मिनट` },
               { href: "/pranayama", icon: "wind" as const, en: "Breathe", hi: "श्वास", subEn: "Box, calm or even", subHi: "बॉक्स, शांत या सम" },
-              { href: "/japa", icon: "mala" as const, en: "Japa", hi: "जप", subEn: "Count a mala", subHi: "माला गिनें" },
               { href: `/meditation/sleep/${sleepNight}`, icon: "moon" as const, en: "Sleep", hi: "नींद", subEn: "Seven evenings", subHi: "सात शामें" },
             ].map((tool) => (
               <Link
