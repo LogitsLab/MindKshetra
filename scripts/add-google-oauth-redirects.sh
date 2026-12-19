@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Opens Google Cloud Console to the OAuth client used by MindKshetra Supabase.
 # Redirect URIs to add (Authorized redirect URIs):
-#   https://awqvyohcdxamkacwlsnq.supabase.co/auth/v1/callback
 #   https://bpxszivjvexmqznnshlx.supabase.co/auth/v1/callback
 #
 # Google does not expose a stable public gcloud command to edit user OAuth
@@ -30,7 +29,6 @@ if [[ -n "${PROJECT_ID}" && "${PROJECT_ID}" != "(unset)" ]]; then
 fi
 
 echo "Add these Authorized redirect URIs:"
-echo "  https://awqvyohcdxamkacwlsnq.supabase.co/auth/v1/callback"
 echo "  https://bpxszivjvexmqznnshlx.supabase.co/auth/v1/callback"
 echo
 echo "Opening: ${URL}"

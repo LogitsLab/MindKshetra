@@ -52,11 +52,9 @@ print('OK ${label}', '${ref}', 'google=', d.get('external_google_enabled'), 'cli
 " "${out}"
 }
 
-patch "awqvyohcdxamkacwlsnq" "dev"
 patch "bpxszivjvexmqznnshlx" "prod"
 echo
 echo "Also confirm Authorized redirect URIs include:"
-echo "  https://awqvyohcdxamkacwlsnq.supabase.co/auth/v1/callback"
 echo "  https://bpxszivjvexmqznnshlx.supabase.co/auth/v1/callback"
 echo
 echo "Then retry Google sign-in on https://mind.logitslab.com/account"

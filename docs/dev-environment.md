@@ -100,29 +100,34 @@ bearer.
     https://mind.logitslab.com/api/cron/push-dispatch
   ```
 
-## Two Supabase projects
+## One Supabase project
 
 Org **MindKshetra** (see `docs/runbooks/supabase-org-migration.md`):
 
-- **MindKshetra-prod** (`bpxszivjvexmqznnshlx`) — serves `main` /
-  mind.logitslab.com and mindkshetra.in. Schema moves only at promotion time.
-- **MindKshetra-dev** (`awqvyohcdxamkacwlsnq`) — serves the `dev` branch /
-  mind-dev.logitslab.com and local development. Fresh migrations land here
-  first and soak.
+- **MindKshetra-prod** (`bpxszivjvexmqznnshlx`) — the only database. It serves
+  `main` / mind.logitslab.com and mindkshetra.in, the `dev` branch /
+  mind-dev.logitslab.com, and local development.
 
-Lean public audio lives on the **prod** bucket; both stacks set
+**MindKshetra-dev (`awqvyohcdxamkacwlsnq`) was retired on 2026-12-16.** There
+is no soak database any more. A migration applied from the `dev` branch lands
+directly on production data, and `dev` plus local development read and write
+the same rows as the live app. Before applying anything: take a backup from
+Dashboard → Database → Backups, and prefer additive migrations that the
+currently deployed code still tolerates.
+
+Lean public audio lives on the prod bucket; every stack sets
 `*_AUDIO_BASE_URL` to that origin.
 
-Content does not live in either database by default (`CONTENT_SOURCE=json`
-serves all 701 verses from the repo), so the dev project needs **no seeding**
-— only schema.
+Content does not live in the database by default (`CONTENT_SOURCE=json`
+serves all 701 verses from the repo), so no seeding is required — only
+schema.
 
 ### Applying migrations
 
 There is **one** migration path:
 
 ```bash
-npm run db:migrate -- <project-ref>          # e.g. awqvyohcdxamkacwlsnq (MindKshetra-dev)
+npm run db:migrate -- bpxszivjvexmqznnshlx   # MindKshetra-prod (the only project)
 ```
 
 It runs `scripts/apply-migrations.cjs`, which applies every

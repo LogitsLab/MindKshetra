@@ -3,10 +3,10 @@
 Sign-in and account emails are sent by Supabase Auth. Without custom templates
 and SMTP they arrive as "Supabase Auth <noreply@mail.app.supabase.io>" with a
 plain stock body. The branded templates live here; Supabase does not read
-them from the repo, so they are pasted into each project.
+them from the repo, so they are pasted into the project by hand.
 
-Projects: **MindKshetra-dev** `awqvyohcdxamkacwlsnq` (mind-dev) and
-**MindKshetra-prod** `bpxszivjvexmqznnshlx`.
+Project: **MindKshetra-prod** `bpxszivjvexmqznnshlx` — the only project since
+MindKshetra-dev was retired on 2026-12-16.
 
 ## Templates (English)
 
