@@ -9,6 +9,7 @@ import * as sangha from "@/lib/i18n/namespaces/sangha";
 import * as meditation from "@/lib/i18n/namespaces/meditation";
 import * as wallpapers from "@/lib/i18n/namespaces/wallpapers";
 import * as pranayama from "@/lib/i18n/namespaces/pranayama";
+import * as guru from "@/lib/i18n/namespaces/guru";
 
 /**
  * i18n entry point.
@@ -19,6 +20,7 @@ import * as pranayama from "@/lib/i18n/namespaces/pranayama";
  *   namespaces/account    65 keys   auth, profile, favourites, journal, email
  *   namespaces/chat       39 keys   Madhav, starters, sessions, TTS
  *   namespaces/sangha     sangha, paths, care
+ *   namespaces/guru       25 keys   Om Swami: the four slides and /guru
  *                        ───────
  *                        436+ keys
  *
@@ -47,6 +49,7 @@ export const dictionary = {
     ...support.en,
     ...sangha.en,
     ...meditation.en,
+    ...guru.en,
     ...wallpapers.en,
     ...pranayama.en,
   },
@@ -60,6 +63,7 @@ export const dictionary = {
     ...support.hi,
     ...sangha.hi,
     ...meditation.hi,
+    ...guru.hi,
     ...wallpapers.hi,
     ...pranayama.hi,
   },

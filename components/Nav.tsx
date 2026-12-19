@@ -8,14 +8,15 @@ import { useLanguage, useLocalizedHref } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { Icon, type IconName } from "@/components/Icon";
 import { AppearanceControl, ThemeSwitch } from "@/components/ThemeProvider";
-import FluteSwitch from "@/components/flute/FluteSwitch";
+import GuruButton from "@/components/guru/GuruButton";
 import { toEnglishPath, twinPath } from "@/lib/i18n-routes";
 
 /**
  * Design v3 site header.
  *
  * Desktop (≥1024): 76 high — lotus wordmark, the five sections (the active one
- * underlined in brass), search, the language link, and You (avatar) or Sign in.
+ * underlined in brass), search, Om Swami, the language link, and You (avatar)
+ * or Sign in.
  * The wordmark is the home tab: "/" is the landing for everyone, underlined
  * like a section while you're on it. Today is its own page, /today.
  * Phone and tablet: a 56-high header (wordmark, language switch, menu) plus
@@ -171,7 +172,10 @@ export default function Nav() {
             <span className="v3-search__label">{hi ? "गीता में खोजें" : "Search the Gita"}</span>
           </Link>
 
-          <FluteSwitch />
+          {/* The flute lived here. It keeps its full control in Account
+              settings (FluteSettings); this row has no room to add one --
+              22px between the search pill and this slot on a 1440 viewport. */}
+          <GuruButton />
 
           {switchHref ? (
             <Link
