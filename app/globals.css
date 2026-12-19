@@ -2855,11 +2855,141 @@ body:has(#mobile-menu) .ask-madhav {
 
 /* Landing hero veil: from the left on desktop (words left, Krishna right);
    from the foot on a phone (Krishna above the words). */
+/* The hero used to stop on a hard line: its veil ended at an opaque dark, and
+   the page ground began. The extra layer (listed first, so it paints over the
+   directional veil) carries the picture down into --void instead, which flips
+   with the theme while the painting itself stays dark in both. */
 .landing-veil {
-  background: linear-gradient(180deg, rgba(7, 9, 15, 0.05) 0%, rgba(7, 9, 15, 0.35) 38%, rgba(7, 9, 15, 0.92) 70%);
+  background:
+    linear-gradient(180deg, rgba(7, 9, 15, 0) 76%, var(--void) 100%),
+    linear-gradient(180deg, rgba(7, 9, 15, 0.05) 0%, rgba(7, 9, 15, 0.35) 38%, rgba(7, 9, 15, 0.80) 70%);
 }
 @media (min-width: 1024px) {
   .landing-veil {
-    background: linear-gradient(90deg, rgba(7, 9, 15, 0.86) 0%, rgba(7, 9, 15, 0.55) 42%, rgba(7, 9, 15, 0.08) 75%);
+    background:
+      linear-gradient(180deg, rgba(7, 9, 15, 0) 78%, var(--void) 100%),
+      linear-gradient(90deg, rgba(7, 9, 15, 0.86) 0%, rgba(7, 9, 15, 0.55) 42%, rgba(7, 9, 15, 0.08) 75%);
   }
+}
+/* The bleed needs its own height, or it runs up behind the buttons and the
+   brass link stops passing contrast on the morning paper. The words are
+   centred in the content box, so padding below moves the fade, not them. */
+.landing-hero {
+  padding-bottom: 96px;
+}
+@media (min-width: 1024px) {
+  .landing-hero {
+    padding-bottom: 150px;
+  }
+}
+
+/* ---- Full-bleed page hero -------------------------------------------------
+   A page that opens with a hero lets the painting run to the window edges and
+   up behind the header, instead of sitting as a framed picture inside the
+   content column. Opting in is structural rather than a list of routes: a page
+   gets this by using `page-hero-full`, so nobody has to remember a list.
+
+   The selector is deliberately depth-agnostic. An earlier version insisted the
+   hero was main's first child; real pages wrap it two <div>s deep
+   (main > .animate-fade > .life-hub > hero), so it silently never matched and
+   the header stayed opaque. `page-hero-full` is only ever put on a hero that
+   opens a page, so matching it anywhere in <main> is both simpler and true. */
+main:has(.page-hero-full) {
+  padding-top: 0;
+  min-height: 100dvh;
+}
+
+/* Whatever wrappers sit between <main> and the hero carry their own top
+   padding, which would reopen the gap the rule above just closed. Target the
+   wrappers that actually hold the hero, not main's first child: on pages with
+   JSON-LD the first child is a <script>, which is why an earlier version of
+   this left a 40px band above the painting on the festival page. */
+main:has(.page-hero-full) > :has(.page-hero-full),
+main:has(.page-hero-full) :has(> .page-hero-full) {
+  padding-top: 0;
+  margin-top: 0;
+}
+
+.page-hero-full {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  border: 0;
+  border-radius: 0;
+  /* The header is over the painting, so the hero's own words start below it. */
+  padding-top: 76px;
+}
+
+@media (max-width: 1023px) {
+  .page-hero-full {
+    padding-top: 56px;
+  }
+}
+
+/* The header over a painting: no bar of its own, night inks, and a scrim so
+   the words keep their contrast against whatever the image happens to be. */
+body:has(main .page-hero-full) .v3-header {
+  position: fixed;
+  left: 0;
+  right: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  --text: var(--on-media);
+  --text-soft: var(--on-media-muted);
+  --text-muted: var(--on-media-muted);
+  --brass-soft: var(--on-painting-brass);
+  color: var(--on-media);
+}
+
+body:has(main .page-hero-full) .v3-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(7, 9, 15, 0.78) 0%,
+    rgba(7, 9, 15, 0.34) 62%,
+    rgba(7, 9, 15, 0) 100%
+  );
+  pointer-events: none;
+}
+
+body:has(main .page-hero-full) .v3-header__inner {
+  position: relative;
+  z-index: 1;
+}
+
+/* Over a painting the search field's --field background disappears into the
+   scrim and "Search the Gita" drops under contrast. It carries its own
+   backdrop here rather than borrowing the page's. */
+body:has(main .page-hero-full) .v3-search {
+  background: rgba(7, 9, 15, 0.52);
+  box-shadow: inset 0 0 0 1px rgba(246, 243, 236, 0.20);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--on-media-muted);
+}
+
+/* The header's pill controls keep their own light backgrounds, which over a
+   painting means near-white text on near-white pills — in morning paper
+   "Sign in" vanished completely. Over a hero they take the same dark,
+   translucent backdrop as the search field, so every control on the bar reads
+   as one set against the image rather than against the page it left behind. */
+body:has(main .page-hero-full) .v3-header__inner .btn,
+body:has(main .page-hero-full) .v3-header__inner .avatar,
+body:has(main .page-hero-full) .v3-header__inner .flute-switch__btn,
+body:has(main .page-hero-full) .v3-header__inner .theme-switch__track {
+  background: rgba(7, 9, 15, 0.52);
+  box-shadow: inset 0 0 0 1px rgba(246, 243, 236, 0.20);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--on-media);
+  border-color: rgba(246, 243, 236, 0.20);
+}
+
+/* The knob has to stay visible against that darker track. */
+body:has(main .page-hero-full) .v3-header__inner .theme-switch__knob {
+  background: var(--on-media);
+  color: #07090f;
 }

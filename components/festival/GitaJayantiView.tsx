@@ -62,7 +62,7 @@ export default function GitaJayantiView({ date, plan, lang: forcedLang }: Props)
           keep the night inks (--on-media), as on Home. */}
       <section
         aria-labelledby="gj-title"
-        className="relative overflow-hidden rounded-[28px] bg-[#0c1418] text-[var(--on-media)]"
+        className="page-hero-full relative overflow-hidden bg-[#0c1418] text-[var(--on-media)]"
       >
         <Image
           src="/images/web/krishna-kurukshetra-5x4.jpg"
@@ -73,7 +73,9 @@ export default function GitaJayantiView({ date, plan, lang: forcedLang }: Props)
           className="object-cover object-[70%_30%]"
         />
         <span aria-hidden className="landing-veil absolute inset-0" />
-        <div className="relative max-w-[620px] px-6 pb-8 pt-[240px] sm:px-10 sm:pb-10 lg:py-16">
+        {/* Full-bleed: the left inset tracks the page container so the hero
+            title lands on the same grid as everything below it. */}
+        <div className="relative max-w-[620px] px-6 pb-8 pt-[240px] sm:px-10 sm:pb-10 lg:py-16 lg:pl-[max(2.5rem,calc((100vw-1200px)/2))]">
           <p className={`t-label !text-[var(--on-painting-brass)] ${label}`}>
             {tx("eyebrow")}
           </p>

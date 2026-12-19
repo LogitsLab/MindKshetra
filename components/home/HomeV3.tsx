@@ -357,7 +357,7 @@ function LandingView({ featured }: { featured: FeaturedVerse }) {
     <div className="pb-[132px] lg:pb-0">
       {/* Hero: Krishna and the deer right of the headline (21:9); on a phone
           the 9:16 copy with Krishna above the words. */}
-      <section className="relative overflow-hidden bg-[var(--track)] text-[var(--on-media)]">
+      <section className="landing-hero page-hero-full relative overflow-hidden bg-[var(--track)] text-[var(--on-media)]">
         <picture>
           <source media="(min-width: 1024px)" srcSet="/images/web/krishna-glade-21x9.jpg" />
           <img src="/images/web/krishna-glade-9x16.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-top lg:object-center" />
