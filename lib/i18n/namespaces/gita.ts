@@ -187,26 +187,9 @@ export const en = {
   notifFestivalReminders: "Festival & Ekadashi reminders",
   notifFestivalRemindersHint:
     "Gentle notice on named festival days and Ekadashi — opt-in only.",
-  chapterListenEyebrow: "Listen to this chapter",
-  chapterListenBlurb:
-    "Sanskrit recitation, verse by verse. Pause anytime; missing recordings are skipped.",
-  chapterListenPlay: "Play chapter",
-  chapterListenContinue: "Continue listening",
-  chapterListenFromStart: "From the start",
-  chapterListenPause: "Pause",
-  chapterListenResume: "Resume",
-  chapterListenResumeAt: "Saved at verse {n}",
-  chapterListenStop: "Stop",
-  chapterListenPrev: "Previous verse",
-  chapterListenNext: "Next verse",
-  chapterListenNow: "Now playing · verse {n} ({i} of {total} with audio)",
-  chapterListenReady: "{n} verses ready to hear in Sanskrit",
-  chapterListenLoading: "Checking chapter audio…",
-  chapterListenUnavailable:
-    "Chapter audio is not available on this device yet.",
   chapterTranslationEyebrow: "Hear the chapter in your language",
   chapterTranslationBlurb:
-    "The whole chapter recited in Sanskrit with spoken English translation, in one sitting.",
+    "The whole chapter — not only the written translation but the spoken one, read aloud by Om Swami himself after each verse.",
   chapterTranslationBlurbChanting:
     "The whole chapter chanted in Sanskrit, with English translation — shorter than the spoken reading.",
   chapterTranslationPlay: "Play chapter audio",
@@ -419,25 +402,9 @@ export const hi: Record<keyof typeof en, string> = {
   notifFestivalReminders: "त्योहार और एकादशी स्मरण",
   notifFestivalRemindersHint:
     "नामित त्योहार और एकादशी पर कोमल सूचना — केवल सहमति पर।",
-  chapterListenEyebrow: "इस अध्याय को सुनें",
-  chapterListenBlurb:
-    "श्लोक-दर-श्लोक संस्कृत पाठ। कभी भी रोकें; अनुपलब्ध रिकॉर्डिंग छोड़ दी जाती हैं।",
-  chapterListenPlay: "अध्याय चलाएँ",
-  chapterListenContinue: "सुनना जारी रखें",
-  chapterListenFromStart: "शुरू से",
-  chapterListenPause: "रोकें",
-  chapterListenResume: "जारी रखें",
-  chapterListenResumeAt: "श्लोक {n} पर सहेजा",
-  chapterListenStop: "बंद करें",
-  chapterListenPrev: "पिछला श्लोक",
-  chapterListenNext: "अगला श्लोक",
-  chapterListenNow: "अब चल रहा है · श्लोक {n} (ऑडियो वाले {total} में से {i})",
-  chapterListenReady: "संस्कृत में सुनने को {n} श्लोक तैयार",
-  chapterListenLoading: "अध्याय ऑडियो जाँच रहे हैं…",
-  chapterListenUnavailable: "इस डिवाइस पर अध्याय ऑडियो अभी उपलब्ध नहीं।",
   chapterTranslationEyebrow: "अध्याय अपनी भाषा में सुनें",
   chapterTranslationBlurb:
-    "पूरा अध्याय — संस्कृत पाठ के साथ बोला गया हिन्दी अनुवाद, एक ही बैठक में।",
+    "भगवद्गीता का अध्याय — इसमें न केवल लिखित हिन्दी अनुवाद है, बल्कि मुखरित भी, जो प्रत्येक श्लोक के बाद स्वयं ओम स्वामी ने बोला है।",
   chapterTranslationBlurbChanting:
     "पूरा अध्याय संस्कृत में गाया गया, अनुवाद अंग्रेज़ी में — बोले गए पाठ से छोटा।",
   chapterTranslationPlay: "अध्याय ऑडियो चलाएँ",
